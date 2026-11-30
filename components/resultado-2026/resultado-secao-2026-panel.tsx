@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronRight, Download, FileText, MapPin, Plus, User, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -1210,16 +1210,11 @@ export function ResultadoSecao2026Panel() {
               ) : null}
 
               {visao === "locais" && (
-                <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 min-[1600px]:grid-cols-3 min-[1900px]:grid-cols-4">
-                  {locaisVisiveis.slice(0, limite).map((l) => (
-                    <LocalCard
-                      key={`${l.localId ?? "x"}-${l.municipioCodigo}-${l.zona}`}
-                      local={l}
-                      mostrarMunicipio={!municipio}
-                      onVerSecoes={() => abrirSecoesDoLocal(l)}
-                    />
-                  ))}
-                </div>
+                <LocaisTabela
+                  linhas={locaisVisiveis.slice(0, limite)}
+                  mostrarMunicipio={!municipio}
+                  onVerSecoes={(l) => abrirSecoesDoLocal(l)}
+                />
               )}
 
               {visao === "secoes" && marcadas.size > 0 && (
@@ -1483,59 +1478,208 @@ function MunicipiosTabela({
   );
 }
 
-function LocalCard({
-  local,
+function LocaisTabela({
+  linhas,
   mostrarMunicipio,
   onVerSecoes,
 }: {
-  local: LocalResumo2026;
+  linhas: LocalResumo2026[];
   mostrarMunicipio: boolean;
-  onVerSecoes: () => void;
+  onVerSecoes: (local: LocalResumo2026) => void;
 }) {
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set<string>());
+
+  const chaveLocal = (l: LocalResumo2026) =>
+    `${l.localId ?? "x"}-${l.municipioCodigo}-${l.zona}`;
+
+  const alternar = (chave: string) => {
+    setAbertos((prev) => {
+      const next = new Set(prev);
+      if (next.has(chave)) next.delete(chave);
+      else next.add(chave);
+      return next;
+    });
+  };
+
+  const todosAbertos =
+    linhas.length > 0 && linhas.every((l) => abertos.has(chaveLocal(l)));
+
+  const alternarTodos = () => {
+    if (todosAbertos) {
+      setAbertos(new Set<string>());
+    } else {
+      setAbertos(new Set<string>(linhas.map(chaveLocal)));
+    }
+  };
+
+  const maxVotos = linhas.reduce((m, l) => Math.max(m, l.votos), 0) || 1;
+  const th = tseTabela.th;
+  const td = tseTabela.td;
+
   return (
-    <article className="flex flex-col rounded-xl bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <p className="line-clamp-2 text-[15px] font-bold uppercase leading-tight">
-          {local.local?.nome ?? "Local não identificado"}
-        </p>
-        <span className="shrink-0 text-[15px]">
-          {formatarVotos2026(local.votos)} votos
-        </span>
-      </div>
-      {local.local && (
-        <p className="mt-1 text-[12px] text-[var(--tse-muted)]">
-          {local.local.endereco}
-          {local.local.bairro ? ` · ${local.local.bairro}` : ""}
-        </p>
-      )}
-      <p className="mt-0.5 text-[12px] text-[var(--tse-muted)]">
-        {mostrarMunicipio ? `${nomeProprio(local.municipioNome)} · ` : ""}Zona{" "}
-        {formatarZona2026(local.zona)} · {local.secoes.length}{" "}
-        {local.secoes.length === 1 ? "seção" : "seções"}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {local.secoes.map((s) => (
-          <span
-            key={`${s.z}-${s.s}`}
-            className={`rounded border px-1.5 py-0.5 text-[11px] tabular-nums ${
-              s.v > 0
-                ? "border-[var(--tse-green)] bg-[#F3F7E6] text-[var(--tse-text)]"
-                : "border-[var(--tse-zero)] bg-[var(--tse-bar)] text-[var(--tse-muted)]"
-            }`}
-          >
-            {formatarSecao2026(s.s)} · <strong>{s.v}</strong>
-          </span>
-        ))}
-      </div>
-      <div className="mt-auto flex items-center justify-between pt-3">
-        <span className="rounded-full bg-[var(--tse-green)] px-3 py-0.5 text-[12px] font-bold text-white">
-          {formatarPct2026(local.pctEscopo)}
-        </span>
-        <button type="button" onClick={onVerSecoes} className={tseLinkAcaoClass}>
-          Ver seções
-        </button>
-      </div>
-    </article>
+    <div className={cn("mt-3", tseTabela.container)} data-tse-tabela>
+      <table className={tseTabela.table}>
+        <thead>
+          <tr className={tseTabela.thead}>
+            <th className={cn(th, "w-9 text-center")}>
+              <button
+                type="button"
+                onClick={alternarTodos}
+                title={todosAbertos ? "Recolher todas as seções" : "Expandir todas as seções"}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#6B7280] transition-colors hover:bg-[#EAEAE5] hover:text-[#111827]"
+              >
+                <ChevronRight
+                  className={cn(
+                    "h-3.5 w-3.5 transition-transform",
+                    todosAbertos && "rotate-90",
+                  )}
+                />
+              </button>
+            </th>
+            <th className={th}>Local de votação</th>
+            {mostrarMunicipio ? <th className={th}>Município</th> : null}
+            <th className={cn(th, "w-20 text-center")}>Zona</th>
+            <th className={cn(th, "w-24 text-center")}>Seções</th>
+            <th className={cn(th, "w-36 text-right")}>Votos</th>
+            <th className={cn(th, "w-24 text-right")}>%</th>
+            <th className={cn(th, "w-24 text-right")}>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.map((l) => {
+            const chave = chaveLocal(l);
+            const aberto = abertos.has(chave);
+            const largura = Math.round((l.votos / maxVotos) * 100);
+            const secoesComVoto = l.secoes.filter((s) => s.v > 0).length;
+            const secoesOrdenadas = [...l.secoes].sort((a, b) => a.s - b.s);
+
+            return (
+              <Fragment key={chave}>
+                <tr
+                  onClick={() => alternar(chave)}
+                  className={cn(
+                    "group cursor-pointer border-b border-[#F2F2EE] transition-colors hover:bg-[#FAFAF7]",
+                    aberto && "bg-[#FAFAF8]",
+                  )}
+                >
+                  <td className={cn(td, "w-9 text-center text-[#6B7280]")}>
+                    <ChevronRight
+                      className={cn(
+                        "mx-auto h-4 w-4 transition-transform group-hover:text-[#111827]",
+                        aberto && "rotate-90 text-[#111827]",
+                      )}
+                    />
+                  </td>
+                  <td className={td}>
+                    <p className="font-semibold uppercase leading-snug text-[#111827]">
+                      {l.local?.nome ?? "Local não identificado"}
+                    </p>
+                    {l.local ? (
+                      <p className="mt-0.5 text-[11.5px] text-[#6B7280]">
+                        {l.local.endereco}
+                        {l.local.bairro ? ` · ${l.local.bairro}` : ""}
+                      </p>
+                    ) : null}
+                  </td>
+                  {mostrarMunicipio ? (
+                    <td className={cn(td, "whitespace-nowrap text-[#374151]")}>
+                      {nomeProprio(l.municipioNome)}
+                    </td>
+                  ) : null}
+                  <td className={cn(td, "text-center tabular-nums text-[#374151]")}>
+                    {formatarZona2026(l.zona)}
+                  </td>
+                  <td className={cn(td, "text-center tabular-nums")}>
+                    <span className="font-medium text-[#111827]">{l.secoes.length}</span>
+                    {secoesComVoto < l.secoes.length ? (
+                      <span className="ml-1 text-[11px] text-[#6B7280]">
+                        ({secoesComVoto} c/ voto)
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className={cn(td, "text-right tabular-nums")}>
+                    <div className="flex items-center justify-end gap-2.5">
+                      <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-[#EFEFEA] sm:block">
+                        <div
+                          className="h-full rounded-full bg-[var(--tse-green)]"
+                          style={{ width: `${largura}%` }}
+                        />
+                      </div>
+                      <span className="font-semibold text-[#111827]">
+                        {formatarVotos2026(l.votos)}
+                      </span>
+                    </div>
+                  </td>
+                  <td className={cn(td, "text-right tabular-nums font-medium text-[#374151]")}>
+                    {formatarPct2026(l.pctEscopo)}
+                  </td>
+                  <td
+                    className={cn(td, "text-right")}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onVerSecoes(l)}
+                      className={tseLinkAcaoClass}
+                    >
+                      Ver seções
+                    </button>
+                  </td>
+                </tr>
+
+                {aberto
+                  ? secoesOrdenadas.map((s) => {
+                      const pctLocal = l.votos > 0 ? (s.v / l.votos) * 100 : 0;
+                      return (
+                        <tr
+                          key={`${chave}-${s.z}-${s.s}`}
+                          className="border-b border-[#F2F2EE] bg-[#FAFAF8]/80 text-[12.5px]"
+                        >
+                          <td className="px-3 py-2" />
+                          <td
+                            className="px-3 py-2 pl-6 text-[#374151]"
+                            colSpan={mostrarMunicipio ? 2 : 1}
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <span
+                                className={cn(
+                                  "h-1.5 w-1.5 rounded-full",
+                                  s.v > 0 ? "bg-[var(--tse-green)]" : "bg-[#D1D5DB]",
+                                )}
+                              />
+                              <span className="font-medium text-[#111827]">
+                                Seção {formatarSecao2026(s.s)}
+                              </span>
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 text-center tabular-nums text-[#6B7280]">
+                            {formatarZona2026(s.z)}
+                          </td>
+                          <td className="px-3 py-2 text-center text-[11px] text-[#9CA3AF]">
+                            —
+                          </td>
+                          <td
+                            className={cn(
+                              "px-3 py-2 text-right tabular-nums",
+                              s.v > 0 ? "font-semibold text-[#111827]" : "text-[#9CA3AF]",
+                            )}
+                          >
+                            {formatarVotos2026(s.v)}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-[#6B7280]">
+                            {formatarPct2026(pctLocal)}
+                          </td>
+                          <td className="px-3 py-2" />
+                        </tr>
+                      );
+                    })
+                  : null}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
