@@ -53,6 +53,13 @@ export const SIDEBAR_QUICK_ACCESS_ITEMS: SidebarQuickAccessItem[] = [
     pageKey: 'agenda',
   },
   {
+    id: 'quick-agenda-gabinete',
+    label: 'Agenda de Gabinete',
+    href: '/dashboard/agenda-gabinete',
+    icon: 'Users',
+    pageKey: 'agenda',
+  },
+  {
     id: 'quick-atendimentos',
     label: 'Atendimentos',
     href: ATENDIMENTO_HREF,

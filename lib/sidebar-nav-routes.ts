@@ -15,6 +15,12 @@ export interface SidebarMenuItemConfig extends MenuItem {
 /** Mesma árvore da sidebar — fonte única para navegação do Jarvis. */
 export const SIDEBAR_MENU_ITEMS: SidebarMenuItemConfig[] = [
   { id: 'agenda', label: 'Agenda', icon: 'Calendar', href: AGENDA_HREF },
+  {
+    id: 'agenda-gabinete',
+    label: 'Agenda de Gabinete',
+    icon: 'Users',
+    href: '/dashboard/agenda-gabinete',
+  },
   { id: 'backup', label: 'Backup', icon: 'Database', href: '/dashboard/backup' },
   {
     id: 'chapas-menu',
