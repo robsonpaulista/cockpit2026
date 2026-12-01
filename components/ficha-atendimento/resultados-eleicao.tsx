@@ -239,7 +239,13 @@ function TabelaCandidatos({
             <td className={cn(tdClass, 'min-w-0')}>
               <div className="flex min-w-0 items-center gap-1.5">
                 {mostrarAvatar ? (
-                  <FotoCandidato ano={item.anoEleicao} sq={item.sequencialCandidato} />
+                  <FotoCandidato
+                    ano={item.anoEleicao}
+                    sq={item.sequencialCandidato}
+                    municipio={item.municipio}
+                    cargo={item.cargo}
+                    situacao={item.situacao}
+                  />
                 ) : null}
                 {comFicha && cargoFoto && onVerFicha ? (
                   <button

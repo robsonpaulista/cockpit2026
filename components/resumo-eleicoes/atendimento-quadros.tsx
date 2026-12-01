@@ -429,7 +429,13 @@ export function QuadroCandidatos({
                 <td className={cn(tdClass, 'min-w-0')}>
                   <span className="flex min-w-0 items-center gap-1.5">
                     {item.anoEleicao === '2024' || item.anoEleicao === '2026' ? (
-                      <FotoCandidato ano={item.anoEleicao} sq={item.sequencialCandidato} />
+                      <FotoCandidato
+                        ano={item.anoEleicao}
+                        sq={item.sequencialCandidato}
+                        municipio={item.municipio}
+                        cargo={item.cargo}
+                        situacao={item.situacao}
+                      />
                     ) : null}
                     <span className="min-w-0 truncate">{renderNome(item)}</span>
                     {destaque ? iconeDestaque : null}

@@ -3,10 +3,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
+import { resolverFotoLocalCandidato } from '@/lib/fotos-candidatos-locais'
 
 export type FotoCandidatoVariante = 'miniatura' | 'ficha'
 
-export function srcFotoCandidatoTse(ano: string, sq: string): string | null {
+export function srcFotoCandidatoTse(
+  ano: string,
+  sq: string,
+  meta?: { municipio?: string; cargo?: string; situacao?: string },
+): string | null {
+  const local = resolverFotoLocalCandidato({ ano, ...meta })
+  if (local) return local
   const sequencial = sq.trim()
   if ((ano !== '2024' && ano !== '2026') || !/^\d{10,14}$/.test(sequencial)) return null
   return `/api/candidatos-foto/${ano}/${sequencial}`
@@ -18,6 +25,9 @@ export function srcFotoCandidatoTse(ano: string, sq: string): string | null {
 export function FotoCandidato({
   ano,
   sq,
+  municipio,
+  cargo,
+  situacao,
   variante = 'miniatura',
   alt = '',
   className,
@@ -25,6 +35,9 @@ export function FotoCandidato({
 }: {
   ano: string
   sq: string
+  municipio?: string
+  cargo?: string
+  situacao?: string
   variante?: FotoCandidatoVariante
   alt?: string
   className?: string
@@ -33,7 +46,7 @@ export function FotoCandidato({
   const [falhou, setFalhou] = useState<boolean>(false)
   const [ampliada, setAmpliada] = useState<{ top: number; left: number } | null>(null)
   const miniaturaRef = useRef<HTMLImageElement>(null)
-  const src = srcFotoCandidatoTse(ano, sq)
+  const src = srcFotoCandidatoTse(ano, sq, { municipio, cargo, situacao })
 
   useEffect(() => {
     setFalhou(false)

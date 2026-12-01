@@ -472,10 +472,17 @@ export function FichaLiderancaResumo({
               <div className="flex flex-col gap-3 p-2.5 sm:flex-row sm:items-start">
                 <div className="flex shrink-0 justify-center sm:justify-start">
                   {!fotoFalhou &&
-                  srcFotoCandidatoTse(candidato.anoEleicao, candidato.sequencialCandidato) ? (
+                  srcFotoCandidatoTse(candidato.anoEleicao, candidato.sequencialCandidato, {
+                    municipio: candidato.municipio,
+                    cargo: candidato.cargo,
+                    situacao: candidato.situacao,
+                  }) ? (
                     <FotoCandidato
                       ano={candidato.anoEleicao}
                       sq={candidato.sequencialCandidato}
+                      municipio={candidato.municipio}
+                      cargo={candidato.cargo}
+                      situacao={candidato.situacao}
                       variante="ficha"
                       alt={candidato.nomeUrnaCandidato}
                       onFalhou={() => setFotoFalhou(true)}
