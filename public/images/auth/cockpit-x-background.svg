@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="gold" x1="0" y1="0" x2="0.85" y2="1"><stop stop-color="#ffda16"/><stop offset=".55" stop-color="#ffc400"/><stop offset="1" stop-color="#e5a000"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff087"/><stop offset=".45" stop-color="#e9a900"/><stop offset="1" stop-color="#805000"/></linearGradient>
+<linearGradient id="carbon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#41444b"/><stop offset=".5" stop-color="#202328"/><stop offset="1" stop-color="#101215"/></linearGradient>
+<radialGradient id="panel" cx=".76" cy=".45" r=".8"><stop stop-color="#22252a"/><stop offset="1" stop-color="#101215"/></radialGradient>
+<filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="9" dy="19" stdDeviation="18" flood-color="#000" flood-opacity=".65"/></filter>
+<filter id="darkshadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="-5" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".85"/></filter>
+</defs>
+<rect width="1600" height="900" fill="#101215"/>
+<path d="M-80 -80H1100L720 665Q680 745 760 825L850 960H-80Z" fill="url(#carbon)"/>
+<path d="M1100 -80H1680V118H1150Q1080 118 1040 190L810 610Q775 675 840 745L1020 960H850L720 825Q650 750 695 660Z" fill="url(#carbon)" stroke="#4b4e54" stroke-width="2"/>
+<path d="M1680 118H1150Q1080 118 1040 190L810 610Q775 675 840 745L1020 960H1680Z" fill="url(#panel)" stroke="#3a3d42" stroke-width="2" filter="url(#darkshadow)"/>
+<g filter="url(#shadow)"><path d="M-80 -80H925L655 750Q615 855 510 895L-80 990Z" fill="url(#edge)"/><path d="M-80 -80H912L642 735Q600 842 500 880L-80 975Z" fill="url(#gold)"/></g>
+<g filter="url(#shadow)"><path d="M-80 -80H760L548 630Q515 705 420 720L-80 775Z" fill="url(#edge)"/><path d="M-80 -80H747L535 617Q502 692 410 707L-80 762Z" fill="url(#gold)" stroke="#ffd94a" stroke-width="2"/></g>
+<g filter="url(#shadow)"><path d="M-80 -80H535L416 135Q392 185 330 187H-80Z" fill="url(#edge)"/><path d="M-80 -80H525L405 126Q381 174 325 176H-80Z" fill="url(#gold)" stroke="#ffe05a" stroke-width="2"/></g>
+</svg>

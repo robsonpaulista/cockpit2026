@@ -86,10 +86,13 @@ export function abreviarCargo(cargo: string): string {
   return cargo.replace(/^Deputad[oa]\s+/i, 'Dep. ')
 }
 
-/** FED / EST para cabeçalhos curtos (FED 1, FED 2…). */
+/** FED / EST / GOV / SEN para cabeçalhos curtos. */
 export function siglaCargo(cargo: string): string {
   if (/federal/i.test(cargo)) return 'FED'
   if (/estadual/i.test(cargo)) return 'EST'
+  if (/governador/i.test(cargo)) return 'GOV'
+  if (/senador/i.test(cargo)) return 'SEN'
+  if (/presidente/i.test(cargo)) return 'PRES'
   return abreviarCargo(cargo)
 }
 

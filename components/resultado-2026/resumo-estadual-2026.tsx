@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Flag, Landmark, Layers, MapPin, Search, X } from 'lucide-react'
+import { ArrowRight, X, Search } from 'lucide-react'
+import { FotoCandidato } from '@/components/candidatos/foto-candidato'
+import { TseRank } from '@/components/tse/tse-ui'
 import { cn } from '@/lib/utils'
 import {
   formatarVotos2026,
@@ -11,19 +13,32 @@ import {
 import { siglaSituacao2026 } from '@/lib/resultado-situacao-2026'
 import { abreviarCargo, nomeProprio, normalizarTexto } from './tse-ui'
 
+type CasaCargo = 'federal' | 'estadual' | 'governador' | 'senador' | 'presidente'
+
 type CandidatoComIndice = {
   candidato: ResultadoSecao2026Candidato
   indice: number
-  ehFederal: boolean
+  casa: CasaCargo | 'outro'
   ehEleito: boolean
+  ehSegundoTurno: boolean
 }
 
 type GavetaFiltro =
-  | { tipo: 'casa'; titulo: string; subtitulo: string; cargo: 'federal' | 'estadual' }
+  | { tipo: 'casa'; titulo: string; subtitulo: string; cargo: CasaCargo }
   | { tipo: 'partido'; titulo: string; subtitulo: string; partido: string }
 
-function ehCargoFederal(cargo: string): boolean {
-  return /federal/i.test(cargo)
+function classificarCasa(cargo: string): CasaCargo | 'outro' {
+  const c = cargo.trim().toLowerCase()
+  if (c === 'deputado federal') return 'federal'
+  if (c === 'deputado estadual') return 'estadual'
+  if (c === 'governador') return 'governador'
+  if (c === 'senador') return 'senador'
+  if (c === 'presidente') return 'presidente'
+  return 'outro'
+}
+
+function ehSituacaoSegundoTurno(situacao?: string): boolean {
+  return /2\.?\s*[ºo°]?\s*turno/i.test(situacao ?? '')
 }
 
 type CorPartido = { bg: string; texto: string }
@@ -36,6 +51,7 @@ const CORES_PARTIDOS: Record<string, CorPartido> = {
   PL: { bg: '#16366B', texto: '#FFFFFF' },
   PSDB: { bg: '#005CA9', texto: '#FFFFFF' },
   REPUBLICANOS: { bg: '#EBB402', texto: '#FFFFFF' },
+  REP: { bg: '#EBB402', texto: '#FFFFFF' },
   UNIAO: { bg: '#254AA5', texto: '#FFFFFF' },
   PDT: { bg: '#D71920', texto: '#FFFFFF' },
   PV: { bg: '#00873E', texto: '#FFFFFF' },
@@ -58,29 +74,26 @@ const CORES_PARTIDOS: Record<string, CorPartido> = {
   AGIR: { bg: '#0284C7', texto: '#FFFFFF' },
 }
 
-const COR_PARTIDO_PADRAO: CorPartido = { bg: '#F4F4F0', texto: '#333333' }
+const COR_PARTIDO_PADRAO: CorPartido = { bg: '#D4D4D0', texto: '#333333' }
 
-function corDoPartido(sigla: string): CorPartido {
-  const chave = sigla
+function chavePartido(sigla: string): string {
+  return sigla
     .trim()
     .toUpperCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, '')
-  return CORES_PARTIDOS[chave] ?? COR_PARTIDO_PADRAO
 }
 
-/** Selo preenchido com a cor oficial do partido e a sigla em destaque. */
-function SeloPartido({ sigla }: { sigla: string }) {
-  const cor = corDoPartido(sigla)
-  return (
-    <span
-      className="flex h-7 w-full items-center justify-center rounded-md px-1.5 text-[10px] font-extrabold tracking-tight"
-      style={{ backgroundColor: cor.bg, color: cor.texto }}
-    >
-      <span className="truncate">{sigla}</span>
-    </span>
-  )
+function corDoPartido(sigla: string): CorPartido {
+  return CORES_PARTIDOS[chavePartido(sigla)] ?? COR_PARTIDO_PADRAO
+}
+
+function siglaCurtaPartido(sigla: string): string {
+  const chave = chavePartido(sigla)
+  if (chave === 'REPUBLICANOS') return 'REP'
+  if (chave.length <= 5) return chave
+  return chave.slice(0, 3)
 }
 
 function IndicadorSituacaoMinimo({ situacao }: { situacao?: string }) {
@@ -109,12 +122,101 @@ function IndicadorSituacaoMinimo({ situacao }: { situacao?: string }) {
   )
 }
 
+function LinhaCandidato({
+  item,
+  posicao,
+  onAbrir,
+}: {
+  item: CandidatoComIndice
+  posicao: number
+  onAbrir: (indice: number) => void
+}) {
+  const sq = item.candidato.sequencialCandidato?.trim() ?? ''
+  return (
+    <button
+      type="button"
+      onClick={() => onAbrir(item.indice)}
+      className="flex w-full items-center justify-between gap-3 py-2 text-left transition-colors hover:bg-[#FAFAF8]"
+    >
+      <span className="flex min-w-0 items-center gap-2.5">
+        <TseRank posicao={posicao} />
+        {sq ? (
+          <FotoCandidato
+            ano="2026"
+            sq={sq}
+            cargo={item.candidato.cargo}
+            situacao={item.candidato.situacao}
+            alt={nomeProprio(item.candidato.nome)}
+            className="h-8 w-8 shrink-0 rounded-full object-cover"
+          />
+        ) : (
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F0F0EC] text-[10px] font-bold text-[var(--tse-muted)]"
+            aria-hidden
+          >
+            {nomeProprio(item.candidato.nome).slice(0, 1)}
+          </span>
+        )}
+        <span className="min-w-0 truncate text-[12px]">
+          <span className="font-semibold text-[var(--tse-text)]">{nomeProprio(item.candidato.nome)}</span>
+          {item.candidato.partido ? (
+            <span className="text-[var(--tse-muted)]"> · {item.candidato.partido}</span>
+          ) : null}
+        </span>
+      </span>
+      <span className="shrink-0 text-[12px] font-bold tabular-nums text-[var(--tse-text)]">
+        {formatarVotos2026(item.candidato.totalVotos)}
+      </span>
+    </button>
+  )
+}
+
+function CardCasa({
+  titulo,
+  itens,
+  onAbrir,
+  onVerTodos,
+  cta,
+}: {
+  titulo: string
+  itens: CandidatoComIndice[]
+  onAbrir: (indice: number) => void
+  onVerTodos: () => void
+  cta: string
+}) {
+  return (
+    <section className="flex flex-col rounded-[10px] border border-[#EAEAE5] bg-white p-4 shadow-sm">
+      <h3 className="text-[13px] font-bold text-[var(--tse-text)]">{titulo}</h3>
+      <div className="mt-3 flex items-center justify-between border-b border-[#F0F0EC] pb-1.5 text-[10px] font-bold uppercase tracking-[0.04em] text-[var(--tse-muted)]">
+        <span>Candidato / partido</span>
+        <span>Votos</span>
+      </div>
+      {itens.length === 0 ? (
+        <p className="mt-3 text-[12px] text-[var(--tse-muted)]">Sem candidatos neste cargo.</p>
+      ) : (
+        <ul className="mt-1 flex-1">
+          {itens.map((item, idx) => (
+            <li key={item.candidato.id}>
+              <LinhaCandidato item={item} posicao={idx + 1} onAbrir={onAbrir} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        onClick={onVerTodos}
+        className="mt-3 inline-flex items-center gap-1 self-start text-[12px] font-semibold text-[var(--tse-olive)] transition-opacity hover:opacity-80"
+      >
+        {cta}
+        <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+      </button>
+    </section>
+  )
+}
+
 export function ResumoEstadual2026({
   payload,
   onAbrirCandidato,
-  onAbrirMunicipio,
-  onAbrirTodosMunicipios,
-  onAbrirTerritorio,
 }: {
   payload: ResultadoSecao2026Payload
   onAbrirCandidato: (indice: number) => void
@@ -122,7 +224,6 @@ export function ResumoEstadual2026({
   onAbrirTodosMunicipios: () => void
   onAbrirTerritorio: () => void
 }) {
-  const [busca, setBusca] = useState<string>('')
   const [gaveta, setGaveta] = useState<GavetaFiltro | null>(null)
   const [somenteEleitosGaveta, setSomenteEleitosGaveta] = useState<boolean>(true)
   const [buscaGaveta, setBuscaGaveta] = useState<string>('')
@@ -136,26 +237,45 @@ export function ResumoEstadual2026({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [gaveta])
 
-  const { federais, estaduais, eleitosFederais, eleitosEstaduais, partidosResumo, todos } = useMemo(() => {
+  const {
+    federais,
+    estaduais,
+    governadores,
+    senadores,
+    presidentes,
+    eleitosFederais,
+    eleitosEstaduais,
+    eleitosGovernadores,
+    eleitosSenadores,
+    destaquePresidentes,
+    partidosResumo,
+    todos,
+  } = useMemo(() => {
     const lista: CandidatoComIndice[] = payload.candidatos
-      .map((candidato, indice) => ({
-        candidato,
-        indice,
-        ehFederal: ehCargoFederal(candidato.cargo),
-        ehEleito: siglaSituacao2026(candidato.situacao).sigla === 'E',
-      }))
+      .map((candidato, indice) => {
+        const segundoTurno = ehSituacaoSegundoTurno(candidato.situacao)
+        return {
+          candidato,
+          indice,
+          casa: classificarCasa(candidato.cargo),
+          ehEleito: siglaSituacao2026(candidato.situacao).sigla === 'E',
+          ehSegundoTurno: segundoTurno,
+        }
+      })
       .sort((a, b) => b.candidato.totalVotos - a.candidato.totalVotos)
 
-    const fed = lista.filter((item) => item.ehFederal)
-    const est = lista.filter((item) => !item.ehFederal)
-    const elFed = fed.filter((item) => item.ehEleito)
-    const elEst = est.filter((item) => item.ehEleito)
+    const fed = lista.filter((item) => item.casa === 'federal')
+    const est = lista.filter((item) => item.casa === 'estadual')
+    const gov = lista.filter((item) => item.casa === 'governador')
+    const sen = lista.filter((item) => item.casa === 'senador')
+    const pre = lista.filter((item) => item.casa === 'presidente')
 
     const porPartido = new Map<
       string,
       { partido: string; eleitos: number; federais: number; estaduais: number; votos: number; candidatos: number }
     >()
     for (const item of lista) {
+      if (item.casa !== 'federal' && item.casa !== 'estadual') continue
       const sigla = (item.candidato.partido || 'SEM PARTIDO').trim().toUpperCase()
       const atual = porPartido.get(sigla) ?? {
         partido: sigla,
@@ -169,52 +289,53 @@ export function ResumoEstadual2026({
       atual.votos += item.candidato.totalVotos
       if (item.ehEleito) {
         atual.eleitos += 1
-        if (item.ehFederal) atual.federais += 1
+        if (item.casa === 'federal') atual.federais += 1
         else atual.estaduais += 1
       }
       porPartido.set(sigla, atual)
     }
 
-    const partidosOrdenados = Array.from(porPartido.values()).sort(
-      (a, b) => b.eleitos - a.eleitos || b.votos - a.votos || a.partido.localeCompare(b.partido, 'pt-BR'),
-    )
-
     return {
       federais: fed,
       estaduais: est,
-      eleitosFederais: elFed,
-      eleitosEstaduais: elEst,
-      partidosResumo: partidosOrdenados,
+      governadores: gov,
+      senadores: sen,
+      presidentes: pre,
+      eleitosFederais: fed.filter((item) => item.ehEleito),
+      eleitosEstaduais: est.filter((item) => item.ehEleito),
+      eleitosGovernadores: gov.filter((item) => item.ehEleito),
+      eleitosSenadores: sen.filter((item) => item.ehEleito),
+      destaquePresidentes: pre.filter((item) => item.ehSegundoTurno || item.ehEleito),
+      partidosResumo: Array.from(porPartido.values())
+        .filter((p) => p.eleitos > 0)
+        .sort((a, b) => b.eleitos - a.eleitos || b.votos - a.votos || a.partido.localeCompare(b.partido, 'pt-BR')),
       todos: lista,
     }
   }, [payload.candidatos])
 
-  const resultadosBusca = useMemo(() => {
-    const q = normalizarTexto(busca)
-    if (q.length < 2) return null
-    const candidatos = todos
-      .filter((item) => {
-        const nome = normalizarTexto(item.candidato.nome)
-        const partido = normalizarTexto(item.candidato.partido ?? '')
-        const numero = normalizarTexto(item.candidato.numero)
-        return nome.includes(q) || partido.includes(q) || numero.includes(q)
-      })
-      .slice(0, 6)
-    const municipios = payload.municipios
-      .filter((m) => normalizarTexto(m.nome).includes(q))
-      .slice(0, 5)
-    return { candidatos, municipios }
-  }, [busca, todos, payload.municipios])
+  const listaPorCasa = (cargo: CasaCargo): CandidatoComIndice[] => {
+    if (cargo === 'federal') return federais
+    if (cargo === 'estadual') return estaduais
+    if (cargo === 'governador') return governadores
+    if (cargo === 'senador') return senadores
+    return presidentes
+  }
 
   const itensGaveta = useMemo(() => {
     if (!gaveta) return []
     const base =
       gaveta.tipo === 'casa'
-        ? gaveta.cargo === 'federal'
-          ? federais
-          : estaduais
-        : todos.filter((item) => (item.candidato.partido || 'SEM PARTIDO').trim().toUpperCase() === gaveta.partido)
-    const filtradoSituacao = somenteEleitosGaveta ? base.filter((item) => item.ehEleito) : base
+        ? listaPorCasa(gaveta.cargo)
+        : todos.filter(
+            (item) =>
+              (item.casa === 'federal' || item.casa === 'estadual') &&
+              (item.candidato.partido || 'SEM PARTIDO').trim().toUpperCase() === gaveta.partido,
+          )
+    const filtradoSituacao = !somenteEleitosGaveta
+      ? base
+      : gaveta.tipo === 'casa' && gaveta.cargo === 'presidente'
+        ? base.filter((item) => item.ehSegundoTurno || item.ehEleito)
+        : base.filter((item) => item.ehEleito)
     const q = normalizarTexto(buscaGaveta)
     if (!q) return filtradoSituacao
     return filtradoSituacao.filter(
@@ -223,7 +344,7 @@ export function ResumoEstadual2026({
         normalizarTexto(item.candidato.partido ?? '').includes(q) ||
         normalizarTexto(item.candidato.numero).includes(q),
     )
-  }, [gaveta, federais, estaduais, todos, somenteEleitosGaveta, buscaGaveta])
+  }, [gaveta, federais, estaduais, governadores, senadores, presidentes, todos, somenteEleitosGaveta, buscaGaveta])
 
   const abrirGaveta = (filtro: GavetaFiltro, apenasEleitos = true) => {
     setGaveta(filtro)
@@ -231,386 +352,175 @@ export function ResumoEstadual2026({
     setBuscaGaveta('')
   }
 
-  const votosFederais = useMemo(
-    () => federais.reduce((acc, item) => acc + item.candidato.totalVotos, 0),
-    [federais],
-  )
-  const votosEstaduais = useMemo(
-    () => estaduais.reduce((acc, item) => acc + item.candidato.totalVotos, 0),
-    [estaduais],
-  )
+  const maxEleitosPartido = Math.max(1, ...partidosResumo.map((p) => p.eleitos))
+
+  const kpis = [
+    { label: 'Candidatos', valor: formatarVotos2026(payload.candidatos.length) },
+    { label: 'Municípios', valor: formatarVotos2026(payload.meta.totalMunicipios) },
+    { label: 'Seções eleitorais', valor: formatarVotos2026(payload.meta.totalSecoes) },
+    { label: 'Bancada federal', valor: String(eleitosFederais.length) },
+    { label: 'Assembleia (ALEPI)', valor: String(eleitosEstaduais.length) },
+    { label: 'Senadores', valor: String(eleitosSenadores.length) },
+  ]
 
   return (
     <div className="space-y-4">
-      {/* Faixa Hero Executiva */}
+      {/* Faixa KPI compacta */}
       <section className="overflow-hidden rounded-[10px] border border-[#EAEAE5] bg-white shadow-sm">
-        <div className="grid gap-6 p-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[var(--tse-yellow)]" aria-hidden />
-              <p className="text-[11px] font-semibold text-[var(--tse-muted)]">
-                Eleições {payload.meta.eleicao} · Piauí · {payload.meta.turno}º turno
+        <div className="grid grid-cols-2 divide-x divide-y divide-[#F0F0EC] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
+          {kpis.map((kpi) => (
+            <div key={kpi.label} className="px-4 py-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.04em] text-[var(--tse-muted)]">{kpi.label}</p>
+              <p className="mt-1 text-[22px] font-extrabold leading-none tabular-nums text-[var(--tse-text)]">
+                {kpi.valor}
               </p>
             </div>
-            <h2 className="mt-2 text-[22px] font-extrabold tracking-tight text-[var(--tse-text)] sm:text-[26px]">
-              Veja quem se elegeu no Piauí em 2026
-            </h2>
-            <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-[var(--tse-muted)]">
-              Explore os <strong className="text-[var(--tse-text)]">{payload.candidatos.length}</strong> candidatos de
-              Deputado Federal e Estadual em{' '}
-              <strong className="text-[var(--tse-text)]">{payload.meta.totalMunicipios}</strong> municípios e{' '}
-              <strong className="text-[var(--tse-text)]">{formatarVotos2026(payload.meta.totalSecoes)}</strong> seções.
-            </p>
-
-            {/* Busca rápida */}
-            <div className="relative mt-4 max-w-xl">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tse-muted)]"
-                aria-hidden
-              />
-              <input
-                type="search"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar candidato, partido, número ou município…"
-                aria-label="Buscar candidato, partido, número ou município"
-                className="w-full rounded-full border border-[#E2E2DC] bg-[#FAFAF8] py-2.5 pl-10 pr-4 text-[13px] text-[var(--tse-text)] outline-none transition-colors placeholder:text-[var(--tse-muted)] focus:border-[var(--tse-olive)] focus:bg-white"
-              />
-              {resultadosBusca ? (
-                <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-[10px] border border-[#E5E5DF] bg-white shadow-lg">
-                  {resultadosBusca.candidatos.length === 0 && resultadosBusca.municipios.length === 0 ? (
-                    <p className="px-4 py-3 text-[12px] text-[var(--tse-muted)]">
-                      Nenhum candidato ou município encontrado para &ldquo;{busca}&rdquo;.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-[#F2F2EE]">
-                      {resultadosBusca.candidatos.length > 0 ? (
-                        <div className="py-1.5">
-                          <p className="px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--tse-muted)]">
-                            Candidatos
-                          </p>
-                          {resultadosBusca.candidatos.map((item) => (
-                            <button
-                              key={item.candidato.id}
-                              type="button"
-                              onClick={() => {
-                                setBusca('')
-                                onAbrirCandidato(item.indice)
-                              }}
-                              className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-[12px] transition-colors hover:bg-[#F7F7F4]"
-                            >
-                              <div className="min-w-0">
-                                <span className="font-bold text-[var(--tse-text)]">
-                                  {nomeProprio(item.candidato.nome)}
-                                </span>
-                                <span className="ml-2 text-[11px] text-[var(--tse-muted)]">
-                                  {abreviarCargo(item.candidato.cargo)}
-                                  {item.candidato.partido ? ` · ${item.candidato.partido}` : ''}
-                                </span>
-                              </div>
-                              <div className="flex shrink-0 items-center gap-2.5">
-                                <span className="font-semibold tabular-nums text-[var(--tse-text)]">
-                                  {formatarVotos2026(item.candidato.totalVotos)}
-                                </span>
-                                <IndicadorSituacaoMinimo situacao={item.candidato.situacao} />
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      ) : null}
-
-                      {resultadosBusca.municipios.length > 0 ? (
-                        <div className="py-1.5">
-                          <p className="px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--tse-muted)]">
-                            Municípios
-                          </p>
-                          {resultadosBusca.municipios.map((m) => (
-                            <button
-                              key={m.codigo}
-                              type="button"
-                              onClick={() => {
-                                setBusca('')
-                                onAbrirMunicipio(m.codigo)
-                              }}
-                              className="flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-[12px] transition-colors hover:bg-[#F7F7F4]"
-                            >
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--tse-text)]">
-                                <MapPin className="h-3.5 w-3.5 text-[var(--tse-yellow)]" aria-hidden />
-                                {nomeProprio(m.nome)}
-                              </span>
-                              <span className="text-[11px] text-[var(--tse-muted)]">Ver locais →</span>
-                            </button>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-              ) : null}
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={onAbrirTodosMunicipios}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tse-olive)] px-3.5 py-2 text-[12px] font-bold text-white transition-opacity hover:opacity-90"
-              >
-                Ver resultado por município
-              </button>
-              <button
-                type="button"
-                onClick={onAbrirTerritorio}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E2DC] bg-white px-3.5 py-2 text-[12px] font-semibold text-[var(--tse-text)] transition-colors hover:bg-[#F7F7F4]"
-              >
-                Explorar territórios
-              </button>
-            </div>
-          </div>
-
-          {/* KPIs estaduais resumidos (sem cards aninhados) */}
-          <div className="grid grid-cols-2 divide-y divide-[#F0F0EC] rounded-[10px] border border-[#F0F0EC] bg-[#FAFAF8] sm:divide-x sm:divide-y-0">
-            <div className="px-4 py-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">
-                Bancada Federal
-              </p>
-              <div className="mt-1 text-[24px] font-extrabold leading-none tabular-nums text-[var(--tse-text)]">
-                {eleitosFederais.length}
-              </div>
-              <p className="mt-1 text-[11px] text-[var(--tse-muted)]">
-                eleitos · {federais.length} candidatos
-              </p>
-            </div>
-            <div className="px-4 py-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">
-                Assembleia (ALEPI)
-              </p>
-              <div className="mt-1 text-[24px] font-extrabold leading-none tabular-nums text-[var(--tse-text)]">
-                {eleitosEstaduais.length}
-              </div>
-              <p className="mt-1 text-[11px] text-[var(--tse-muted)]">
-                eleitos · {estaduais.length} candidatos
-              </p>
-            </div>
-            <div className="border-t border-[#F0F0EC] px-4 py-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">
-                Municípios
-              </p>
-              <div className="mt-1 text-[20px] font-extrabold leading-none tabular-nums text-[var(--tse-text)]">
-                {payload.meta.totalMunicipios}
-              </div>
-              <p className="mt-1 text-[11px] text-[var(--tse-muted)]">Piauí completo</p>
-            </div>
-            <div className="border-t border-[#F0F0EC] px-4 py-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">
-                Partidos com eleitos
-              </p>
-              <div className="mt-1 text-[20px] font-extrabold leading-none tabular-nums text-[var(--tse-text)]">
-                {partidosResumo.filter((p) => p.eleitos > 0).length}
-              </div>
-              <p className="mt-1 text-[11px] text-[var(--tse-muted)]">
-                de {partidosResumo.length} siglas na disputa
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* Grid das Casas & Partidos (3 colunas) */}
+      {/* Majoritários */}
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Card 1: Câmara Federal */}
+        <CardCasa
+          titulo="Presidência"
+          itens={(destaquePresidentes.length > 0 ? destaquePresidentes : presidentes).slice(0, 5)}
+          onAbrir={onAbrirCandidato}
+          cta="Consultar resultado completo"
+          onVerTodos={() =>
+            abrirGaveta(
+              {
+                tipo: 'casa',
+                titulo: 'Presidente · votos no Piauí 2026',
+                subtitulo: `${destaquePresidentes.length || presidentes.length} em destaque · ${presidentes.length} candidatos`,
+                cargo: 'presidente',
+              },
+              destaquePresidentes.length > 0,
+            )
+          }
+        />
+        <CardCasa
+          titulo="Governo estadual"
+          itens={governadores.slice(0, 2)}
+          onAbrir={onAbrirCandidato}
+          cta="Consultar resultado completo"
+          onVerTodos={() =>
+            abrirGaveta(
+              {
+                tipo: 'casa',
+                titulo: 'Governador · Piauí 2026',
+                subtitulo: `${eleitosGovernadores.length} eleito · ${governadores.length} candidatos`,
+                cargo: 'governador',
+              },
+              false,
+            )
+          }
+        />
+        <CardCasa
+          titulo="Senado Federal"
+          itens={(eleitosSenadores.length > 0 ? eleitosSenadores : senadores).slice(0, 5)}
+          onAbrir={onAbrirCandidato}
+          cta="Consultar resultado completo"
+          onVerTodos={() =>
+            abrirGaveta(
+              {
+                tipo: 'casa',
+                titulo: 'Senadores · Piauí 2026',
+                subtitulo: `${eleitosSenadores.length} eleitos · ${senadores.length} candidatos`,
+                cargo: 'senador',
+              },
+              true,
+            )
+          }
+        />
+      </div>
+
+      {/* Legislativos + composição */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <CardCasa
+          titulo="Câmara Federal"
+          itens={eleitosFederais.slice(0, 5)}
+          onAbrir={onAbrirCandidato}
+          cta="Ver bancada federal"
+          onVerTodos={() =>
+            abrirGaveta(
+              {
+                tipo: 'casa',
+                titulo: 'Deputados Federais · Piauí 2026',
+                subtitulo: `${eleitosFederais.length} eleitos · ${federais.length} candidatos`,
+                cargo: 'federal',
+              },
+              true,
+            )
+          }
+        />
+        <CardCasa
+          titulo="Assembleia Legislativa"
+          itens={eleitosEstaduais.slice(0, 5)}
+          onAbrir={onAbrirCandidato}
+          cta="Ver bancada da ALEPI"
+          onVerTodos={() =>
+            abrirGaveta(
+              {
+                tipo: 'casa',
+                titulo: 'Deputados Estaduais · ALEPI 2026',
+                subtitulo: `${eleitosEstaduais.length} eleitos · ${estaduais.length} candidatos`,
+                cargo: 'estadual',
+              },
+              true,
+            )
+          }
+        />
+
         <section className="flex flex-col rounded-[10px] border border-[#EAEAE5] bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--tse-olive)]" aria-hidden />
-              <p className="text-[11px] font-semibold lowercase text-[var(--tse-muted)]">câmara federal · pi</p>
-            </div>
-            <Landmark className="h-4 w-4 text-[var(--tse-muted)]" strokeWidth={1.5} aria-hidden />
-          </div>
-          <div className="mt-2.5">
-            <h3 className="text-[14px] font-bold text-[var(--tse-text)]">Deputados Federais</h3>
-            <p className="mt-0.5 text-[12px] text-[var(--tse-muted)]">
-              <strong className="text-[20px] font-extrabold leading-none tabular-nums text-[var(--tse-text)]">
-                {eleitosFederais.length}
-              </strong>{' '}
-              eleitos · {formatarVotos2026(votosFederais)} votos
-            </p>
-          </div>
+          <h3 className="text-[13px] font-bold text-[var(--tse-text)]">
+            Composição partidária
+          </h3>
+          <p className="mt-0.5 text-[11px] text-[var(--tse-muted)]">Câmara Federal + ALEPI</p>
 
-          <ul className="mt-4 flex-1 divide-y divide-[#F2F2EE]">
-            {eleitosFederais.slice(0, 5).map((item, pos) => (
-              <li key={item.candidato.id}>
-                <button
-                  type="button"
-                  onClick={() => onAbrirCandidato(item.indice)}
-                  className="flex w-full items-center justify-between gap-2 py-2 text-left text-[12px] transition-colors hover:bg-[#FAFAF8]"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="w-4 shrink-0 text-[11px] font-bold tabular-nums text-[var(--tse-muted)]">
-                      {pos + 1}
+          <ul className="mt-4 flex-1 space-y-2.5">
+            {partidosResumo.slice(0, 8).map((p) => {
+              const cor = corDoPartido(p.partido)
+              const largura = Math.max(8, Math.round((p.eleitos / maxEleitosPartido) * 100))
+              return (
+                <li key={p.partido}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      abrirGaveta(
+                        {
+                          tipo: 'partido',
+                          titulo: `${p.partido} · Piauí 2026`,
+                          subtitulo: `${p.eleitos} eleito(s) (${p.federais} fed. · ${p.estaduais} est.)`,
+                          partido: p.partido,
+                        },
+                        true,
+                      )
+                    }
+                    className="flex w-full items-center gap-2.5 text-left transition-opacity hover:opacity-80"
+                  >
+                    <span
+                      className="flex h-6 w-10 shrink-0 items-center justify-center rounded text-[9px] font-extrabold"
+                      style={{ backgroundColor: cor.bg, color: cor.texto }}
+                    >
+                      {siglaCurtaPartido(p.partido)}
                     </span>
-                    <span className="truncate font-semibold text-[var(--tse-text)]">
-                      {nomeProprio(item.candidato.nome)}
+                    <span className="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[#F0F0EC]">
+                      <span
+                        className="absolute inset-y-0 left-0 rounded-full"
+                        style={{ width: `${largura}%`, backgroundColor: cor.bg }}
+                      />
                     </span>
-                    {item.candidato.partido ? (
-                      <span className="shrink-0 text-[10px] font-semibold text-[var(--tse-muted)]">
-                        {item.candidato.partido}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="shrink-0 font-bold tabular-nums text-[var(--tse-text)]">
-                    {formatarVotos2026(item.candidato.totalVotos)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          <button
-            type="button"
-            onClick={() =>
-              abrirGaveta(
-                {
-                  tipo: 'casa',
-                  titulo: 'Deputados Federais · Piauí 2026',
-                  subtitulo: `${eleitosFederais.length} eleitos · ${federais.length} candidatos`,
-                  cargo: 'federal',
-                },
-                true,
+                    <span className="w-5 shrink-0 text-right text-[12px] font-bold tabular-nums text-[var(--tse-text)]">
+                      {p.eleitos}
+                    </span>
+                  </button>
+                </li>
               )
-            }
-            className="mt-3 flex w-full items-center justify-between rounded-lg border border-[#EAEAE5] px-3 py-2 text-[12px] font-semibold text-[var(--tse-text)] transition-colors hover:bg-[#F7F7F4]"
-          >
-            <span>Ver os {eleitosFederais.length} deputados federais</span>
-            <ArrowRight className="h-3.5 w-3.5 text-[var(--tse-olive)]" aria-hidden />
-          </button>
-        </section>
-
-        {/* Card 2: Assembleia Legislativa */}
-        <section className="flex flex-col rounded-[10px] border border-[#EAEAE5] bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--tse-yellow)]" aria-hidden />
-              <p className="text-[11px] font-semibold lowercase text-[var(--tse-muted)]">assembleia · alepi</p>
-            </div>
-            <Layers className="h-4 w-4 text-[var(--tse-muted)]" strokeWidth={1.5} aria-hidden />
-          </div>
-          <div className="mt-2.5">
-            <h3 className="text-[14px] font-bold text-[var(--tse-text)]">Deputados Estaduais</h3>
-            <p className="mt-0.5 text-[12px] text-[var(--tse-muted)]">
-              <strong className="text-[20px] font-extrabold leading-none tabular-nums text-[var(--tse-text)]">
-                {eleitosEstaduais.length}
-              </strong>{' '}
-              eleitos · {formatarVotos2026(votosEstaduais)} votos
-            </p>
-          </div>
-
-          <ul className="mt-4 flex-1 divide-y divide-[#F2F2EE]">
-            {eleitosEstaduais.slice(0, 5).map((item, pos) => (
-              <li key={item.candidato.id}>
-                <button
-                  type="button"
-                  onClick={() => onAbrirCandidato(item.indice)}
-                  className="flex w-full items-center justify-between gap-2 py-2 text-left text-[12px] transition-colors hover:bg-[#FAFAF8]"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="w-4 shrink-0 text-[11px] font-bold tabular-nums text-[var(--tse-muted)]">
-                      {pos + 1}
-                    </span>
-                    <span className="truncate font-semibold text-[var(--tse-text)]">
-                      {nomeProprio(item.candidato.nome)}
-                    </span>
-                    {item.candidato.partido ? (
-                      <span className="shrink-0 text-[10px] font-semibold text-[var(--tse-muted)]">
-                        {item.candidato.partido}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="shrink-0 font-bold tabular-nums text-[var(--tse-text)]">
-                    {formatarVotos2026(item.candidato.totalVotos)}
-                  </span>
-                </button>
-              </li>
-            ))}
+            })}
           </ul>
-
-          <button
-            type="button"
-            onClick={() =>
-              abrirGaveta(
-                {
-                  tipo: 'casa',
-                  titulo: 'Deputados Estaduais · ALEPI 2026',
-                  subtitulo: `${eleitosEstaduais.length} eleitos · ${estaduais.length} candidatos`,
-                  cargo: 'estadual',
-                },
-                true,
-              )
-            }
-            className="mt-3 flex w-full items-center justify-between rounded-lg border border-[#EAEAE5] px-3 py-2 text-[12px] font-semibold text-[var(--tse-text)] transition-colors hover:bg-[#F7F7F4]"
-          >
-            <span>Ver os {eleitosEstaduais.length} deputados estaduais</span>
-            <ArrowRight className="h-3.5 w-3.5 text-[var(--tse-olive)]" aria-hidden />
-          </button>
-        </section>
-
-        {/* Card 3: Bancadas por partido */}
-        <section className="flex flex-col rounded-[10px] border border-[#EAEAE5] bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--tse-olive)]" aria-hidden />
-              <p className="text-[11px] font-semibold lowercase text-[var(--tse-muted)]">bancadas · partidos</p>
-            </div>
-            <Flag className="h-4 w-4 text-[var(--tse-muted)]" strokeWidth={1.5} aria-hidden />
-          </div>
-          <div className="mt-2.5">
-            <h3 className="text-[14px] font-bold text-[var(--tse-text)]">Partidos no Piauí</h3>
-            <p className="mt-0.5 text-[12px] text-[var(--tse-muted)]">
-              Clique em uma sigla para ver eleitos e candidatos
-            </p>
-          </div>
-
-          <div className="mt-4 grid flex-1 grid-cols-3 content-start gap-2">
-            {partidosResumo.slice(0, 12).map((p) => (
-              <button
-                key={p.partido}
-                type="button"
-                onClick={() =>
-                  abrirGaveta(
-                    {
-                      tipo: 'partido',
-                      titulo: `${p.partido} · Piauí 2026`,
-                      subtitulo: `${p.eleitos} eleito(s) (${p.federais} fed. · ${p.estaduais} est.) · ${p.candidatos} candidatos`,
-                      partido: p.partido,
-                    },
-                    p.eleitos > 0,
-                  )
-                }
-                title={`${p.partido}: ${p.eleitos} eleito(s), ${formatarVotos2026(p.votos)} votos`}
-                className={cn(
-                  'flex flex-col items-start rounded-lg border px-2.5 py-2 text-left transition-colors hover:border-[var(--tse-olive)] hover:bg-[#FAFAF8]',
-                  p.eleitos > 0 ? 'border-[#E5E5DF] bg-white' : 'border-[#F0F0EC] bg-[#FAFAF8] opacity-75',
-                )}
-              >
-                <SeloPartido sigla={p.partido} />
-                <span className="mt-1.5 w-full text-center text-[9px] tabular-nums text-[var(--tse-muted)]">
-                  {p.eleitos > 0 ? `${p.eleitos} eleito${p.eleitos > 1 ? 's' : ''}` : `${p.candidatos} cand.`}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={onAbrirTerritorio}
-            className="mt-3 flex w-full items-center justify-between rounded-lg border border-[#EAEAE5] px-3 py-2 text-[12px] font-semibold text-[var(--tse-text)] transition-colors hover:bg-[#F7F7F4]"
-          >
-            <span>Explorar por território</span>
-            <ArrowRight className="h-3.5 w-3.5 text-[var(--tse-olive)]" aria-hidden />
-          </button>
         </section>
       </div>
 
-      {/* Painel lateral (drawer) para lista completa sem deslocar a página */}
       {gaveta ? (
         <div
           className="fixed inset-0 z-50 flex justify-end"
@@ -664,7 +574,7 @@ export function ResumoEstadual2026({
                       : 'text-[var(--tse-muted)] hover:text-[var(--tse-text)]',
                   )}
                 >
-                  Eleitos
+                  {gaveta.tipo === 'casa' && gaveta.cargo === 'presidente' ? '2º turno' : 'Eleitos'}
                 </button>
                 <button
                   type="button"
@@ -688,7 +598,9 @@ export function ResumoEstadual2026({
                 </p>
               ) : (
                 <ul className="divide-y divide-[#F2F2EE]">
-                  {itensGaveta.map((item, idx) => (
+                  {itensGaveta.map((item, idx) => {
+                    const sq = item.candidato.sequencialCandidato?.trim() ?? ''
+                    return (
                     <li key={item.candidato.id}>
                       <button
                         type="button"
@@ -699,17 +611,29 @@ export function ResumoEstadual2026({
                         className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-[12px] transition-colors hover:bg-[#FAFAF8]"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="w-5 shrink-0 text-[11px] font-bold tabular-nums text-[var(--tse-muted)]">
-                            {idx + 1}
-                          </span>
+                          <TseRank posicao={idx + 1} />
+                          {sq ? (
+                            <FotoCandidato
+                              ano="2026"
+                              sq={sq}
+                              cargo={item.candidato.cargo}
+                              situacao={item.candidato.situacao}
+                              alt={nomeProprio(item.candidato.nome)}
+                              className="h-8 w-8 shrink-0 rounded-full object-cover"
+                            />
+                          ) : null}
                           <div className="min-w-0">
                             <p className="truncate font-bold text-[var(--tse-text)]">
                               {nomeProprio(item.candidato.nome)}
+                              {item.candidato.partido ? (
+                                <span className="font-semibold text-[var(--tse-muted)]">
+                                  {' '}
+                                  · {item.candidato.partido}
+                                </span>
+                              ) : null}
                             </p>
                             <p className="truncate text-[11px] text-[var(--tse-muted)]">
-                              {abreviarCargo(item.candidato.cargo)}
-                              {item.candidato.partido ? ` · ${item.candidato.partido}` : ''} · nº{' '}
-                              {item.candidato.numero}
+                              {abreviarCargo(item.candidato.cargo)} · nº {item.candidato.numero}
                             </p>
                           </div>
                         </div>
@@ -721,7 +645,8 @@ export function ResumoEstadual2026({
                         </div>
                       </button>
                     </li>
-                  ))}
+                    )
+                  })}
                 </ul>
               )}
             </div>

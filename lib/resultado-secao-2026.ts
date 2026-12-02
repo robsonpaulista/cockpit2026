@@ -17,6 +17,8 @@ export type ResultadoSecao2026Candidato = {
   partido?: string
   /** Situação no turno (TSE): ELEITO POR QP, ELEITO POR MÉDIA, SUPLENTE, NÃO ELEITO. */
   situacao?: string
+  /** Sequencial TSE (DivulgaCand) — usado na foto; enriquecido na carga a partir do cadastro municipal. */
+  sequencialCandidato?: string
   fonte: string
   totalVotos: number
   secoesNoRelatorio: number

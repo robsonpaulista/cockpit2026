@@ -15,12 +15,6 @@ export interface SidebarMenuItemConfig extends MenuItem {
 /** Mesma árvore da sidebar — fonte única para navegação do Jarvis. */
 export const SIDEBAR_MENU_ITEMS: SidebarMenuItemConfig[] = [
   { id: 'agenda', label: 'Agenda', icon: 'Calendar', href: AGENDA_HREF },
-  {
-    id: 'agenda-gabinete',
-    label: 'Agenda de Gabinete',
-    icon: 'Users',
-    href: '/dashboard/agenda-gabinete',
-  },
   { id: 'backup', label: 'Backup', icon: 'Database', href: '/dashboard/backup' },
   {
     id: 'chapas-menu',
@@ -296,6 +290,12 @@ function flattenMenu(items: SidebarMenuItemConfig[]): SidebarNavTarget[] {
 
 export const SIDEBAR_NAV_TARGETS: SidebarNavTarget[] = [
   ...flattenMenu(SIDEBAR_MENU_ITEMS),
+  buildTarget({
+    id: 'agenda-gabinete',
+    label: 'Agenda de Gabinete',
+    icon: 'Users',
+    href: '/dashboard/agenda-gabinete',
+  }),
   buildTarget({
     id: 'territorio-ipt',
     label: 'Mapa Campanha',

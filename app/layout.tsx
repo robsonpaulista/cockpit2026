@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Michroma, Source_Sans_3 } from 'next/font/google'
+import { Inter, Manrope, Michroma, Source_Sans_3, Unbounded } from 'next/font/google'
 import './globals.css'
 import { RegisterPwa } from '@/components/register-pwa'
 import { DevChunkRecovery } from '@/components/dev-chunk-recovery'
@@ -18,6 +18,20 @@ const inter = Inter({
   display: 'swap',
 })
 
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-manrope',
+  display: 'swap',
+})
+
+const unbounded = Unbounded({
+  subsets: ['latin'],
+  weight: ['700', '800', '900'],
+  variable: '--font-unbounded',
+  display: 'swap',
+})
+
 const michroma = Michroma({
   subsets: ['latin'],
   weight: '400',
@@ -25,7 +39,7 @@ const michroma = Michroma({
   display: 'swap',
 })
 
-const appFontVariables = `${sourceSans3.variable} ${inter.variable} ${michroma.variable}`
+const appFontVariables = `${sourceSans3.variable} ${inter.variable} ${manrope.variable} ${unbounded.variable} ${michroma.variable}`
 
 export const viewport: Viewport = {
   width: 'device-width',

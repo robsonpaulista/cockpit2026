@@ -4,12 +4,11 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { CockpitHome } from '@/components/home/cockpit-home'
-import { TSE_TOKENS } from '@/components/tse/tse-tokens'
 
 type HomePhase = 'checking' | 'guest'
 
 /**
- * Entrada pública: home amarela do Cockpit X (Entrar abre o cartão de login).
+ * Entrada pública: welcome + autenticação (Sculpted Command).
  * Se já autenticado → `/dashboard`.
  */
 export default function HomePage() {
@@ -54,7 +53,7 @@ export default function HomePage() {
   }, [router, supabase])
 
   if (phase === 'checking') {
-    return <div className="min-h-screen bg-[var(--tse-yellow)]" style={TSE_TOKENS} aria-busy="true" />
+    return <div className="min-h-screen bg-[#121212]" aria-busy="true" />
   }
 
   return <CockpitHome />

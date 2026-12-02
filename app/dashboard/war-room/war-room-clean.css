@@ -218,9 +218,56 @@ body[data-war-room-clean] {
   font-family: var(--wr-font);
   font-weight: 400;
   color: var(--wr-text-primary);
-  background: var(--wr-bg) !important;
+  background-color: #f5f6f8 !important;
+  background-image: none !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* PNG abstrato só na home (/dashboard) */
+body[data-war-room-clean][data-dashboard-home] {
+  background-color: #e5e6e8 !important;
+  background-image: url('/images/dashboard/fundo-abstrato.png') !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+body[data-war-room-clean] .dashboard-shell {
+  background: #f5f6f8 !important;
+}
+
+body[data-war-room-clean][data-dashboard-home] .dashboard-shell {
+  background: transparent !important;
+}
+
+body[data-war-room-clean] .dashboard-shell__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url('/images/dashboard/fundo-abstrato.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+body[data-war-room-clean] .dashboard-shell__column,
+body[data-war-room-clean] .dashboard-shell__main,
+body[data-war-room-clean] .dashboard-shell__main > div {
+  background: transparent !important;
+}
+
+body[data-war-room-clean] .wr-page-canvas {
+  background: transparent !important;
+}
+
+/* Páginas TSE: deixa o fundo abstrato visível atrás dos cards */
+body[data-war-room-clean] .dashboard-shell__main > div > div > div.min-h-screen,
+body[data-war-room-clean] .dashboard-shell__main [class*='min-h-screen'][class*='bg-'] {
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Denser rhythm on short viewports (laptops without much vertical room). */
@@ -870,14 +917,19 @@ body[data-war-room-clean] header.wr-topbar-clean .user-avatar-patch {
   color: var(--wr-muted, var(--wr-slate)) !important;
 }
 
-/* --- Shell + sidebar premium (#F7F7F6 / #FFF) --------------------------- */
-body[data-war-room-clean] {
-  background: #e5e6e8 !important;
+/* --- Shell + sidebar premium — sólido (PNG só na home) ---------------- */
+body[data-war-room-clean]:not([data-dashboard-home]) {
+  background-color: #f5f6f8 !important;
+  background-image: none !important;
 }
 
+body[data-war-room-clean] .dashboard-shell,
+body[data-war-room-clean] .dashboard-shell__column,
+body[data-war-room-clean] .dashboard-shell__main,
 body[data-war-room-clean] .relative.flex.h-screen.overflow-hidden,
 body[data-war-room-clean] .relative.flex.flex-1.flex-col.overflow-hidden {
-  background: #e5e6e8 !important;
+  background: transparent !important;
+  background-image: none !important;
 }
 
 body[data-war-room-clean] .wr-page-canvas,
@@ -911,14 +963,14 @@ body[data-war-room-clean] aside[data-sidebar-shell],
 body[data-war-room-clean] aside.sidebar-apify-shell,
 body[data-war-room-clean] aside.sidebar-cockpit-shell,
 body[data-war-room-clean] aside.sidebar-cockpit-x {
-  --cx-sidebar-ink: #0a0a0c;
+  --cx-sidebar-ink: transparent;
   --cx-sidebar-amber: #e8a825;
-  background: var(--cx-sidebar-ink) !important;
+  background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  color: rgba(255, 255, 255, 0.82);
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(0, 0, 0, 0.06) !important;
+  color: #333333;
+  box-shadow: none !important;
   font-family: var(--wr-font);
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
@@ -926,7 +978,7 @@ body[data-war-room-clean] aside.sidebar-cockpit-x {
 
 body[data-war-room-clean] aside.sidebar-apify-shell > div > div:first-child,
 body[data-war-room-clean] aside.sidebar-cockpit-shell > div > div:first-child {
-  background: var(--cx-sidebar-ink, #0a0a0c) !important;
+  background: transparent !important;
 }
 
 body[data-war-room-clean] aside[data-sidebar-shell] .h-\[7rem\],
@@ -942,24 +994,25 @@ body[data-war-room-clean] aside[data-sidebar-shell] .max-h-\[7rem\] {
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* Logomarca COCKPIT X — Michroma + âmbar */
+/* Logomarca COCKPIT X — Unbounded (home/login) */
 body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] > span:first-of-type,
-body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] .font-\[family-name\:var\(--font-michroma\)\] {
-  font-family: var(--font-michroma), ui-sans-serif, system-ui, sans-serif !important;
-  font-size: 17px !important;
-  font-weight: 400 !important;
-  line-height: 1.15 !important;
-  letter-spacing: 0.04em !important;
+body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] [data-cx-mark] {
+  font-family: var(--font-unbounded), Unbounded, system-ui, sans-serif !important;
+  font-weight: 800 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.02em !important;
 }
 
+body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] [data-cx-mark='cockpit'],
 body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] > span:first-of-type > span:first-child,
 body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] span > span:first-child {
-  color: #ffffff !important;
+  color: #000000 !important;
 }
 
+body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] [data-cx-mark='x'],
 body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] > span:first-of-type > span:last-child,
 body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] span > span:last-child {
-  color: var(--cx-sidebar-amber, #e8a825) !important;
+  color: #ebb402 !important;
 }
 
 /* Fallback wordmark legado (font-sans.font-bold) */
@@ -1006,8 +1059,8 @@ body[data-war-room-clean] .wr-page-chrome-compact {
 body[data-war-room-clean] aside[data-sidebar-shell] > div,
 body[data-war-room-clean] aside[data-sidebar-shell] > div > div:first-child,
 body[data-war-room-clean] aside[data-sidebar-shell] > div > div:last-child {
-  background: var(--cx-sidebar-ink, #0a0a0c) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  background: transparent !important;
+  border-color: rgba(0, 0, 0, 0.06) !important;
 }
 
 body[data-war-room-clean] aside[data-sidebar-shell] a,
@@ -15641,19 +15694,29 @@ body[data-war-room-clean] .wr-capsule-ctrl:hover {
   box-shadow: var(--wr-shadow-1);
 }
 
-/* --- Ambiente (plano 1) ----------------------------------------------- */
-body[data-war-room-clean] {
-  background:
-    radial-gradient(ellipse 70% 45% at 8% -8%, rgba(175, 185, 195, 0.11), transparent 58%),
-    radial-gradient(ellipse 55% 40% at 92% 4%, rgba(255, 255, 255, 0.55), transparent 52%),
-    radial-gradient(ellipse 45% 28% at 48% 108%, rgba(190, 190, 188, 0.07), transparent 48%),
-    var(--wr-bg) !important;
+/* --- Ambiente (plano 1) — PNG só na home ------------------------------- */
+body[data-war-room-clean]:not([data-dashboard-home]) {
+  background-color: #f5f6f8 !important;
+  background-image: none !important;
 }
 
+body[data-war-room-clean][data-dashboard-home] {
+  background-color: #e5e6e8 !important;
+  background-image: url('/images/dashboard/fundo-abstrato.png') !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+body[data-war-room-clean] .dashboard-shell,
+body[data-war-room-clean] .dashboard-shell__column,
+body[data-war-room-clean] .dashboard-shell__main,
 body[data-war-room-clean] .relative.flex.h-screen.overflow-hidden,
 body[data-war-room-clean] .relative.flex.flex-1.flex-col.overflow-hidden,
 body[data-war-room-clean] main {
   background: transparent !important;
+  background-image: none !important;
 }
 
 /* Canvas: ambiente leve — dados ficam nas superfícies internas */
@@ -15669,15 +15732,15 @@ body[data-war-room-clean] .wr-page-canvas--scroll {
   box-shadow: var(--wr-shadow-2) !important;
 }
 
-/* --- Sidebar Cockpit X (dark ink) ------------------------------------- */
+/* --- Sidebar: transparente para o fundo abstrato ----------------------- */
 body[data-war-room-clean] aside[data-sidebar-shell],
 body[data-war-room-clean] aside.sidebar-apify-shell,
 body[data-war-room-clean] aside.sidebar-cockpit-shell {
-  background: #0a0a0c !important;
+  background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  border-right: 1px solid rgba(0, 0, 0, 0.06) !important;
+  border-color: rgba(0, 0, 0, 0.06) !important;
   box-shadow: none !important;
 }
 
@@ -15753,14 +15816,22 @@ body[data-war-room-clean] aside[data-sidebar-shell] button.bg-white\/\[0\.06\] .
   opacity: 1;
 }
 
-/* --- Header command bar ----------------------------------------------- */
+/* --- Header — mesma cor da página (#F5F6F8; home = transparente/PNG) -- */
 body[data-war-room-clean] header.wr-topbar-clean,
-body[data-war-room-clean] header.sticky {
-  background: var(--wr-glass) !important;
-  backdrop-filter: var(--wr-glass-blur) !important;
-  -webkit-backdrop-filter: var(--wr-glass-blur) !important;
-  border-bottom: 1px solid var(--wr-glass-border) !important;
-  box-shadow: var(--wr-shadow-1) !important;
+body[data-war-room-clean] header.sticky,
+body[data-war-room-clean] #cockpit-topbar {
+  background: #f5f6f8 !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+  box-shadow: none !important;
+}
+
+body[data-war-room-clean][data-dashboard-home] header.wr-topbar-clean,
+body[data-war-room-clean][data-dashboard-home] header.sticky,
+body[data-war-room-clean][data-dashboard-home] #cockpit-topbar {
+  background: transparent !important;
 }
 
 body[data-war-room-clean] header.wr-topbar-clean .wr-topbar-clean__title {
@@ -16917,24 +16988,24 @@ body[data-war-room-clean][data-home-glass] aside[data-sidebar-shell] a:hover .co
   color: #e8a825 !important;
 }
 
-/* Wordmark COCKPIT X — Michroma + âmbar (vence overrides claros) */
+/* Wordmark COCKPIT X — Unbounded (igual home/login) */
 body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'],
 body[data-war-room-clean][data-home-glass] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] {
-  color: #ffffff !important;
+  color: #000000 !important;
 }
 
 body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] [data-cx-mark='cockpit'],
 body[data-war-room-clean][data-home-glass] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] [data-cx-mark='cockpit'] {
-  color: #ffffff !important;
-  font-family: var(--font-michroma), ui-sans-serif, system-ui, sans-serif !important;
-  font-weight: 400 !important;
+  color: #000000 !important;
+  font-family: var(--font-unbounded), Unbounded, system-ui, sans-serif !important;
+  font-weight: 800 !important;
 }
 
 body[data-war-room-clean] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] [data-cx-mark='x'],
 body[data-war-room-clean][data-home-glass] aside[data-sidebar-shell] [data-brand-wordmark='cockpit-x'] [data-cx-mark='x'] {
-  color: #e8a825 !important;
-  font-family: var(--font-michroma), ui-sans-serif, system-ui, sans-serif !important;
-  font-weight: 400 !important;
+  color: #ebb402 !important;
+  font-family: var(--font-unbounded), Unbounded, system-ui, sans-serif !important;
+  font-weight: 800 !important;
 }
 
 /* Item ativo — âmbar Cockpit X */
@@ -18014,4 +18085,22 @@ body[data-war-room-clean] .wr-mapa-obras-embedded .wr-copiloto-filtros select:fo
   .wr-cob-td__city-status {
     grid-area: status;
   }
+}
+
+/* Boas-vindas hero mark — após tipografia UI (main p/span → 13px) */
+body[data-war-room-clean] main [data-boas-vindas] .boas-vindas-hero-mark,
+body[data-war-room-clean] main [data-boas-vindas] .boas-vindas-hero-mark span {
+  font-family: var(--font-unbounded), Unbounded, system-ui, sans-serif !important;
+  font-size: clamp(40px, 5.5vw, 64px) !important;
+  font-weight: 800 !important;
+  line-height: 0.9 !important;
+  letter-spacing: -0.02em !important;
+}
+
+body[data-war-room-clean] main [data-boas-vindas] .boas-vindas-hero-mark__cockpit {
+  color: #000000 !important;
+}
+
+body[data-war-room-clean] main [data-boas-vindas] .boas-vindas-hero-mark__x {
+  color: #ebb402 !important;
 }

@@ -13,7 +13,7 @@ export default function ConteudoRedesPage() {
   const { metrics, loading, error, conectado } = redes
 
   return (
-    <ConteudoRedesShell
+      <ConteudoRedesShell
       activeTab={aba}
       onTabChange={setAba}
       dateRange={redes.dateRange}
@@ -44,6 +44,6 @@ export default function ConteudoRedesPage() {
       ) : (
         <RedesAudienciaTab redes={redes} />
       )}
-    </ConteudoRedesShell>
+      </ConteudoRedesShell>
   )
 }

@@ -17,15 +17,26 @@ async function mtimeSituacao(): Promise<number> {
   }
 }
 
-/** Situação no turno por `cargo|número`, do cadastro já usado nos quadros de Atendimento. */
-async function situacaoPorCandidato(): Promise<Map<string, string>> {
-  const mapa = new Map<string, string>()
+type CadastroCandidato2026 = {
+  cargo?: string
+  numero?: string
+  situacao?: string
+  sq?: string
+}
+
+/** Situação e sequencial TSE por `cargo|número`, do cadastro já usado nos quadros de Atendimento. */
+async function cadastroPorCandidato(): Promise<Map<string, { situacao: string; sq: string }>> {
+  const mapa = new Map<string, { situacao: string; sq: string }>()
   try {
     const raw = JSON.parse(await fs.readFile(SITUACAO_PATH, 'utf8')) as {
-      candidatos?: Array<{ cargo?: string; numero?: string; situacao?: string }>
+      candidatos?: CadastroCandidato2026[]
     }
     for (const c of raw.candidatos ?? []) {
-      if (c.cargo && c.numero && c.situacao) mapa.set(`${c.cargo}|${c.numero}`, c.situacao)
+      if (!c.cargo || !c.numero) continue
+      mapa.set(`${c.cargo}|${c.numero}`, {
+        situacao: c.situacao?.trim() || '',
+        sq: c.sq?.trim() || '',
+      })
     }
   } catch {
     return mapa
@@ -46,12 +57,17 @@ export async function carregarResultadoSecao2026(): Promise<ResultadoSecao2026Pa
   const situacaoMs = await mtimeSituacao()
   if (cache && cache.secaoMs === mtimeMs && cache.situacaoMs === situacaoMs) return cache.payload
   const payload = JSON.parse(await fs.readFile(DATA_PATH, 'utf8')) as ResultadoSecao2026Payload
-  const situacao = await situacaoPorCandidato()
-  if (situacao.size > 0) {
-    payload.candidatos = payload.candidatos.map((c) => ({
-      ...c,
-      situacao: c.situacao || situacao.get(`${c.cargo}|${c.numero}`) || '',
-    }))
+  const cadastro = await cadastroPorCandidato()
+  if (cadastro.size > 0) {
+    payload.candidatos = payload.candidatos.map((c) => {
+      const info = cadastro.get(`${c.cargo}|${c.numero}`)
+      if (!info) return c
+      return {
+        ...c,
+        situacao: c.situacao || info.situacao || '',
+        sequencialCandidato: c.sequencialCandidato || info.sq || undefined,
+      }
+    })
   }
   cache = { secaoMs: mtimeMs, situacaoMs, payload }
   return payload

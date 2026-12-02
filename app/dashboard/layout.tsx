@@ -47,6 +47,8 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     ? SIDEBAR_MAIN_OFFSET_COLLAPSED_CLASS
     : SIDEBAR_MAIN_OFFSET_EXPANDED_CLASS
 
+  const isDashboardHome = pathname === '/dashboard' || pathname === '/dashboard/'
+
   useEffect(() => {
     if (isIceSidebar) {
       document.body.setAttribute('data-home-glass', '')
@@ -54,11 +56,17 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       document.body.removeAttribute('data-home-glass')
     }
     document.body.removeAttribute('data-home-scene')
+    if (isDashboardHome) {
+      document.body.setAttribute('data-dashboard-home', '')
+    } else {
+      document.body.removeAttribute('data-dashboard-home')
+    }
     return () => {
       document.body.removeAttribute('data-home-glass')
       document.body.removeAttribute('data-home-scene')
+      document.body.removeAttribute('data-dashboard-home')
     }
-  }, [isIceSidebar])
+  }, [isIceSidebar, isDashboardHome])
 
   /* War Room: sidebar expandida para mostrar logo + slogan. */
   useEffect(() => {
@@ -71,19 +79,25 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       <DashboardHomeChromeProvider value={isIceSidebar}>
         <DashboardPageChromeProvider>
         <DashboardTopbarExtrasProvider>
-        <div className="relative flex h-screen overflow-hidden bg-bg-surface">
+        <div
+          className={cn(
+            'dashboard-shell relative flex h-screen overflow-hidden',
+            isDashboardHome && 'dashboard-shell--home',
+          )}
+        >
+          {isDashboardHome ? <div className="dashboard-shell__bg" aria-hidden /> : null}
           <div className={cn('relative z-[1] flex h-full min-h-0 w-full flex-1')}>
             <NavigationLoadingBar />
             <Sidebar />
             <SplashScreenRestHost />
             <div
               className={cn(
-                'relative flex flex-1 flex-col overflow-hidden bg-bg-surface transition-all duration-300 ease-out',
+                'dashboard-shell__column relative flex flex-1 flex-col overflow-hidden transition-all duration-300 ease-out',
                 mainOffsetClass,
               )}
             >
               <DashboardHeader />
-              <main className={cn('relative flex min-h-0 flex-1 flex-col overflow-hidden', columnBgClass)}>
+              <main className="dashboard-shell__main relative flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                   <DashboardScrollRegion>
                     <DashboardPermissionGuard>
