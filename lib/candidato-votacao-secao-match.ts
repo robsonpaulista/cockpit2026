@@ -21,6 +21,7 @@ export type ChaveMatchCandidatoVotacao = {
 }
 
 const CD_CARGO_POR_DS: Record<string, number> = {
+  Presidente: 1,
   Governador: 3,
   Senador: 5,
   'Deputado Federal': 6,
@@ -53,6 +54,7 @@ export function cargoResumoParaDsCargo(cargo: string, codigoCargo?: string): str
   if (c.includes('vereador')) return 'Vereador'
   if (c.includes('governador')) return 'Governador'
   if (c.includes('senador')) return 'Senador'
+  if (c.includes('presidente') && !c.includes('camara')) return 'Presidente'
   return null
 }
 

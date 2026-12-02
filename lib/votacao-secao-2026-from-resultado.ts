@@ -11,6 +11,9 @@ import {
 } from '@/lib/votacao-secao'
 
 const CD_CARGO: Record<string, number> = {
+  Presidente: 1,
+  Governador: 3,
+  Senador: 5,
   'Deputado Federal': 6,
   'Deputado Estadual': 7,
 }
@@ -31,8 +34,8 @@ function acharMunicipio(
 }
 
 /**
- * Monta votação por seção 2026 (Dep. Federal / Estadual) a partir de
- * `data/resultado-secao-2026.json`, no formato da API `votacao-secao`.
+ * Monta votação por seção 2026 a partir de `data/resultado-secao-2026.json`,
+ * no formato da API `votacao-secao` (Presidente, Governador, Senador, Dep. Federal/Estadual).
  */
 export async function getVotacaoSecao2026PorMunicipio(
   municipioInput: string,
@@ -53,7 +56,7 @@ export async function getVotacaoSecao2026PorMunicipio(
     .map((c, i) => ({ c, i }))
     .filter(({ c }) => {
       if (cargoFiltro && cargoFiltro !== 'todos' && c.cargo !== cargoFiltro) return false
-      return c.cargo === 'Deputado Federal' || c.cargo === 'Deputado Estadual'
+      return Boolean(CD_CARGO[c.cargo])
     })
 
   if (indices.length === 0) return null

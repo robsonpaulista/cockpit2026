@@ -138,6 +138,69 @@ export function filtrarVereador2024(dados: ResultadoEleicao[]): ResultadoEleicao
     .sort((a, b) => parseVotosEleicao(b.quantidadeVotosNominais) - parseVotosEleicao(a.quantidadeVotosNominais))
 }
 
+function cargoNormalizado(item: ResultadoEleicao): string {
+  return normalizeSituacaoEleicao(item.cargo)
+}
+
+/** Top N do cargo no município, no ano mais recente disponível entre os filtrados. */
+export function topCandidatosCargo(
+  dados: ResultadoEleicao[],
+  predicado: (item: ResultadoEleicao) => boolean,
+  limite: number,
+): ResultadoEleicao[] {
+  const filtrados = dados.filter(predicado)
+  if (filtrados.length === 0 || limite <= 0) return []
+  const anoMaisRecente = filtrados
+    .map((item) => Number.parseInt(item.anoEleicao || '0', 10))
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .sort((a, b) => b - a)[0]
+  const doAno =
+    anoMaisRecente != null
+      ? filtrados.filter((item) => Number.parseInt(item.anoEleicao || '0', 10) === anoMaisRecente)
+      : filtrados
+  return [...doAno]
+    .sort(
+      (a, b) =>
+        parseVotosEleicao(b.quantidadeVotosNominais) - parseVotosEleicao(a.quantidadeVotosNominais) ||
+        nomeCandidatoResumoExibicao(a.nomeUrnaCandidato, a.numeroUrna).localeCompare(
+          nomeCandidatoResumoExibicao(b.nomeUrnaCandidato, b.numeroUrna),
+          'pt-BR',
+        ),
+    )
+    .slice(0, limite)
+}
+
+export function filtrarSenadores(dados: ResultadoEleicao[], limite = 2): ResultadoEleicao[] {
+  return topCandidatosCargo(
+    dados,
+    (item) => /\bsenador\b/.test(cargoNormalizado(item)),
+    limite,
+  )
+}
+
+export function filtrarGovernadores(dados: ResultadoEleicao[], limite = 1): ResultadoEleicao[] {
+  return topCandidatosCargo(
+    dados,
+    (item) => {
+      const cargo = cargoNormalizado(item)
+      return /\bgovernador\b/.test(cargo) && !/\bvice\b/.test(cargo)
+    },
+    limite,
+  )
+}
+
+/** Presidente da República (não confundir com presidente da câmara). */
+export function filtrarPresidentes(dados: ResultadoEleicao[], limite = 1): ResultadoEleicao[] {
+  return topCandidatosCargo(
+    dados,
+    (item) => {
+      const cargo = cargoNormalizado(item)
+      return /\bpresidente\b/.test(cargo) && !/\bcamara\b/.test(cargo)
+    },
+    limite,
+  )
+}
+
 /* Ascensão e queda: a mesma pessoa (pelo nome civil) entre eleições, mesmo trocando de cargo. */
 
 export const ANOS_MOVIMENTO_CANDIDATOS = ['2022', '2024', '2026'] as const

@@ -35,17 +35,6 @@ function formatarInputMoeda(n: number): string {
   return Math.round(n).toLocaleString('pt-BR')
 }
 
-function SecaoTeto({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <div className="border-b border-[#E6E6E3] pb-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--tse-muted)]">
-        {titulo}
-      </div>
-      {children}
-    </div>
-  )
-}
-
 /** Limite, propostas e saldo, com a barra de quanto do teto já foi usado. */
 function ResumoModalidade({ titulo, resumo }: { titulo?: string; resumo: ResumoTeto | null }) {
   const limite = resumo?.limite ?? null
@@ -122,7 +111,7 @@ function ResumoSuasEditavel({
   )
 }
 
-function BlocoColuna({
+function BlocoLinha({
   sigla,
   nome,
   detalhe,
@@ -135,12 +124,12 @@ function BlocoColuna({
 }) {
   return (
     <div className="min-w-0 rounded-xl bg-[var(--tse-bar)] p-4">
-      <div className="flex items-baseline gap-2">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <div className="text-[17px] font-black">{sigla}</div>
         <div className="text-[12px] text-[var(--tse-muted)]">{nome}</div>
+        {detalhe ? <div className="text-[12px] text-[var(--tse-muted)]">· {detalhe}</div> : null}
       </div>
-      {detalhe ? <div className="mt-1 text-[12px] text-[var(--tse-muted)]">{detalhe}</div> : null}
-      <div className="mt-3 space-y-4">{children}</div>
+      <div className="mt-3">{children}</div>
     </div>
   )
 }
@@ -155,7 +144,7 @@ export type ResumosPrograma = {
   mac: ResumoTeto | null
 }
 
-/** Três colunas: PAP e MAC (emendas + PROGRAMA) e SUAS. */
+/** Uma linha por tipo: PAP, MAC e SUAS. */
 export function FichaAtendimentoTetosBloco({
   municipio,
   resumos,
@@ -182,36 +171,28 @@ export function FichaAtendimentoTetosBloco({
         {!municipio ? (
           <TseVazio>Selecione um município para carregar os tetos.</TseVazio>
         ) : (
-          <div className="grid min-w-0 gap-4 lg:grid-cols-3">
-            <BlocoColuna sigla="PAP" nome="Atenção Primária">
-              <SecaoTeto titulo="Emendas">
-                <div className="space-y-4">
-                  <ResumoModalidade titulo="Individual" resumo={resumos.pap.individual} />
-                  <ResumoModalidade titulo="Coletiva" resumo={resumos.pap.coletiva} />
-                </div>
-              </SecaoTeto>
-              {resumosPrograma ? (
-                <SecaoTeto titulo="Programa">
-                  <ResumoModalidade resumo={resumosPrograma.pap} />
-                </SecaoTeto>
-              ) : null}
-            </BlocoColuna>
+          <div className="flex min-w-0 flex-col gap-3">
+            <BlocoLinha sigla="PAP" nome="Atenção Primária">
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ResumoModalidade titulo="Individual" resumo={resumos.pap.individual} />
+                <ResumoModalidade titulo="Coletiva" resumo={resumos.pap.coletiva} />
+                {resumosPrograma ? (
+                  <ResumoModalidade titulo="Programa" resumo={resumosPrograma.pap} />
+                ) : null}
+              </div>
+            </BlocoLinha>
 
-            <BlocoColuna sigla="MAC" nome="Média e Alta Complexidade">
-              <SecaoTeto titulo="Emendas">
-                <div className="space-y-4">
-                  <ResumoModalidade titulo="Individual" resumo={resumos.mac.individual} />
-                  <ResumoModalidade titulo="Coletiva" resumo={resumos.mac.coletiva} />
-                </div>
-              </SecaoTeto>
-              {resumosPrograma ? (
-                <SecaoTeto titulo="Programa">
-                  <ResumoModalidade resumo={resumosPrograma.mac} />
-                </SecaoTeto>
-              ) : null}
-            </BlocoColuna>
+            <BlocoLinha sigla="MAC" nome="Média e Alta Complexidade">
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ResumoModalidade titulo="Individual" resumo={resumos.mac.individual} />
+                <ResumoModalidade titulo="Coletiva" resumo={resumos.mac.coletiva} />
+                {resumosPrograma ? (
+                  <ResumoModalidade titulo="Programa" resumo={resumosPrograma.mac} />
+                ) : null}
+              </div>
+            </BlocoLinha>
 
-            <BlocoColuna
+            <BlocoLinha
               sigla="SUAS"
               nome="Assistência Social"
               detalhe={
@@ -226,9 +207,11 @@ export function FichaAtendimentoTetosBloco({
               {resumoSuas?.limite == null ? (
                 <div className="text-[13px] text-[var(--tse-muted)]">População não encontrada (IBGE).</div>
               ) : (
-                <ResumoSuasEditavel resumo={resumoSuas} municipio={municipio} />
+                <div className="max-w-md">
+                  <ResumoSuasEditavel resumo={resumoSuas} municipio={municipio} />
+                </div>
               )}
-            </BlocoColuna>
+            </BlocoLinha>
           </div>
         )}
       </div>

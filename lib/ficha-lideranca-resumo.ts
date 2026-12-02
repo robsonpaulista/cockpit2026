@@ -14,7 +14,10 @@ import type { LimitesMunicipioResponse } from '@/lib/limites-tetos-types'
 import {
   filtrarDeputadoEstadual2026,
   filtrarDeputadoFederal2026,
+  filtrarGovernadores,
   filtrarPrefeito2024,
+  filtrarPresidentes,
+  filtrarSenadores,
   filtrarVereador2024,
   includesNormalizedCargo,
   isSituacaoEleito,
@@ -69,6 +72,16 @@ export interface DadosFichaLideranca {
   vereadores: ResultadoEleicao[]
   depFederal: ResultadoEleicao[]
   depEstadual: ResultadoEleicao[]
+  /** Top 3 dep. federal 2026 no município. */
+  topDepFederal: ResultadoEleicao[]
+  /** Top 3 dep. estadual 2026 no município. */
+  topDepEstadual: ResultadoEleicao[]
+  /** Senadores do município ordenados por votos (se houver na base). */
+  senadores: ResultadoEleicao[]
+  /** Governadores do município ordenados por votos (se houver na base). */
+  governadores: ResultadoEleicao[]
+  /** Presidentes do município ordenados por votos (se houver na base). */
+  presidentes: ResultadoEleicao[]
   emendasMunicipio: EmendaRegistro[]
   propostasFns: PropostaFns[]
   linhasFns: LinhaRecursoFns[]
@@ -77,7 +90,10 @@ export interface DadosFichaLideranca {
 
 export function formatarMoedaFicha(n: number | null | undefined): string {
   if (n == null || Number.isNaN(Number(n))) return '—'
-  return Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  return Number(n).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 }
 
 export function formatarSaldoFicha(saldo: number | null): string {
@@ -249,6 +265,11 @@ export function montarDadosFichaLideranca(params: {
     vereadores: filtrarVereador2024(params.resultadosEleicao),
     depFederal: filtrarDeputadoFederal2026(params.resultadosEleicao),
     depEstadual: filtrarDeputadoEstadual2026(params.resultadosEleicao),
+    topDepFederal: filtrarDeputadoFederal2026(params.resultadosEleicao).slice(0, 3),
+    topDepEstadual: filtrarDeputadoEstadual2026(params.resultadosEleicao).slice(0, 3),
+    senadores: filtrarSenadores(params.resultadosEleicao, 50),
+    governadores: filtrarGovernadores(params.resultadosEleicao, 50),
+    presidentes: filtrarPresidentes(params.resultadosEleicao, 50),
     emendasMunicipio: params.emendasMunicipio,
     propostasFns: propostas,
     linhasFns: listarLinhasPropostasFns(params.propostasFns),

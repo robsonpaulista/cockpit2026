@@ -16,7 +16,7 @@ export function isVotavelLegendaBweb(nrVotavel: number): boolean {
 
 /** Cargos disponíveis por ano eleitoral. */
 export const VOTACAO_SECAO_CARGOS: Record<VotacaoSecaoAno, readonly string[]> = {
-  2026: ['Deputado Federal', 'Deputado Estadual'],
+  2026: ['Presidente', 'Governador', 'Senador', 'Deputado Federal', 'Deputado Estadual'],
   2024: ['Prefeito', 'Vereador'],
   2022: ['Governador', 'Senador', 'Deputado Federal', 'Deputado Estadual'],
 }
@@ -85,6 +85,7 @@ export function rotuloCargoAno(key: string): string {
  * Sempre relaciona o maior com candidatos dos cargos abaixo.
  */
 export const HIERARQUIA_CARGOS_VOTO_CASADO = [
+  'Presidente',
   'Governador',
   'Senador',
   'Deputado Federal',

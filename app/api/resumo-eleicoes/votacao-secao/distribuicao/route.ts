@@ -16,6 +16,7 @@ import { getVotacaoSecaoPorMunicipioMultiAno } from '@/lib/votacao-secao-db'
 export const dynamic = 'force-dynamic'
 
 const CD_CARGO_POR_DS: Record<string, number> = {
+  Presidente: 1,
   Governador: 3,
   Senador: 5,
   'Deputado Federal': 6,

@@ -5,6 +5,9 @@ import type { ResultadoEleicao } from '@/lib/resumo-eleicoes-dados'
 const DATA_PATH = path.join(process.cwd(), 'data', 'votacao-deputados-2026-municipio.json')
 
 const CODIGO_CARGO: Record<string, string> = {
+  Presidente: '1',
+  Governador: '3',
+  Senador: '5',
   'Deputado Federal': '6',
   'Deputado Estadual': '7',
 }
@@ -29,8 +32,9 @@ type VotacaoDeputados2026Payload = {
 let cache: { mtimeMs: number; linhas: ResultadoEleicao[] } | null = null
 
 /**
- * Votos nominais de Deputado Federal e Estadual 2026 (PI) por município, no formato das linhas da planilha
- * de resultados. Gerado por `scripts/build-resultado-secao-2026.mjs`; retorna vazio se o arquivo não existir.
+ * Votos nominais 2026 (PI) por município — Presidente, Governador, Senador, Dep. Federal e Estadual —
+ * no formato das linhas da planilha de resultados. Gerado por `scripts/build-resultado-secao-2026.mjs`;
+ * retorna vazio se o arquivo não existir.
  */
 export async function carregarVotacaoDeputados2026(): Promise<ResultadoEleicao[]> {
   let mtimeMs: number
