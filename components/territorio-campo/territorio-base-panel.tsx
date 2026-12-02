@@ -2,7 +2,18 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Briefcase, Check, ChevronDown, Download, RefreshCw } from 'lucide-react'
+import {
+  BarChart3,
+  Briefcase,
+  Check,
+  ChevronDown,
+  Download,
+  MapPin,
+  RefreshCw,
+  Target,
+  Trophy,
+  UsersRound,
+} from 'lucide-react'
 import { TerritorioBaseExportModal } from '@/components/territorio-campo/territorio-base-export-modal'
 import { CityDemandsModal } from '@/components/city-demands-modal'
 import { ExecutiveBriefingModal } from '@/components/executive-briefing-modal'
@@ -29,7 +40,6 @@ import {
 import { useTerritorioMunicipio } from '@/components/territorio-campo/territorio-municipio-context'
 import { normalizeMunicipioChaveVotacao } from '@/lib/votacao-secao'
 import {
-  TseBarraRotulo,
   TseBusca,
   TseCard,
   TseCarregando,
@@ -37,11 +47,9 @@ import {
   TseDado,
   TseDados,
   TseErro,
-  TseListaFiltro,
   TseVazio,
   tseBotaoCinzaClass,
   tseBotaoIconeClass,
-  tseCardClass,
   tseControleClass,
   tseLinkAcaoClass,
 } from '@/components/tse/tse-ui'
@@ -456,7 +464,6 @@ export function TerritorioBasePanel() {
     Boolean(filtroCargo) ||
     filtroDepEstadual.length > 0 ||
     Boolean(filtroFaixaVotos)
-  const escopoLabel = municipio ?? 'Piauí'
 
   // Com um município escolhido no topo, abre direto as lideranças dele.
   const cidadesVisiveisRef = useRef<string[]>([])
@@ -625,74 +632,141 @@ export function TerritorioBasePanel() {
 
   const temCenarios = Boolean(revisaoFinalCol || expectativaJadyelCol || promessaLiderancaCol || expectativaLegadoCol)
 
+  const pctApurado =
+    totalExpectativa > 0 && totalVotacao2026 > 0 ? (totalVotacao2026 / totalExpectativa) * 100 : null
+  const mediaPorCidade = cidadesUnicasCount ? totalExpectativa / cidadesUnicasCount : null
+
+  const kpisBase = [
+    {
+      label: 'Lideranças ativas',
+      valor: `${fmt(liderancasFiltradas.length)} / ${fmt(liderancas.length)}`,
+      Icone: UsersRound,
+    },
+    {
+      label: 'Cidades com liderança',
+      valor: `${fmt(cidadesUnicasCount)} / ${fmt(universoMunicipios)}`,
+      Icone: MapPin,
+    },
+    {
+      label: 'Média por cidade',
+      valor: mediaPorCidade != null ? fmt(mediaPorCidade) : '—',
+      Icone: BarChart3,
+    },
+    {
+      label: 'Apurado + expectativa',
+      valor: pctApurado != null ? fmtPct(pctApurado) : '—',
+      Icone: Target,
+    },
+    {
+      label: 'Cobertura de municípios',
+      valor: fmtPct(pctCobertura),
+      Icone: BarChart3,
+      barra: pctCobertura,
+    },
+  ]
+
   return (
     <>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[270px_1fr]">
-        <aside className="space-y-4">
-          <section className={tseCardClass}>
-            <h2 className="text-xl font-bold">Dados Gerais</h2>
-            <p className="mt-2 text-[10px] font-semibold text-[var(--tse-muted)]">
-              Cenário {labelCenarioDadosAtivo} · {escopoLabel}
-            </p>
-            <TseDados>
-              <TseDado
-                rotulo="Lideranças ativas"
-                valor={fmt(liderancasFiltradas.length)}
-                sufixo={`/ ${fmt(liderancas.length)}`}
-              />
-              <TseDado
-                rotulo="Cidades com liderança"
-                valor={fmt(cidadesUnicasCount)}
-                sufixo={`/ ${fmt(universoMunicipios)}`}
-              />
-              <TseDado
-                rotulo="Média por cidade"
-                valor={cidadesUnicasCount ? fmt(totalExpectativa / cidadesUnicasCount) : '—'}
-              />
-              {totalExpectativa > 0 && totalVotacao2026 > 0 ? (
-                <TseDado rotulo="Apurado ÷ expectativa" valor={fmtPct((totalVotacao2026 / totalExpectativa) * 100)} />
-              ) : null}
-            </TseDados>
-            <TseBarraRotulo pct={pctCobertura} rotulo={fmtPct(pctCobertura)} />
-            <p className="mt-1 text-[11px] text-[var(--tse-muted)]">Cobertura de municípios</p>
+      <div data-tse-escopo="" data-resumo-exec="" className="space-y-4">
+        <section
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5"
+          aria-label="Indicadores da base"
+        >
+          {kpisBase.map(({ label, valor, Icone, barra }) => (
+            <div
+              key={label}
+              className="flex items-start gap-2.5 rounded-[10px] border border-[#E2E5E9] bg-white px-3 py-2.5 shadow-[0_2px_6px_rgba(16,24,40,0.025)]"
+            >
+              <span
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF5CF] text-[#9A7A00]"
+                aria-hidden
+              >
+                <Icone className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-[#717780]">{label}</p>
+                <p className="mt-1 text-[18px] font-extrabold leading-none tabular-nums text-[#202328]">
+                  {valor}
+                </p>
+                {barra != null ? (
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#EBEDF0]">
+                    <div
+                      className="h-full rounded-full bg-[#1F7A4D]"
+                      style={{ width: `${Math.min(100, Math.max(0, barra))}%` }}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </section>
 
-            {maiorBase ? (
-              <div className="mt-4 rounded-lg bg-[var(--tse-bar)] p-3 text-[12px]">
-                <p className="font-bold">Maior base</p>
-                <p className="mt-1 uppercase">{maiorBase.cidade}</p>
-                <p className="text-[var(--tse-muted)]">
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E2E5E9] bg-white px-4 py-3 shadow-[0_2px_6px_rgba(16,24,40,0.025)]">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF5CF] text-[#9A7A00]"
+              aria-hidden
+            >
+              <Trophy className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 text-[13px]">
+              <p className="font-semibold text-[#202328]">
+                Maior base:{' '}
+                {maiorBase ? (
+                  <span className="uppercase">{maiorBase.cidade}</span>
+                ) : (
+                  '—'
+                )}
+              </p>
+              {maiorBase ? (
+                <p className="mt-0.5 text-[#717780]">
                   {fmt(maiorBase.liderancas.length)} lideranças
                   {maiorBase.votacao2026 != null ? ` · ${fmt(maiorBase.votacao2026)} votos em 2026` : ''}
+                  {` · ${fmt(maiorBase.expectativa)} de expectativa`}
                 </p>
-                <p className="mt-1 text-[14px] font-bold">{fmt(maiorBase.expectativa)} de expectativa</p>
-              </div>
-            ) : null}
-          </section>
+              ) : null}
+            </div>
+          </div>
 
           {totaisPorCargo.length > 0 ? (
-            <TseListaFiltro
-              titulo="Lideranças por cargo"
-              itens={totaisPorCargo.map((item) => ({
-                id: item.cargo,
-                label: item.cargo,
-                valor: item.total,
-                cor: corNivelCargo(item.cargo),
-              }))}
-              ativo={filtroCargo || null}
-              onChange={(cargo) => setFiltroCargo(cargo ?? '')}
-            />
+            <div className="flex min-w-0 flex-wrap items-center gap-2 text-[12px]">
+              <span className="font-semibold text-[#717780]">Lideranças por cargo:</span>
+              {totaisPorCargo.slice(0, 6).map((item) => {
+                const ativo = filtroCargo === item.cargo
+                return (
+                  <button
+                    key={item.cargo}
+                    type="button"
+                    onClick={() => setFiltroCargo(ativo ? '' : item.cargo)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 transition-colors',
+                      ativo
+                        ? 'border-[#F5C400] bg-[#FFF5CF] font-semibold text-[#202328]'
+                        : 'border-[#E2E5E9] bg-white text-[#202328] hover:bg-[#F7F8FA]',
+                    )}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-[2px]"
+                      style={{ backgroundColor: corNivelCargo(item.cargo) }}
+                      aria-hidden
+                    />
+                    {item.cargo} {fmt(item.total)}
+                  </button>
+                )
+              })}
+            </div>
           ) : null}
+        </section>
 
-          {filtroDepEstadual.length > 0 ? (
-            <TseCard titulo="Voto cruzado" subtitulo={filtroDepEstadual.join(', ')}>
-              <TseDados className="mt-3">
-                <TseDado rotulo="Cidades" valor={fmt(cidadesUnicasCount)} />
-                <TseDado rotulo="Lideranças" valor={fmt(liderancasFiltradas.length)} />
-                {votosReferenciaCol ? <TseDado rotulo={LABEL_EXPECTATIVA_2026} valor={fmt(totalExpectativa)} /> : null}
-              </TseDados>
-            </TseCard>
-          ) : null}
-        </aside>
+        {filtroDepEstadual.length > 0 ? (
+          <TseCard titulo="Voto cruzado" subtitulo={filtroDepEstadual.join(', ')}>
+            <TseDados className="mt-3">
+              <TseDado rotulo="Cidades" valor={fmt(cidadesUnicasCount)} />
+              <TseDado rotulo="Lideranças" valor={fmt(liderancasFiltradas.length)} />
+              {votosReferenciaCol ? <TseDado rotulo={LABEL_EXPECTATIVA_2026} valor={fmt(totalExpectativa)} /> : null}
+            </TseDados>
+          </TseCard>
+        ) : null}
 
         <main className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -830,33 +904,6 @@ export function TerritorioBasePanel() {
           </div>
 
           {error ? <div className="mt-3"><TseErro>{error}</TseErro></div> : null}
-
-          <section className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl bg-white px-5 py-4 shadow-sm">
-            <div className="min-w-[180px] flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xl font-bold uppercase">Base de lideranças</p>
-                <span className="inline-flex rounded-full bg-[var(--tse-green)] px-3 py-0.5 text-[12px] font-bold text-white">
-                  {escopoLabel}
-                </span>
-              </div>
-              <p className="text-[15px] text-[var(--tse-muted)]">
-                {fmt(liderancasFiltradas.length)} lideranças em {fmt(cidadesUnicasCount)}{' '}
-                {cidadesUnicasCount === 1 ? 'cidade' : 'cidades'}
-              </p>
-            </div>
-            {totalVotacao2026 > 0 ? (
-              <div className="text-right">
-                <p className="text-3xl font-black">{fmt(totalVotacao2026)}</p>
-                <p className="text-[13px] text-[var(--tse-muted)]">votos Jadyel 2026</p>
-              </div>
-            ) : null}
-            {votosReferenciaCol ? (
-              <div className="text-right">
-                <p className="text-3xl font-black">{fmt(totalExpectativa)}</p>
-                <p className="text-[13px] text-[var(--tse-muted)]">{LABEL_EXPECTATIVA_2026.toLowerCase()}</p>
-              </div>
-            ) : null}
-          </section>
 
           {filtroDepEstadual.length > 0 && mapaVotoCruzado.length > 0 ? (
             <TseCard

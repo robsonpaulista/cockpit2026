@@ -17,6 +17,8 @@ import {
   type ResultadoSecao2026SecaoMulti,
 } from '@/lib/resultado-secao-2026'
 import type { ModoPdfComparativo } from './comparativo-pdf-2026'
+import { cn } from '@/lib/utils'
+import { tseTabela } from '@/components/tse/tse-ui'
 import {
   NIVEL_ARVORE_ROTULO,
   abreviarCargo,
@@ -184,8 +186,11 @@ export function ComparativoLocais2026({ payload, secoes, indices: selecionados, 
       const temFilhos = no.filhos.length > 0
       const codigoMunicipio = no.nivel === 'municipio' ? no.key.slice(1) : null
       return (
-        <tr key={no.key} className={`border-t border-[#F2F2EE] ${NIVEL_ESTILO[no.nivel]}`}>
-          <td className="py-1.5 pr-3" style={{ paddingLeft: 10 + profundidade * 22 }}>
+        <tr
+          key={no.key}
+          className={cn(tseTabela.tr, 'transition-colors hover:bg-[#FAFAF8]', NIVEL_ESTILO[no.nivel])}
+        >
+          <td className={cn(tseTabela.td, 'pr-3')} style={{ paddingLeft: 12 + profundidade * 22 }}>
             <div className="flex items-start gap-1.5">
               {temFilhos ? (
                 <button
@@ -193,10 +198,13 @@ export function ComparativoLocais2026({ payload, secoes, indices: selecionados, 
                   aria-expanded={aberto}
                   aria-label={`${aberto ? 'Recolher' : 'Expandir'} ${no.nome}`}
                   onClick={() => alternar(no.key)}
-                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-[var(--tse-yellow-soft)]"
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-[#FFF5CF]"
                 >
                   <ChevronRight
-                    className={`h-4 w-4 text-[var(--tse-gold-text)] transition-transform ${aberto ? 'rotate-90' : ''}`}
+                    className={cn(
+                      'h-4 w-4 text-[#9A7A00] transition-transform',
+                      aberto && 'rotate-90',
+                    )}
                   />
                 </button>
               ) : (
@@ -207,53 +215,58 @@ export function ComparativoLocais2026({ payload, secoes, indices: selecionados, 
                   <button
                     type="button"
                     onClick={() => (temFilhos ? alternar(no.key) : undefined)}
-                    className={`text-left leading-tight ${temFilhos ? 'hover:text-[var(--tse-olive)]' : 'cursor-default'}`}
+                    className={cn(
+                      'text-left text-[12.5px] leading-tight',
+                      temFilhos ? 'hover:text-[#202328]' : 'cursor-default',
+                    )}
                   >
                     {no.nome}
                   </button>
-                  <span className="rounded bg-[var(--tse-bar)] px-1.5 py-px text-[10px] font-semibold normal-case text-[var(--tse-muted)]">
+                  <span className="rounded bg-[#EEF0F3] px-1.5 py-px text-[10px] font-semibold normal-case text-[#717780]">
                     {NIVEL_ARVORE_ROTULO[no.nivel]}
                   </span>
                   {codigoMunicipio && (
                     <button
                       type="button"
                       onClick={() => onSelecionarMunicipio(codigoMunicipio)}
-                      className="text-[10px] font-bold normal-case text-[var(--tse-olive)] hover:underline"
+                      className="text-[10px] font-semibold normal-case text-[#202328] hover:underline"
                     >
                       filtrar
                     </button>
                   )}
                 </div>
                 {no.detalhe && (
-                  <p className="mt-0.5 text-[11px] font-normal normal-case text-[var(--tse-muted)]">{no.detalhe}</p>
+                  <p className="mt-0.5 text-[11px] font-normal normal-case text-[#717780]">{no.detalhe}</p>
                 )}
               </div>
             </div>
           </td>
-          <td className="px-3 py-1.5 text-right font-normal tabular-nums">
+          <td className={cn(tseTabela.td, 'text-right font-normal tabular-nums')}>
             {no.nivel === 'secao' ? '' : formatarVotos2026(no.secoes)}
           </td>
           {no.votos.map((v, i) => (
-            <td key={candidatos[i].id} className="px-3 py-1.5">
+            <td key={candidatos[i].id} className={tseTabela.td}>
               <div className="flex items-center gap-2">
-                <div className="h-2 w-20 overflow-hidden rounded-full bg-[#EEEEEE]">
+                <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[#EBEDF0]">
                   <div
-                    className="h-full"
+                    className="h-full rounded-full"
                     style={{ width: `${maxIrmaos ? (v / maxIrmaos) * 100 : 0}%`, backgroundColor: cores[i] }}
                   />
                 </div>
                 <span
-                  className={`w-14 text-right tabular-nums ${no.lider === i ? 'font-black' : 'font-semibold'} ${
-                    v ? 'text-[var(--tse-text)]' : 'text-[var(--tse-muted)]'
-                  }`}
+                  className={cn(
+                    'w-14 text-right text-[12.5px] tabular-nums',
+                    no.lider === i ? 'font-bold' : 'font-semibold',
+                    v ? 'text-[#202328]' : 'text-[#717780]',
+                  )}
                 >
                   {formatarVotos2026(v)}
                 </span>
               </div>
             </td>
           ))}
-          <td className="px-3 py-1.5">
-            <div className="flex h-2.5 w-28 overflow-hidden rounded-full bg-[var(--tse-zero)]">
+          <td className={tseTabela.td}>
+            <div className="flex h-2 w-28 overflow-hidden rounded-full bg-[#EBEDF0]">
               {no.votos.map((v, i) => (
                 <div
                   key={candidatos[i].id}
@@ -263,17 +276,17 @@ export function ComparativoLocais2026({ payload, secoes, indices: selecionados, 
             </div>
           </td>
           {candidatos.length === 2 && (
-            <td className="px-3 py-1.5 text-right font-bold tabular-nums">
+            <td className={cn(tseTabela.td, 'text-right font-bold tabular-nums')}>
               {no.lider != null ? (
                 <span style={{ color: cores[no.lider] }}>
                   +{formatarVotos2026(Math.abs(no.votos[0] - no.votos[1]))}
                 </span>
               ) : (
-                <span className="font-normal text-[var(--tse-muted)]">{no.total ? 'empate' : '—'}</span>
+                <span className="font-normal text-[#717780]">{no.total ? 'empate' : '—'}</span>
               )}
             </td>
           )}
-          <td className="px-3 py-1.5 text-right font-bold tabular-nums text-[var(--tse-text)]">
+          <td className={cn(tseTabela.td, 'text-right font-bold tabular-nums text-[#202328]')}>
             {formatarVotos2026(no.total)}
           </td>
         </tr>
@@ -494,26 +507,39 @@ export function ComparativoLocais2026({ payload, secoes, indices: selecionados, 
         {termo ? ' com resultado na busca' : ''} · {escopoLabel}
       </p>
 
-      <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
-        <table className="w-full text-[13px]">
-          <thead className="bg-[var(--tse-bar)] text-left text-[11px] font-bold uppercase tracking-wide text-[var(--tse-muted)]">
+      <div className={cn('mt-2', tseTabela.container)} data-tse-tabela>
+        <table className={cn(tseTabela.table, 'text-[12px]')}>
+          <thead className={tseTabela.thead}>
             <tr>
-              <th className="px-3 py-2.5">
+              <th className={cn(tseTabela.th, 'text-[10px] font-medium tracking-[0.5px]')}>
                 {comMunicipio ? 'Município › ' : ''}Bairro › Local › Zona › Seção
               </th>
-              <th className="px-3 py-2.5 text-right">Seções</th>
+              <th className={cn(tseTabela.th, 'text-right text-[10px] font-medium tracking-[0.5px]')}>
+                Seções
+              </th>
               {candidatos.map((c, i) => (
-                <th key={c.id} className="min-w-[150px] px-3 py-2.5">
+                <th
+                  key={c.id}
+                  className={cn(tseTabela.th, 'min-w-[150px] text-[10px] font-medium tracking-[0.5px]')}
+                >
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: cores[i] }} />
+                    <span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: cores[i] }} />
                     {nomeProprio(c.nome)}
-                    <span className="font-normal normal-case">({abreviarCargo(c.cargo)})</span>
+                    <span className="font-normal normal-case tracking-normal">
+                      ({abreviarCargo(c.cargo)})
+                    </span>
                   </span>
                 </th>
               ))}
-              <th className="px-3 py-2.5">Divisão</th>
-              {candidatos.length === 2 && <th className="px-3 py-2.5 text-right">Diferença</th>}
-              <th className="px-3 py-2.5 text-right">Soma</th>
+              <th className={cn(tseTabela.th, 'text-[10px] font-medium tracking-[0.5px]')}>Divisão</th>
+              {candidatos.length === 2 && (
+                <th className={cn(tseTabela.th, 'text-right text-[10px] font-medium tracking-[0.5px]')}>
+                  Diferença
+                </th>
+              )}
+              <th className={cn(tseTabela.th, 'text-right text-[10px] font-medium tracking-[0.5px]')}>
+                Soma
+              </th>
             </tr>
           </thead>
           <tbody>{renderLinhas()}</tbody>

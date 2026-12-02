@@ -5,11 +5,25 @@ import {
   TseBarraValor,
   TseChevronCelula,
   TsePill,
-  TseRank,
   TseThOrdenavel,
   tseLinkAcaoClass,
   tseTabela,
 } from '@/components/tse/tse-ui'
+
+function RankRetangular({ posicao }: { posicao: number }) {
+  if (!posicao) return <span className="text-[var(--tse-muted)]">—</span>
+  return (
+    <span
+      className={cn(
+        'inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] text-[11px] font-bold tabular-nums',
+        posicao === 1 ? 'bg-[#FFF5CF] text-[#5C4A00]' : 'bg-[#EEF0F3] text-[#202328]',
+      )}
+      aria-label={`Posição ${posicao}`}
+    >
+      {String(posicao).padStart(2, '0')}
+    </span>
+  )
+}
 
 export type LiderancaBase = Record<string, unknown>
 
@@ -172,7 +186,7 @@ function LinhaCidade({
     <>
       <tr onClick={onToggle} aria-expanded={aberta} className={cn(tseTabela.trClicavel, aberta && 'bg-[var(--tse-yellow-soft)]')}>
         <td className="px-3 py-2 text-center">
-          <TseRank posicao={posicao} />
+          <RankRetangular posicao={posicao} />
         </td>
         <td className="px-3 py-2 font-bold uppercase">{linha.cidade}</td>
         <td className="px-3 py-2 text-right tabular-nums">{fmt(linha.liderancas.length)}</td>

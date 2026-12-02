@@ -2,7 +2,22 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Columns2, Copy, FileSpreadsheet, FileText, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  Banknote,
+  CircleDollarSign,
+  Columns2,
+  Copy,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  Pencil,
+  Plus,
+  Receipt,
+  RefreshCw,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
+import '@/app/resultado-resumo-exec.css'
 import { usePermissions } from '@/hooks/use-permissions'
 import { cn, formatDateShort } from '@/lib/utils'
 import {
@@ -109,12 +124,30 @@ function textoCelula(r: Emenda, col: EmendaListColumnKey): string {
   return String(v)
 }
 
-function BlocoTotal({ rotulo, valor, children }: { rotulo: string; valor: ReactNode; children?: ReactNode }) {
+function BlocoTotal({
+  rotulo,
+  valor,
+  Icone,
+  children,
+}: {
+  rotulo: string
+  valor: ReactNode
+  Icone: LucideIcon
+  children?: ReactNode
+}) {
   return (
-    <div className="min-w-0 xl:px-5 xl:first:pl-0 xl:last:pr-0">
-      <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--tse-muted)]">{rotulo}</p>
-      <p className="mt-0.5 text-[24px] font-bold leading-tight tabular-nums">{valor}</p>
-      {children}
+    <div className="flex min-w-0 items-start gap-2.5 xl:px-5 xl:first:pl-0 xl:last:pr-0">
+      <span
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF5CF] text-[#9A7A00]"
+        aria-hidden
+      >
+        <Icone className="h-4 w-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--tse-muted)]">{rotulo}</p>
+        <p className="mt-0.5 text-[24px] font-bold leading-tight tabular-nums">{valor}</p>
+        {children}
+      </div>
     </div>
   )
 }
@@ -333,6 +366,28 @@ export function EmendasPanel({ variant = 'page' }: { variant?: EmendasPanelVaria
 
   return (
     <Moldura variant={variant}>
+      {variant === 'page' ? (
+        <div data-tse-escopo="" data-resumo-exec="" className="mb-4">
+          <section className="rx-banner" aria-label="Emendas">
+            <div className="rx-banner__bg" aria-hidden />
+            <div className="rx-banner__geo" aria-hidden>
+              <div className="rx-banner__geo-a" />
+              <div className="rx-banner__geo-b" />
+            </div>
+            <div className="rx-banner__inner rx-banner__inner--guia">
+              <div className="min-w-0 shrink-0">
+                <p className="rx-banner__context">Gestão de mandato · Recursos</p>
+                <h2 className="rx-banner__title">Emendas</h2>
+              </div>
+              <span className="rx-banner__rule" aria-hidden />
+              <p className="rx-banner__desc hidden sm:block">
+                Acompanhamento de emendas por exercício, município e status de pagamento.
+              </p>
+            </div>
+          </section>
+        </div>
+      ) : null}
+
       <TseFilterBar>
         <TsePillSelect rotulo="Exercício" value={filtroExercicio} onChange={(e) => setFiltroExercicio(e.target.value)}>
           <option value="">Todos</option>
@@ -396,16 +451,16 @@ export function EmendasPanel({ variant = 'page' }: { variant?: EmendasPanelVaria
 
       <section className="mt-4 rounded-[10px] border border-[#EAEAE5] bg-white px-5 py-3.5 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 xl:gap-0 xl:divide-x xl:divide-[#F0F0EC]">
-          <BlocoTotal rotulo="Emendas" valor={filtradas.length.toLocaleString('pt-BR')}>
+          <BlocoTotal rotulo="Emendas" valor={filtradas.length.toLocaleString('pt-BR')} Icone={Receipt}>
             <p className="mt-2 text-[11px] text-[var(--tse-muted)]">
               {filtrosAtivos ? `de ${rows.length.toLocaleString('pt-BR')} cadastradas` : 'cadastradas'} ·{' '}
               {totais.pagas.toLocaleString('pt-BR')} com pagamento
             </p>
           </BlocoTotal>
-          <BlocoTotal rotulo="Valor indicado" valor={formatarMoedaCurta(totais.indicado)}>
+          <BlocoTotal rotulo="Valor indicado" valor={formatarMoedaCurta(totais.indicado)} Icone={Banknote}>
             <p className="mt-2 text-[11px] text-[var(--tse-muted)]">soma das emendas listadas</p>
           </BlocoTotal>
-          <BlocoTotal rotulo="Valor empenhado" valor={formatarMoedaCurta(totais.empenhado)}>
+          <BlocoTotal rotulo="Valor empenhado" valor={formatarMoedaCurta(totais.empenhado)} Icone={FileText}>
             {totais.indicado > 0 ? (
               <>
                 <TseBarraRotulo pct={pctEmpenhado} rotulo={fmtPct(pctEmpenhado)} />
@@ -413,7 +468,7 @@ export function EmendasPanel({ variant = 'page' }: { variant?: EmendasPanelVaria
               </>
             ) : null}
           </BlocoTotal>
-          <BlocoTotal rotulo="Valor pago" valor={formatarMoedaCurta(totais.pago)}>
+          <BlocoTotal rotulo="Valor pago" valor={formatarMoedaCurta(totais.pago)} Icone={CircleDollarSign}>
             {totais.indicado > 0 ? (
               <>
                 <TseBarraRotulo pct={pctPago} rotulo={fmtPct(pctPago)} />

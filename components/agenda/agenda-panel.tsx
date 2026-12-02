@@ -1,18 +1,29 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, CalendarDays, Maximize2, RefreshCw, Settings, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type ComponentType, type SVGProps } from 'react'
+import {
+  AlertCircle,
+  CalendarClock,
+  CalendarDays,
+  CheckCircle2,
+  CircleDashed,
+  Clock3,
+  MapPin,
+  Maximize2,
+  RefreshCw,
+  Settings,
+  X,
+  XCircle,
+} from 'lucide-react'
 import { ArrivalNotificationsPanel } from '@/components/arrival-notifications-panel'
+import { AgendaCalendarioMini } from '@/components/agenda/agenda-calendario-mini'
 import { AgendaEventosTabela } from '@/components/agenda/agenda-eventos-tabela'
 import { GoogleCalendarConfigModal } from '@/components/google-calendar-config-modal'
 import { TSE_TOKENS } from '@/components/tse/tse-tokens'
 import {
-  TseBarraRotulo,
   TseBusca,
   TseCarregando,
   TseCarregarMais,
-  TseDado,
-  TseDados,
   TseErro,
   TseFilterBar,
   TseListaFiltro,
@@ -20,11 +31,11 @@ import {
   TseSelectGrande,
   TseVazio,
   tseBotaoPrimarioClass,
-  tseCardClass,
   tseControleClass,
   tseLinkAcaoClass,
   type TseItemLista,
 } from '@/components/tse/tse-ui'
+import '@/app/resultado-resumo-exec.css'
 import { useAgendaGoogle } from '@/hooks/use-agenda-google'
 import {
   formatAgendaDatePt,
@@ -39,7 +50,6 @@ import {
   corDaOrigem,
   diaDaChave,
   diaDoEvento,
-  eventoJaComecou,
   noPeriodo,
   origemETitulo,
   rotuloDia,
@@ -56,9 +66,10 @@ const DIAS_NA_LISTA = 10
 const VALOR_DIA = 'dia'
 
 const fmt = (n: number): string => n.toLocaleString('pt-BR')
-const fmtPct = (n: number): string => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%`
 const tempo = (e: AgendaEvento): number => getCalendarEventDate(e)?.getTime() ?? 0
 const plural = (n: number, um: string, varios: string): string => `${fmt(n)} ${n === 1 ? um : varios}`
+
+type IconeLucide = ComponentType<SVGProps<SVGSVGElement>>
 
 export function AgendaPanel() {
   const agenda = useAgendaGoogle()
@@ -132,9 +143,6 @@ export function AgendaPanel() {
     cor: noPeriodo(dia, 'hoje', agora) ? 'var(--tse-yellow)' : 'var(--tse-green)',
   }))
 
-  const iniciados = doPeriodo.filter((e) => eventoJaComecou(e, agora))
-  const atendidosIniciados = iniciados.filter((e) => presencas[e.id]?.attended === true).length
-  const pctAtendidos = iniciados.length ? (atendidosIniciados / iniciados.length) * 100 : 0
   const noCampo = doPeriodo.filter((e) => linksCampo[e.id]).length
   const hoje = ordenados.filter((e) => {
     const dia = diaDoEvento(e)
@@ -179,6 +187,37 @@ export function AgendaPanel() {
     />
   )
 
+  const pctCampo = doPeriodo.length ? (noCampo / doPeriodo.length) * 100 : 0
+  const tituloBanner = escopo || 'Todos os compromissos'
+  const diasComEventos = useMemo(() => {
+    const set = new Set<string>()
+    for (const e of ordenados) {
+      const dia = diaDoEvento(e)
+      if (dia != null) set.add(chaveDia(dia))
+    }
+    return set
+  }, [ordenados])
+
+  const kpisAgenda: {
+    label: string
+    valor: string
+    Icone: IconeLucide
+    barra?: number
+  }[] = [
+    { label: 'Compromissos', valor: fmt(doPeriodo.length), Icone: CalendarDays },
+    { label: 'Hoje', valor: fmt(hoje), Icone: CalendarClock },
+    {
+      label: 'Registrados em campo',
+      valor: `${fmt(noCampo)} / ${fmt(doPeriodo.length)}`,
+      Icone: MapPin,
+      barra: pctCampo,
+    },
+    { label: 'Atendidos', valor: fmt(qtdSituacao('atendido')), Icone: CheckCircle2 },
+    { label: 'Aguardando', valor: fmt(qtdSituacao('aguardando')), Icone: Clock3 },
+    { label: 'Não atendidos', valor: fmt(qtdSituacao('nao-atendido')), Icone: XCircle },
+    { label: 'Não marcados', valor: fmt(qtdSituacao('sem-marcacao')), Icone: CircleDashed },
+  ]
+
   const conteudo = !configCarregada ? (
     <TseCarregando texto="Carregando configuração…" />
   ) : !config ? (
@@ -196,148 +235,160 @@ export function AgendaPanel() {
   ) : carregando && eventos.length === 0 ? (
     <TseCarregando texto="Carregando compromissos…" />
   ) : (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[270px_1fr]">
-      <aside className="space-y-4">
-        <section className={tseCardClass}>
-          <h2 className="text-xl font-bold">Dados Gerais</h2>
-          <p className="mt-2 text-[10px] font-semibold text-[var(--tse-muted)]">Google Calendar · {escopo}</p>
-          <TseDados>
-            <TseDado rotulo="Compromissos" valor={fmt(doPeriodo.length)} />
-            <TseDado rotulo="Hoje" valor={fmt(hoje)} />
-            <TseDado rotulo="Registrados em Campo" valor={fmt(noCampo)} sufixo={`/ ${fmt(doPeriodo.length)}`} />
-          </TseDados>
-          <TseBarraRotulo pct={pctAtendidos} rotulo={fmtPct(pctAtendidos)} />
-          <p className="mt-1 text-[11px] text-[var(--tse-muted)]">
-            {iniciados.length
-              ? `Atendidos entre os ${plural(iniciados.length, 'compromisso iniciado', 'compromissos iniciados')}`
-              : 'Nenhum compromisso iniciado no período'}
-          </p>
-        </section>
-
-        <TseListaFiltro titulo="Situação" itens={contagemSituacao} ativo={situacao} onChange={setSituacao} />
-
-        {proximosDias.length > 0 ? (
-          <TseListaFiltro titulo="Próximos dias" itens={proximosDias} ativo={diaSelecionado} onChange={escolherDia} />
-        ) : null}
-
-        {origens.some((o) => o.id !== SEM_ORIGEM) ? (
-          <TseListaFiltro titulo="Origem" itens={origens} ativo={origem} onChange={setOrigem} />
-        ) : null}
-      </aside>
-
-      <main className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={situacao ?? ''}
-              onChange={(e) => setSituacao((e.target.value || null) as AgendaSituacao | null)}
-              className={tseControleClass}
-              aria-label="Filtrar por situação"
+    <div className="space-y-4">
+      <section
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7"
+        aria-label="Indicadores da agenda"
+      >
+        {kpisAgenda.map(({ label, valor, Icone, barra }) => (
+          <div
+            key={label}
+            className="flex items-start gap-2.5 rounded-[10px] border border-[#E2E5E9] bg-white px-3 py-2.5 shadow-[0_2px_6px_rgba(16,24,40,0.025)]"
+          >
+            <span
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF5CF] text-[#9A7A00]"
+              aria-hidden
             >
-              <option value="">Todas as situações</option>
-              {AGENDA_SITUACOES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-            <input
-              type="date"
-              value={diaSelecionado ?? ''}
-              onChange={(e) => escolherDia(e.target.value || null)}
-              className={tseControleClass}
-              aria-label="Escolher um dia"
-            />
-            {diaSelecionado ? (
-              <button
-                type="button"
-                onClick={() => escolherDia(null)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--tse-yellow)] bg-[var(--tse-yellow-soft)] px-2.5 text-[13px] font-semibold"
-              >
-                Dia: {escopo}
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-          </div>
-          <TseBusca value={busca} onChange={setBusca} placeholder="Buscar compromisso, local ou descrição" className="w-72" />
-        </div>
-
-        {iminente ? (
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-[var(--tse-yellow-soft)] px-4 py-3 text-[13px] shadow-[inset_3px_0_0_var(--tse-yellow)]">
-            <AlertCircle className="h-5 w-5 shrink-0 animate-pulse text-[var(--tse-gold-text)]" aria-hidden />
-            <p>
-              <strong>Compromisso em menos de 5 minutos:</strong> {origemETitulo(iminente).titulo} às{' '}
-              {formatAgendaTimePt(iminente)}
-            </p>
-          </div>
-        ) : null}
-
-        {erro ? (
-          <div className="mt-4">
-            <TseErro>{erro}</TseErro>
-          </div>
-        ) : null}
-
-        <section className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-[#EAEAE5] bg-white px-5 py-3.5 shadow-sm">
-          <div className="min-w-[180px] flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[var(--tse-yellow)]" aria-hidden />
-              <p className="text-[11px] font-semibold text-[var(--tse-muted)]">Agenda · {escopo}</p>
+              <Icone className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-[#717780]">{label}</p>
+              <p className="mt-1 text-[18px] font-extrabold leading-none tabular-nums text-[#202328]">
+                {valor}
+              </p>
+              {barra != null ? (
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#EBEDF0]">
+                  <div
+                    className="h-full rounded-full bg-[#1F7A4D]"
+                    style={{ width: `${Math.min(100, Math.max(0, barra))}%` }}
+                  />
+                </div>
+              ) : null}
             </div>
-            <p className="mt-1 text-[14px] font-bold text-[var(--tse-text)]">
-              {plural(doPeriodo.length, 'compromisso', 'compromissos')} · {plural(diasComAgenda, 'dia', 'dias')}
-            </p>
           </div>
-          <div className="flex items-center divide-x divide-[#F0F0EC]">
-            {(['aguardando', 'atendido', 'sem-marcacao'] as const).map((id) => (
-              <div key={id} className="px-4 text-right first:pl-0 last:pr-0">
-                <p className="text-[22px] font-extrabold leading-none tabular-nums text-[var(--tse-text)]">
-                  {fmt(qtdSituacao(id))}
-                </p>
-                <p className="mt-1 text-[11px] lowercase text-[var(--tse-muted)]">
-                  {AGENDA_SITUACOES.find((s) => s.id === id)?.label}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+        ))}
+      </section>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[12px] text-[var(--tse-muted)]">
-            {plural(filtrados.length, 'compromisso', 'compromissos')}
-            {temFiltros ? ' com os filtros aplicados' : ''} · em ordem cronológica
-          </p>
-          <div className="flex items-center gap-4">
-            {temFiltros ? (
-              <button type="button" onClick={limparFiltros} className={tseLinkAcaoClass}>
-                Limpar filtros
-              </button>
-            ) : null}
-            {visiveis.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => setAbertos(todosAbertos ? new Set() : new Set(visiveis.map((e) => e.id)))}
-                className={tseLinkAcaoClass}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[270px_1fr]">
+        <aside className="space-y-4">
+          <AgendaCalendarioMini
+            diasComEventos={diasComEventos}
+            diaSelecionado={diaSelecionado}
+            agora={agora}
+            onSelecionarDia={escolherDia}
+          />
+
+          {proximosDias.length > 0 ? (
+            <TseListaFiltro
+              titulo="Próximos dias"
+              itens={proximosDias}
+              ativo={diaSelecionado}
+              onChange={escolherDia}
+            />
+          ) : null}
+
+          <TseListaFiltro titulo="Situação" itens={contagemSituacao} ativo={situacao} onChange={setSituacao} />
+
+          {origens.some((o) => o.id !== SEM_ORIGEM) ? (
+            <TseListaFiltro titulo="Origem" itens={origens} ativo={origem} onChange={setOrigem} />
+          ) : null}
+        </aside>
+
+        <main className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={situacao ?? ''}
+                onChange={(e) => setSituacao((e.target.value || null) as AgendaSituacao | null)}
+                className={tseControleClass}
+                aria-label="Filtrar por situação"
               >
-                {todosAbertos ? 'Recolher todos' : 'Expandir todos'}
-              </button>
-            ) : null}
+                <option value="">Todas as situações</option>
+                {AGENDA_SITUACOES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="date"
+                value={diaSelecionado ?? ''}
+                onChange={(e) => escolherDia(e.target.value || null)}
+                className={tseControleClass}
+                aria-label="Escolher um dia"
+              />
+              {diaSelecionado ? (
+                <button
+                  type="button"
+                  onClick={() => escolherDia(null)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--tse-yellow)] bg-[var(--tse-yellow-soft)] px-2.5 text-[13px] font-semibold"
+                >
+                  Dia: {escopo}
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+            </div>
+            <TseBusca
+              value={busca}
+              onChange={setBusca}
+              placeholder="Buscar compromisso…"
+              className="w-72"
+            />
           </div>
-        </div>
 
-        <div className="mt-3">
-          {filtrados.length === 0 ? (
-            <TseVazio>
-              {doPeriodo.length === 0
-                ? 'Nenhum compromisso no período selecionado.'
-                : 'Nenhum compromisso encontrado para os filtros selecionados.'}
-            </TseVazio>
-          ) : (
-            tabela
-          )}
-        </div>
-        <TseCarregarMais restantes={filtrados.length - limite} onClick={() => setLimite((n) => n + PAGE_SIZE)} />
-      </main>
+          {iminente ? (
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-[var(--tse-yellow-soft)] px-4 py-3 text-[13px] shadow-[inset_3px_0_0_var(--tse-yellow)]">
+              <AlertCircle className="h-5 w-5 shrink-0 animate-pulse text-[var(--tse-gold-text)]" aria-hidden />
+              <p>
+                <strong>Compromisso em menos de 5 minutos:</strong> {origemETitulo(iminente).titulo} às{' '}
+                {formatAgendaTimePt(iminente)}
+              </p>
+            </div>
+          ) : null}
+
+          {erro ? (
+            <div className="mt-4">
+              <TseErro>{erro}</TseErro>
+            </div>
+          ) : null}
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[12px] text-[var(--tse-muted)]">
+              Agenda · {escopo} · {plural(filtrados.length, 'compromisso', 'compromissos')}
+              {temFiltros ? ' com os filtros aplicados' : ''} · {plural(diasComAgenda, 'dia', 'dias')}
+            </p>
+            <div className="flex items-center gap-4">
+              {temFiltros ? (
+                <button type="button" onClick={limparFiltros} className={tseLinkAcaoClass}>
+                  Limpar filtros
+                </button>
+              ) : null}
+              {visiveis.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setAbertos(todosAbertos ? new Set() : new Set(visiveis.map((e) => e.id)))}
+                  className={tseLinkAcaoClass}
+                >
+                  {todosAbertos ? 'Recolher todos' : 'Expandir todos'}
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            {filtrados.length === 0 ? (
+              <TseVazio>
+                {doPeriodo.length === 0
+                  ? 'Nenhum compromisso no período selecionado.'
+                  : 'Nenhum compromisso encontrado para os filtros selecionados.'}
+              </TseVazio>
+            ) : (
+              tabela
+            )}
+          </div>
+          <TseCarregarMais restantes={filtrados.length - limite} onClick={() => setLimite((n) => n + PAGE_SIZE)} />
+        </main>
+      </div>
     </div>
   )
 
@@ -345,10 +396,30 @@ export function AgendaPanel() {
     <TsePage className={cn(algumAguardando && 'lg:pr-80 2xl:pr-80')}>
       <ArrivalNotificationsPanel events={eventos} attendanceStatuses={presencas} />
 
+      <div data-tse-escopo="" data-resumo-exec="" className="mb-4">
+        <section className="rx-banner" aria-label={tituloBanner}>
+          <div className="rx-banner__bg" aria-hidden />
+          <div className="rx-banner__geo" aria-hidden>
+            <div className="rx-banner__geo-a" />
+            <div className="rx-banner__geo-b" />
+          </div>
+          <div className="rx-banner__inner rx-banner__inner--guia">
+            <div className="min-w-0 shrink-0">
+              <p className="rx-banner__context">Agenda do candidato</p>
+              <h2 className="rx-banner__title">{tituloBanner}</h2>
+            </div>
+            <span className="rx-banner__rule" aria-hidden />
+            <p className="rx-banner__desc hidden sm:block">
+              Gestão e acompanhamento da agenda, com registro de compromissos e atendimentos.
+            </p>
+          </div>
+        </section>
+      </div>
+
       <TseFilterBar>
         <TseSelectGrande
           icone={CalendarDays}
-          rotulo="Período"
+          rotulo="Google Calendar"
           value={diaSelecionado ? VALOR_DIA : periodo}
           onChange={(e) => {
             if (e.target.value === VALOR_DIA) return
@@ -364,8 +435,7 @@ export function AgendaPanel() {
           {diaSelecionado ? <option value={VALOR_DIA}>{escopo}</option> : null}
         </TseSelectGrande>
         <div className="min-w-0 text-[13px] leading-tight">
-          <p className="font-bold">Google Calendar</p>
-          <p className="truncate text-[var(--tse-muted)]">
+          <p className="truncate font-semibold text-[var(--tse-text)]">
             {!configCarregada ? 'Carregando…' : config ? config.calendarId : 'Não configurado'}
           </p>
         </div>

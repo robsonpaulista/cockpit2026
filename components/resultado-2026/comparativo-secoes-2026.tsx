@@ -33,6 +33,8 @@ import {
   type ResultadoSecao2026SecaoMulti,
 } from '@/lib/resultado-secao-2026'
 import type { ModoPdfSecoes } from './comparativo-secoes-pdf-2026'
+import { cn } from '@/lib/utils'
+import { tseTabela } from '@/components/tse/tse-ui'
 import { abreviarCargo, baixarCsv, corCandidato, nomeProprio, normalizarTexto } from './tse-ui'
 
 type CampoOrdem = 'dif' | 'margem' | 'razao'
@@ -391,23 +393,28 @@ export function ComparativoSecoes2026({ payload, secoes, indices, escopoLabel }:
       return [
         <td
           key={`${chave}-v${p}`}
-          className={`border-l border-[#F2F2EE] px-3 py-1.5 text-right tabular-nums ${
-            par.parceiro ? 'font-semibold' : 'text-[var(--tse-muted)]'
-          }`}
+          className={cn(
+            tseTabela.td,
+            'border-l border-[#EBEDF0] text-right tabular-nums',
+            par.parceiro ? 'font-semibold' : 'text-[#717780]',
+          )}
         >
           {formatarVotos2026(par.parceiro)}
         </td>,
-        <td key={`${chave}-d${p}`} className="whitespace-nowrap px-3 py-1.5 text-right font-bold tabular-nums">
+        <td
+          key={`${chave}-d${p}`}
+          className={cn(tseTabela.td, 'whitespace-nowrap text-right font-bold tabular-nums')}
+        >
           {!par.total ? (
-            <span className="font-normal text-[var(--tse-muted)]">—</span>
+            <span className="font-normal text-[#717780]">—</span>
           ) : par.lider == null ? (
-            <span className="font-normal text-[var(--tse-muted)]">empate</span>
+            <span className="font-normal text-[#717780]">empate</span>
           ) : (
             <span style={{ color: corCandidato(par.lider === 0 ? 0 : p) }}>
               {par.saldo > 0 ? '+' : '−'}
               {formatarVotos2026(par.diferenca)}
               {modo === 'pct' && (
-                <span className="ml-1 text-[10px] font-normal text-[var(--tse-muted)]">
+                <span className="ml-1 text-[10px] font-normal text-[#717780]">
                   {formatarPct2026(par.margemPct, 0)}
                 </span>
               )}
@@ -416,7 +423,11 @@ export function ComparativoSecoes2026({ payload, secoes, indices, escopoLabel }:
         </td>,
         <td
           key={`${chave}-r${p}`}
-          className={`px-3 py-1.5 text-right tabular-nums ${supera ? 'font-black' : 'font-semibold'}`}
+          className={cn(
+            tseTabela.td,
+            'text-right tabular-nums',
+            supera ? 'font-bold' : 'font-semibold',
+          )}
           style={supera ? { color: corCandidato(p) } : undefined}
         >
           {formatarRazao(par.razaoPct)}
@@ -882,44 +893,71 @@ export function ComparativoSecoes2026({ payload, secoes, indices, escopoLabel }:
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
-        <table className="w-full text-[13px]">
-          <thead className="bg-[var(--tse-bar)] text-left text-[11px] font-bold uppercase tracking-wide text-[var(--tse-muted)]">
+      <div className={cn('mt-2', tseTabela.container)} data-tse-tabela>
+        <table className={cn(tseTabela.table, 'text-[12px]')}>
+          <thead className={tseTabela.thead}>
             <tr>
-              <th rowSpan={2} className="w-8 px-3 py-2.5 align-bottom">
+              <th rowSpan={2} className={cn(tseTabela.th, 'w-8 align-bottom text-[10px] font-medium tracking-[0.5px]')}>
                 <span className="sr-only">Marcar</span>
               </th>
-              <th rowSpan={2} className="px-3 py-2.5 align-bottom">
+              <th rowSpan={2} className={cn(tseTabela.th, 'align-bottom text-[10px] font-medium tracking-[0.5px]')}>
                 {comMunicipio ? 'Município › ' : ''}Bairro › Seção
               </th>
-              <th rowSpan={2} className="px-3 py-2.5 text-right align-bottom">
+              <th
+                rowSpan={2}
+                className={cn(tseTabela.th, 'text-right align-bottom text-[10px] font-medium tracking-[0.5px]')}
+              >
                 Zona
               </th>
-              <th rowSpan={2} className="px-3 py-2.5 text-right align-bottom">
+              <th
+                rowSpan={2}
+                className={cn(tseTabela.th, 'text-right align-bottom text-[10px] font-medium tracking-[0.5px]')}
+              >
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: corCandidato(0) }} />
+                  <span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: corCandidato(0) }} />
                   {nomeProprio(candidatos[0].nome)}
                 </span>
               </th>
               {parceiros.map((p) => (
-                <th key={p} colSpan={3} className="border-l border-[#E2E2DC] px-3 pt-2.5 text-center">
+                <th
+                  key={p}
+                  colSpan={3}
+                  className={cn(
+                    tseTabela.th,
+                    'border-l border-[#E2E5E9] pt-2.5 text-center text-[10px] font-medium tracking-[0.5px]',
+                  )}
+                >
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: corCandidato(p) }} />
+                    <span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: corCandidato(p) }} />
                     {nomeProprio(candidatos[p].nome)}
-                    <span className="font-normal normal-case">({abreviarCargo(candidatos[p].cargo)})</span>
+                    <span className="font-normal normal-case tracking-normal">
+                      ({abreviarCargo(candidatos[p].cargo)})
+                    </span>
                   </span>
                 </th>
               ))}
             </tr>
             <tr className="text-[10px]">
               {parceiros.map((p) => [
-                <th key={`v${p}`} className="border-l border-[#E2E2DC] px-3 py-1.5 text-right">
+                <th
+                  key={`v${p}`}
+                  className={cn(
+                    tseTabela.th,
+                    'border-l border-[#E2E5E9] py-1.5 text-right text-[10px] font-medium tracking-[0.5px]',
+                  )}
+                >
                   Votos
                 </th>,
-                <th key={`d${p}`} className="px-3 py-1.5 text-right">
+                <th
+                  key={`d${p}`}
+                  className={cn(tseTabela.th, 'py-1.5 text-right text-[10px] font-medium tracking-[0.5px]')}
+                >
                   Diferença
                 </th>,
-                <th key={`r${p}`} className="px-3 py-1.5 text-right">
+                <th
+                  key={`r${p}`}
+                  className={cn(tseTabela.th, 'py-1.5 text-right text-[10px] font-medium tracking-[0.5px]')}
+                >
                   % de {nomeGeral}
                 </th>,
               ])}
@@ -931,8 +969,8 @@ export function ComparativoSecoes2026({ payload, secoes, indices, escopoLabel }:
               const qtdMarcadas = g.secoes.filter((s) => marcadas.has(s.key)).length
               const todasMarcadas = qtdMarcadas === g.secoes.length
               return [
-                <tr key={g.key} className="border-t border-[#E2E2DC] bg-[#FBFAF3] font-bold">
-                  <td className="px-3 py-1.5">
+                <tr key={g.key} className={cn(tseTabela.tr, 'bg-[#FBFAF3] font-bold')}>
+                  <td className={tseTabela.td}>
                     <input
                       type="checkbox"
                       checked={todasMarcadas}
@@ -941,50 +979,63 @@ export function ComparativoSecoes2026({ payload, secoes, indices, escopoLabel }:
                       }}
                       onChange={() => alternarBairro(g)}
                       aria-label={`Marcar todas as seções de ${g.bairro}`}
-                      className="h-4 w-4 cursor-pointer accent-[var(--tse-yellow)]"
+                      className="h-4 w-4 cursor-pointer accent-[#F5C400]"
                     />
                   </td>
-                  <td className="px-3 py-1.5">
+                  <td className={tseTabela.td}>
                     <button
                       type="button"
                       aria-expanded={aberto}
                       onClick={() => alternarGrupo(g.key)}
-                      className="flex items-center gap-1.5 text-left uppercase hover:text-[var(--tse-olive)]"
+                      className="flex items-center gap-1.5 text-left text-[12.5px] uppercase hover:text-[#202328]"
                     >
                       <ChevronRight
-                        className={`h-4 w-4 shrink-0 text-[var(--tse-gold-text)] transition-transform ${aberto ? 'rotate-90' : ''}`}
+                        className={cn(
+                          'h-4 w-4 shrink-0 text-[#9A7A00] transition-transform',
+                          aberto && 'rotate-90',
+                        )}
                       />
                       {comMunicipio ? `${g.municipioNome} › ` : ''}
                       {g.bairro}
-                      <span className="rounded bg-[var(--tse-bar)] px-1.5 py-px text-[10px] font-semibold normal-case text-[var(--tse-muted)]">
+                      <span className="rounded bg-[#EEF0F3] px-1.5 py-px text-[10px] font-semibold normal-case text-[#717780]">
                         {formatarVotos2026(g.secoes.length)} {g.secoes.length === 1 ? 'seção' : 'seções'}
                       </span>
                     </button>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-1.5 text-right font-normal tabular-nums">
+                  <td className={cn(tseTabela.td, 'whitespace-nowrap text-right font-normal tabular-nums')}>
                     {g.zonas.map(formatarZona2026).join(' · ')}
                   </td>
-                  <td className="px-3 py-1.5 text-right font-black tabular-nums">{formatarVotos2026(g.votos[0] ?? 0)}</td>
+                  <td className={cn(tseTabela.td, 'text-right font-bold tabular-nums')}>
+                    {formatarVotos2026(g.votos[0] ?? 0)}
+                  </td>
                   {celulasPares(g.pares, `g${g.key}`)}
                 </tr>,
                 ...(aberto
                   ? g.secoes.map((l) => (
                       <tr
                         key={l.key}
-                        className={`border-t border-[#F2F2EE] ${marcadas.has(l.key) ? 'bg-[var(--tse-yellow-soft)]' : 'hover:bg-[#FDFDF8]'}`}
+                        className={cn(
+                          tseTabela.tr,
+                          'transition-colors',
+                          marcadas.has(l.key) ? 'bg-[#FFF5CF]' : 'hover:bg-[#FAFAF8]',
+                        )}
                       >
-                        <td className="px-3 py-1.5">
+                        <td className={tseTabela.td}>
                           <input
                             type="checkbox"
                             checked={marcadas.has(l.key)}
                             onChange={() => alternarSecao(l.key)}
                             aria-label={`Marcar seção ${formatarSecao2026(l.secao)}`}
-                            className="h-4 w-4 cursor-pointer accent-[var(--tse-yellow)]"
+                            className="h-4 w-4 cursor-pointer accent-[#F5C400]"
                           />
                         </td>
-                        <td className="py-1.5 pl-10 pr-3 font-semibold tabular-nums">Seção {formatarSecao2026(l.secao)}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{formatarZona2026(l.zona)}</td>
-                        <td className="px-3 py-1.5 text-right font-bold tabular-nums">
+                        <td className={cn(tseTabela.td, 'pl-10 font-semibold tabular-nums')}>
+                          Seção {formatarSecao2026(l.secao)}
+                        </td>
+                        <td className={cn(tseTabela.td, 'text-right tabular-nums')}>
+                          {formatarZona2026(l.zona)}
+                        </td>
+                        <td className={cn(tseTabela.td, 'text-right font-bold tabular-nums')}>
                           {formatarVotos2026(l.votos[0] ?? 0)}
                         </td>
                         {celulasPares(l.pares, l.key)}
@@ -995,7 +1046,10 @@ export function ComparativoSecoes2026({ payload, secoes, indices, escopoLabel }:
             })}
             {ordenadas.length === 0 && (
               <tr>
-                <td colSpan={4 + 3 * parceiros.length} className="px-3 py-8 text-center text-[var(--tse-muted)]">
+                <td
+                  colSpan={4 + 3 * parceiros.length}
+                  className={cn(tseTabela.td, 'py-8 text-center text-[#717780]')}
+                >
                   Nenhuma seção nessa combinação de filtros.
                 </td>
               </tr>

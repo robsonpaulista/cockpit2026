@@ -1,8 +1,21 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronRight, Download, FileText, MapPin, Plus, User, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Building2,
+  ChevronRight,
+  Download,
+  FileText,
+  MapPin,
+  Plus,
+  User,
+  Vote,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FotoCandidato } from "@/components/candidatos/foto-candidato";
 import {
   fetchJadyelFederal2022VotosPorMunicipioPI,
   obterVotos2022JadyelMunicipio,
@@ -62,6 +75,7 @@ import {
   MapaVotosMunicipios2026,
   type MapaVotosMunicipios2026Handle,
 } from "./mapa-votos-municipios-2026";
+import "@/app/resultado-resumo-exec.css";
 import { ResumoEstadual2026 } from "./resumo-estadual-2026";
 import { Territorio2026 } from "./territorio-2026";
 import {
@@ -158,6 +172,38 @@ const VISOES: { id: Visao; label: string }[] = [
   { id: "territorio", label: "Território" },
   { id: "comparativo-base", label: "Comparativo de base" },
 ];
+
+const BANNER_GUIA: Partial<Record<Visao, { titulo: string; descricao: string }>> = {
+  municipios: {
+    titulo: "Resultado por municípios",
+    descricao:
+      "Desempenho do candidato por município, com comparação em relação à eleição anterior.",
+  },
+  locais: {
+    titulo: "Resultado por locais de votação",
+    descricao: "Desempenho do candidato por local de votação no território selecionado.",
+  },
+  secoes: {
+    titulo: "Resultado por seções",
+    descricao: "Detalhamento dos votos do candidato por seção eleitoral.",
+  },
+  comparativo: {
+    titulo: "Comparativo por local",
+    descricao: "Compare candidatos lado a lado nos locais de votação.",
+  },
+  "comparativo-secao": {
+    titulo: "Comparativo por seção",
+    descricao: "Compare candidatos seção a seção no território selecionado.",
+  },
+  territorio: {
+    titulo: "Território",
+    descricao: "Exploração territorial dos resultados eleitorais no Piauí.",
+  },
+  "comparativo-base": {
+    titulo: "Comparativo de base",
+    descricao: "Comparativo de bases eleitorais entre candidatos e cargos.",
+  },
+};
 
 const chaveSecao = (s: { m: string; z: number; s: number }): string => `${s.m}-${s.z}-${s.s}`;
 
@@ -650,9 +696,57 @@ export function ResultadoSecao2026Panel() {
     }
   };
 
+  const eleicaoLabel = meta.eleicao || "Eleições Gerais 2026";
+  const bannerGuia = BANNER_GUIA[visao] ?? null;
+  const emLayoutGuia = visao === "municipios" || visao === "locais" || visao === "secoes";
+  const sqCandidato = candidato.sequencialCandidato?.trim() ?? "";
+  const pctSecoesSemVoto = Math.max(0, 100 - pctSecoesComVoto);
+
   return (
     <TsePage>
+        <div data-tse-escopo="">
+          <TseTabs
+            className="resumo-exec-tabs"
+            abas={VISOES}
+            ativa={visao}
+            onChange={trocarVisao}
+          />
+        </div>
+
+        <div data-tse-escopo="" data-resumo-exec="" className="mt-5">
+          <section
+            className="rx-banner"
+            aria-label={bannerGuia?.titulo ?? eleicaoLabel}
+          >
+            <div className="rx-banner__bg" aria-hidden />
+            <div className="rx-banner__geo" aria-hidden>
+              <div className="rx-banner__geo-a" />
+              <div className="rx-banner__geo-b" />
+            </div>
+            {bannerGuia ? (
+              <div className="rx-banner__inner rx-banner__inner--guia">
+                <div className="min-w-0 shrink-0">
+                  <p className="rx-banner__context">
+                    {eleicaoLabel.toUpperCase()} · PIAUÍ
+                  </p>
+                  <h2 className="rx-banner__title">{bannerGuia.titulo}</h2>
+                </div>
+                <span className="rx-banner__rule" aria-hidden />
+                <p className="rx-banner__desc hidden sm:block">{bannerGuia.descricao}</p>
+              </div>
+            ) : (
+              <div className="rx-banner__inner">
+                <h2 className="rx-banner__title">{eleicaoLabel}</h2>
+                <p className="rx-banner__desc">
+                  Panorama geral dos resultados eleitorais e da composição das bancadas.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
+
         {visao === "resumo" ? null : (
+        <div className="mt-5">
         <TseFilterBar>
           {emCargoEstadual ? (
             <TsePillSelect
@@ -735,6 +829,7 @@ export function ResultadoSecao2026Panel() {
 
           <TsePillValor rotulo="Turno">{meta.turno}º</TsePillValor>
         </TseFilterBar>
+        </div>
         )}
 
         {emComparativo ? (
@@ -828,8 +923,6 @@ export function ResultadoSecao2026Panel() {
           </div>
         ) : null}
 
-        <TseTabs className={visao === "resumo" ? "" : "mt-5"} abas={VISOES} ativa={visao} onChange={trocarVisao} />
-
         {visao === "resumo" ? (
           <div className="mt-5">
             <ResumoEstadual2026
@@ -908,10 +1001,14 @@ export function ResultadoSecao2026Panel() {
         ) : (
           <div
             className={
-              todosAtivo ? "mt-5" : "mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[270px_1fr]"
+              todosAtivo || emLayoutGuia
+                ? "mt-5"
+                : "mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[270px_1fr]"
             }
+            data-tse-escopo={emLayoutGuia ? "" : undefined}
+            data-resumo-exec={emLayoutGuia ? "" : undefined}
           >
-            {todosAtivo ? null : (
+            {todosAtivo || emLayoutGuia ? null : (
               <aside className="space-y-4">
                 <section className={tseCardClass}>
                   <h2 className="text-xl font-bold">Dados Gerais</h2>
@@ -993,6 +1090,130 @@ export function ResultadoSecao2026Panel() {
             )}
 
             <main className="min-w-0">
+              {emLayoutGuia && !todosAtivo ? (
+                <section className="rx-panorama mb-4" aria-label="Panorama do candidato">
+                  <div className="rx-panorama__top">
+                    <div className="rx-panorama__pessoa">
+                      {sqCandidato ? (
+                        <FotoCandidato
+                          ano="2026"
+                          sq={sqCandidato}
+                          cargo={candidato.cargo}
+                          situacao={candidato.situacao}
+                          alt={nomeProprio(candidato.nome)}
+                          className="rx-panorama__foto"
+                        />
+                      ) : (
+                        <span className="rx-panorama__foto inline-flex items-center justify-center" aria-hidden>
+                          <User className="h-5 w-5 text-[var(--rx-muted,#717780)]" />
+                        </span>
+                      )}
+                      <span className="rx-panorama__pessoa-rule" aria-hidden />
+                      <div className="min-w-0">
+                        <h2 className="rx-panorama__nome">{candidato.nome}</h2>
+                        <p className="rx-panorama__sub">
+                          {candidato.cargo} · {candidato.numero} · {escopoLabel}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="rx-panorama__votos">
+                      <p className="rx-panorama__votos-n">{formatarVotos2026(geral.votos)}</p>
+                      <p className="rx-panorama__votos-l">
+                        {nomeMunicipioSel
+                          ? `Votos · ${formatarPct2026(pctDoCandidato)} do total do candidato`
+                          : "Votos no estado"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rx-panorama__kpis">
+                    {[
+                      {
+                        label: "Municípios com voto",
+                        valor: `${formatarVotos2026(geral.municipiosComVoto)} / ${formatarVotos2026(geral.municipios)}`,
+                        Icone: MapPin,
+                      },
+                      {
+                        label: "Locais de votação",
+                        valor: formatarVotos2026(geral.locais),
+                        Icone: Building2,
+                      },
+                      {
+                        label: "Seções eleitorais",
+                        valor: formatarVotos2026(geral.secoes),
+                        Icone: Vote,
+                      },
+                      {
+                        label: "Seções com voto",
+                        valor: `${formatarVotos2026(geral.secoesComVoto)} (${formatarPct2026(pctSecoesComVoto)})`,
+                        Icone: Vote,
+                      },
+                      {
+                        label: "Seções sem voto",
+                        valor: `${formatarVotos2026(geral.secoesSemVoto)} (${formatarPct2026(pctSecoesSemVoto)})`,
+                        Icone: Vote,
+                      },
+                      {
+                        label: "Média por seção",
+                        valor: `${geral.mediaSecao.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} votos`,
+                        Icone: User,
+                      },
+                    ].map(({ label, valor, Icone }) => (
+                      <div key={label} className="rx-panorama__kpi">
+                        <span className="rx-panorama__kpi-icon" aria-hidden>
+                          <Icone />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="rx-panorama__kpi-label">{label}</p>
+                          <p className="rx-panorama__kpi-value">{valor}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="rx-panorama__foot">
+                    <div className="rx-panorama__cobertura">
+                      <p className="rx-panorama__cobertura-label">Cobertura das seções eleitorais</p>
+                      <div className="rx-panorama__cobertura-row">
+                        <div className="rx-panorama__cobertura-track">
+                          <div
+                            className="rx-panorama__cobertura-fill"
+                            style={{ width: `${Math.min(100, Math.max(0, pctSecoesComVoto))}%` }}
+                          />
+                        </div>
+                        <span className="rx-panorama__cobertura-pct">
+                          {formatarPct2026(pctSecoesComVoto)}
+                        </span>
+                      </div>
+                    </div>
+                    {geral.maiorSecao ? (
+                      <div className="rx-panorama__destaque">
+                        <span className="rx-panorama__destaque-icon" aria-hidden>
+                          <MapPin />
+                        </span>
+                        <div className="rx-panorama__destaque-body">
+                          <p className="rx-panorama__destaque-t">Seção mais votada</p>
+                          <p className="rx-panorama__destaque-l">
+                            {nomeProprio(geral.maiorSecao.municipioNome)} · Zona{" "}
+                            {formatarZona2026(geral.maiorSecao.z)} · Seção{" "}
+                            {formatarSecao2026(geral.maiorSecao.s)}
+                          </p>
+                          {geral.maiorSecao.local ? (
+                            <p className="rx-panorama__destaque-local">{geral.maiorSecao.local.nome}</p>
+                          ) : null}
+                        </div>
+                        <div className="rx-panorama__destaque-votos">
+                          <p className="rx-panorama__destaque-v">
+                            {formatarVotos2026(geral.maiorSecao.v)}
+                          </p>
+                          <p className="rx-panorama__destaque-vu">votos</p>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </section>
+              ) : null}
+
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   {visao === "municipios" && !todosAtivo ? (
@@ -1100,7 +1321,7 @@ export function ResultadoSecao2026Panel() {
                     <div className="text-[13px] text-[var(--tse-muted)]">votos nominais do cargo</div>
                   </div>
                 </section>
-              ) : (
+              ) : emLayoutGuia ? null : (
                 <section className="mt-4 flex flex-wrap items-center gap-5 rounded-xl bg-white px-5 py-4 shadow-sm">
                   <div className="min-w-[180px] flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1380,13 +1601,14 @@ function MunicipiosTabela({
                 <td className={cn(td, "text-center")}>
                   <span
                     className={cn(
-                      "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-black tabular-nums",
-                      pos <= 3
-                        ? "bg-[var(--tse-yellow)] text-white"
-                        : "bg-[var(--tse-bar)] text-[var(--tse-gold-text)]",
+                      "inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] text-[11px] font-bold tabular-nums",
+                      pos === 1
+                        ? "bg-[#FFF5CF] text-[#5C4A00]"
+                        : "bg-[#EEF0F3] text-[#202328]",
                     )}
+                    aria-label={`Posição ${pos}`}
                   >
-                    {pos}º
+                    {String(pos).padStart(2, "0")}
                   </span>
                 </td>
                 <td className={td}>
