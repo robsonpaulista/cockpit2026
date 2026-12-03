@@ -1,19 +1,15 @@
 'use client'
 
-import { RefreshCw } from 'lucide-react'
 import { PanoramaBoardTse } from '@/components/monitoramento/panorama-board-tse'
 import {
   RadarAviso,
   RadarCodigo,
-  RadarColetar,
   RadarProgresso,
-  fmtDataHora,
   type RadarAbaProps,
 } from '@/components/monitoramento/radar-ui'
 import type { usePanoramaPanel } from '@/components/monitoramento/use-panorama-panel'
-import { TseErro, tseBotaoCinzaClass, tseBotaoIconeClass } from '@/components/tse/tse-ui'
+import { TseErro } from '@/components/tse/tse-ui'
 import type { MonitoramentoCollectAllProgress, MonitoramentoCollectStepStatus } from '@/lib/monitoramento-collect-all'
-import { cn } from '@/lib/utils'
 
 const ROTULO_STATUS: Record<MonitoramentoCollectStepStatus, string> = {
   pending: 'na fila',
@@ -39,7 +35,6 @@ export function RadarPanoramaPanel({ state }: RadarAbaProps & { state: PanoramaS
     collectProgress,
     metaAdsProgress,
     error,
-    busy,
     animationEpoch,
   } = state
 
@@ -48,22 +43,6 @@ export function RadarPanoramaPanel({ state }: RadarAbaProps & { state: PanoramaS
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[13px] text-[var(--tse-muted)]">
-          {panorama.windowLabel}
-          {panorama.lastUpdated ? ` · atualizado em ${fmtDataHora(panorama.lastUpdated)}` : ''}
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void state.carregar(true)} disabled={busy} className={tseBotaoCinzaClass}>
-            <RefreshCw className={cn(tseBotaoIconeClass, refreshing && 'animate-spin')} />
-            Recarregar
-          </button>
-          <RadarColetar onClick={() => void state.coletarTodas()} ocupado={collectingAll} disabled={busy}>
-            Coletar todas
-          </RadarColetar>
-        </div>
-      </div>
-
       {panorama.setupRequired ? (
         <RadarAviso titulo="Tabelas do radar ausentes">
           Execute os scripts em <RadarCodigo>database/</RadarCodigo> do YouTube, Notícias, Trends e Meta Ads no Supabase

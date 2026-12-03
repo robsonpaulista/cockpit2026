@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { RefreshCw } from 'lucide-react'
 import { GoogleAlertsPanel } from '@/components/monitoramento/google-alerts-panel'
 import { GoogleNewsRadarPanel } from '@/components/monitoramento/google-news-radar-panel'
 import { InstagramRadarPanel } from '@/components/monitoramento/instagram-radar-panel'
@@ -9,11 +10,13 @@ import { MetaAdsRadarPanel } from '@/components/monitoramento/meta-ads-radar-pan
 import { MonitoramentoShell, type MonitoramentoTab } from '@/components/monitoramento/monitoramento-shell'
 import { RadarCandidatosModal } from '@/components/monitoramento/radar-candidatos-modal'
 import { RadarPanoramaPanel } from '@/components/monitoramento/radar-panorama-panel'
-import { fmtDataHora, type RadarAbaProps } from '@/components/monitoramento/radar-ui'
+import { fmtDataHora, RadarColetar, type RadarAbaProps } from '@/components/monitoramento/radar-ui'
 import { TrendsRadarPanel } from '@/components/monitoramento/trends-radar-panel'
 import { usePanoramaPanel } from '@/components/monitoramento/use-panorama-panel'
 import { YoutubeRadarPanel } from '@/components/monitoramento/youtube-radar-panel'
 import { useRadarAtores } from '@/hooks/use-radar-atores'
+import { tseBotaoAmareloClass, tseBotaoCinzaClass, tseBotaoIconeClass } from '@/components/tse/tse-ui'
+import { cn } from '@/lib/utils'
 
 const ROTA = '/dashboard/noticias/monitoramento'
 
@@ -87,9 +90,39 @@ export default function MonitoramentoPage() {
   })()
 
   const info =
-    activeTab === 'geral' && panorama.panorama.lastUpdated
-      ? `${panorama.panorama.windowLabel} · atualizado em ${fmtDataHora(panorama.panorama.lastUpdated)}`
+    activeTab === 'geral'
+      ? [
+          panorama.panorama.windowLabel,
+          panorama.panorama.lastUpdated
+            ? `Atualizado em ${fmtDataHora(panorama.panorama.lastUpdated)}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined
       : undefined
+
+  const actions =
+    activeTab === 'geral' ? (
+      <>
+        <button
+          type="button"
+          onClick={() => void panorama.carregar(true)}
+          disabled={panorama.busy}
+          className={tseBotaoCinzaClass}
+        >
+          <RefreshCw className={cn(tseBotaoIconeClass, panorama.refreshing && 'animate-spin')} />
+          Recarregar
+        </button>
+        <RadarColetar
+          onClick={() => void panorama.coletarTodas()}
+          ocupado={panorama.collectingAll}
+          disabled={panorama.busy}
+          className={tseBotaoAmareloClass}
+        >
+          Coletar todas
+        </RadarColetar>
+      </>
+    ) : null
 
   return (
     <MonitoramentoShell
@@ -99,6 +132,7 @@ export default function MonitoramentoPage() {
       candidato={candidato}
       onCandidatoChange={onCandidatoChange}
       info={info}
+      actions={actions}
       onAbrirCandidatos={() => setCandidatosAbertos(true)}
     >
       <div key={activeTab}>{painel}</div>

@@ -37,13 +37,86 @@ export type LiderancaBase = Omit<
 /** Capacidade útil: quinta 6h + sexta 6h + segunda 2h (16h–18h fica para encaixes). */
 export const CAPACIDADE_MENSAL_HORAS = 60
 
-export const FREQUENCIA: Record<
-  NivelGabinete,
-  { titulo: string; frequencia: string; minutos: number; visitasPorMes: number }
+export type PeriodoFrequenciaGabinete = 'semanal' | 'quinzenal' | 'mensal' | 'bimestral' | 'trimestral'
+
+export type RegraNivelGabinete = {
+  titulo: string
+  periodo: PeriodoFrequenciaGabinete
+  minutos: number
+}
+
+export type RegrasFrequenciaGabinete = Record<NivelGabinete, RegraNivelGabinete>
+
+export type FrequenciaNivelResolvida = {
+  titulo: string
+  frequencia: string
+  minutos: number
+  visitasPorMes: number
+  intervaloDias: number
+}
+
+export const PERIODO_FREQUENCIA_META: Record<
+  PeriodoFrequenciaGabinete,
+  { label: string; dias: number; visitasPorMes: number }
 > = {
-  A: { titulo: 'Núcleo', frequencia: 'Quinzenal', minutos: 30, visitasPorMes: 2 },
-  B: { titulo: 'Atenção', frequencia: 'Mensal', minutos: 30, visitasPorMes: 1 },
-  C: { titulo: 'Base', frequencia: 'Trimestral', minutos: 20, visitasPorMes: 1 / 3 },
+  semanal: { label: 'Semanal', dias: 7, visitasPorMes: 4 },
+  quinzenal: { label: 'Quinzenal', dias: 14, visitasPorMes: 2 },
+  mensal: { label: 'Mensal', dias: 30, visitasPorMes: 1 },
+  bimestral: { label: 'Bimestral', dias: 60, visitasPorMes: 0.5 },
+  trimestral: { label: 'Trimestral', dias: 90, visitasPorMes: 1 / 3 },
+}
+
+export const REGRAS_FREQUENCIA_PADRAO: RegrasFrequenciaGabinete = {
+  A: { titulo: 'Núcleo', periodo: 'quinzenal', minutos: 30 },
+  B: { titulo: 'Atenção', periodo: 'mensal', minutos: 30 },
+  C: { titulo: 'Base', periodo: 'trimestral', minutos: 20 },
+}
+
+export function resolverFrequenciaNivel(regra: RegraNivelGabinete): FrequenciaNivelResolvida {
+  const meta = PERIODO_FREQUENCIA_META[regra.periodo]
+  return {
+    titulo: regra.titulo,
+    frequencia: meta.label,
+    minutos: regra.minutos,
+    visitasPorMes: meta.visitasPorMes,
+    intervaloDias: meta.dias,
+  }
+}
+
+export function resolverFrequencias(
+  regras: RegrasFrequenciaGabinete = REGRAS_FREQUENCIA_PADRAO,
+): Record<NivelGabinete, FrequenciaNivelResolvida> {
+  return {
+    A: resolverFrequenciaNivel(regras.A),
+    B: resolverFrequenciaNivel(regras.B),
+    C: resolverFrequenciaNivel(regras.C),
+  }
+}
+
+/** Compatível com telas que ainda leem `FREQUENCIA[nivel].frequencia`. */
+export const FREQUENCIA: Record<NivelGabinete, FrequenciaNivelResolvida> =
+  resolverFrequencias(REGRAS_FREQUENCIA_PADRAO)
+
+export const STORAGE_REGRAS_FREQUENCIA = 'cockpit.agenda-gabinete.regras-frequencia'
+
+export function normalizarRegrasFrequencia(raw: unknown): RegrasFrequenciaGabinete {
+  const base = structuredClone(REGRAS_FREQUENCIA_PADRAO)
+  if (!raw || typeof raw !== 'object') return base
+  const obj = raw as Partial<Record<NivelGabinete, Partial<RegraNivelGabinete>>>
+  for (const nivel of ['A', 'B', 'C'] as const) {
+    const item = obj[nivel]
+    if (!item) continue
+    if (item.periodo && item.periodo in PERIODO_FREQUENCIA_META) {
+      base[nivel].periodo = item.periodo
+    }
+    if (typeof item.minutos === 'number' && Number.isFinite(item.minutos)) {
+      base[nivel].minutos = Math.min(90, Math.max(10, Math.round(item.minutos)))
+    }
+    if (typeof item.titulo === 'string' && item.titulo.trim()) {
+      base[nivel].titulo = item.titulo.trim()
+    }
+  }
+  return base
 }
 
 const VOTOS_FORMADOR_A = 2000
@@ -84,9 +157,13 @@ export function montarLideranca(
   }
 }
 
-export function demandaMensalHoras(liderancas: LiderancaGabinete[]): number {
+export function demandaMensalHoras(
+  liderancas: LiderancaGabinete[],
+  regras: RegrasFrequenciaGabinete = REGRAS_FREQUENCIA_PADRAO,
+): number {
+  const freqs = resolverFrequencias(regras)
   return liderancas.reduce((total, l) => {
-    const cfg = FREQUENCIA[l.nivel]
+    const cfg = freqs[l.nivel]
     return total + (cfg.visitasPorMes * cfg.minutos) / 60
   }, 0)
 }
@@ -108,9 +185,6 @@ const ORDEM_CARGO: Record<PapelLideranca, number> = {
   'Ex-prefeito': 4,
   Liderança: 5,
 }
-
-/** Intervalo-alvo entre visitas (dias). Quanto mais atrasada a liderança em relação a este alvo, maior a prioridade. */
-const INTERVALO_DIAS: Record<NivelGabinete, number> = { A: 14, B: 30, C: 90 }
 
 /** Mesma liderança não volta antes deste prazo (evita repetir na mesma semana). */
 const GAP_MINIMO_DIAS = 7
@@ -266,15 +340,19 @@ function intercalar(
  * - tarde: rodízio por região do dia, até 50% cargos altos + restante demais;
  * - segunda: encaixes 16h–18h ficam reservados (sem sugestão automática).
  */
-function montarCronograma(liderancas: LiderancaGabinete[]): Map<string, SlotCronograma[]> {
+function montarCronograma(
+  liderancas: LiderancaGabinete[],
+  regras: RegrasFrequenciaGabinete = REGRAS_FREQUENCIA_PADRAO,
+): Map<string, SlotCronograma[]> {
   const out = new Map<string, SlotCronograma[]>()
   const ultimaVisita = new Map<number, number>()
   const municipiosVisitados = new Set<string>()
+  const intervaloDias = resolverFrequencias(regras)
 
   const prioridade = (l: LiderancaGabinete, dia: number): number => {
     const ultima = ultimaVisita.get(l.id)
     if (ultima === undefined) return Number.POSITIVE_INFINITY
-    return (dia - ultima) / INTERVALO_DIAS[l.nivel]
+    return (dia - ultima) / intervaloDias[l.nivel].intervaloDias
   }
 
   const elegivel = (l: LiderancaGabinete, dia: number): boolean => {
@@ -496,15 +574,31 @@ function montarCronograma(liderancas: LiderancaGabinete[]): Map<string, SlotCron
   return out
 }
 
-const cacheCronograma = new WeakMap<LiderancaGabinete[], Map<string, SlotCronograma[]>>()
+type CacheCronograma = {
+  liderancas: LiderancaGabinete[]
+  regrasKey: string
+  cron: Map<string, SlotCronograma[]>
+}
 
-/** Cronograma calculado uma vez por lista de lideranças (muda quando a lista/níveis mudam). */
-export function obterCronograma(liderancas: LiderancaGabinete[]): Map<string, SlotCronograma[]> {
-  let cron = cacheCronograma.get(liderancas)
-  if (!cron) {
-    cron = montarCronograma(liderancas)
-    cacheCronograma.set(liderancas, cron)
+let cacheCronograma: CacheCronograma | null = null
+
+function chaveRegras(regras: RegrasFrequenciaGabinete): string {
+  return (['A', 'B', 'C'] as const)
+    .map((n) => `${n}:${regras[n].periodo}:${regras[n].minutos}`)
+    .join('|')
+}
+
+/** Cronograma calculado uma vez por lista de lideranças + regras (muda quando níveis/regras mudam). */
+export function obterCronograma(
+  liderancas: LiderancaGabinete[],
+  regras: RegrasFrequenciaGabinete = REGRAS_FREQUENCIA_PADRAO,
+): Map<string, SlotCronograma[]> {
+  const regrasKey = chaveRegras(regras)
+  if (cacheCronograma && cacheCronograma.liderancas === liderancas && cacheCronograma.regrasKey === regrasKey) {
+    return cacheCronograma.cron
   }
+  const cron = montarCronograma(liderancas, regras)
+  cacheCronograma = { liderancas, regrasKey, cron }
   return cron
 }
 
@@ -514,6 +608,7 @@ export function montarDiaCalendario(
   data: Date,
   overrides?: MapaSlotOverrides,
   porIdLideranca?: ReadonlyMap<number, LiderancaGabinete>,
+  regras: RegrasFrequenciaGabinete = REGRAS_FREQUENCIA_PADRAO,
 ): DiaCalendarioGabinete {
   const d = new Date(data.getFullYear(), data.getMonth(), data.getDate())
   const diaSemana = d.getDay() // 0=Dom, 1=Seg, 4=Qui, 5=Sex
@@ -534,7 +629,7 @@ export function montarDiaCalendario(
   const mapaLid =
     porIdLideranca ?? new Map<number, LiderancaGabinete>(liderancas.map((l) => [l.id, l]))
 
-  const slots = obterCronograma(liderancas).get(iso) ?? []
+  const slots = obterCronograma(liderancas, regras).get(iso) ?? []
 
   const compromissos: CompromissoGabinete[] = slots.map((slot) => {
     const comp: CompromissoGabinete = {
@@ -573,6 +668,7 @@ export function montarGradeMensal(
   ano: number,
   mes: number,
   overrides?: MapaSlotOverrides,
+  regras: RegrasFrequenciaGabinete = REGRAS_FREQUENCIA_PADRAO,
 ): Array<DiaCalendarioGabinete & { foraDoMes: boolean }> {
   const mapaLid = new Map<number, LiderancaGabinete>(liderancas.map((l) => [l.id, l]))
   const primeiro = new Date(ano, mes, 1)
@@ -583,7 +679,7 @@ export function montarGradeMensal(
   const out: Array<DiaCalendarioGabinete & { foraDoMes: boolean }> = []
   for (let i = 0; i < totalCelulas; i++) {
     const dt = new Date(inicioGrade.getFullYear(), inicioGrade.getMonth(), inicioGrade.getDate() + i)
-    const dia = montarDiaCalendario(liderancas, dt, overrides, mapaLid)
+    const dia = montarDiaCalendario(liderancas, dt, overrides, mapaLid, regras)
     out.push({ ...dia, foraDoMes: dt.getMonth() !== mes })
   }
   return out
@@ -594,6 +690,7 @@ export function montarSemanaGabinete(
   liderancas: LiderancaGabinete[],
   dataRef: Date,
   overrides?: MapaSlotOverrides,
+  regras: RegrasFrequenciaGabinete = REGRAS_FREQUENCIA_PADRAO,
 ): DiaCalendarioGabinete[] {
   const mapaLid = new Map<number, LiderancaGabinete>(liderancas.map((l) => [l.id, l]))
   const d = new Date(dataRef.getFullYear(), dataRef.getMonth(), dataRef.getDate())
@@ -603,8 +700,8 @@ export function montarSemanaGabinete(
   const sexta = new Date(segunda.getFullYear(), segunda.getMonth(), segunda.getDate() + 4)
 
   return [
-    montarDiaCalendario(liderancas, segunda, overrides, mapaLid),
-    montarDiaCalendario(liderancas, quinta, overrides, mapaLid),
-    montarDiaCalendario(liderancas, sexta, overrides, mapaLid),
+    montarDiaCalendario(liderancas, segunda, overrides, mapaLid, regras),
+    montarDiaCalendario(liderancas, quinta, overrides, mapaLid, regras),
+    montarDiaCalendario(liderancas, sexta, overrides, mapaLid, regras),
   ]
 }

@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Instagram, LineChart as LineChartIcon, Megaphone, Newspaper, X, Youtube } from 'lucide-react'
-import type { DotProps } from 'recharts'
+import { Instagram, Megaphone, Newspaper, Search, X, Youtube } from 'lucide-react'
+import type { TooltipProps } from 'recharts'
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
   Line,
   LineChart,
@@ -30,12 +32,12 @@ const PLATFORM_ICONS: Record<PanoramaPlatformId, LucideIcon> = {
   youtube: Youtube,
   'google-news': Newspaper,
   instagram: Instagram,
-  'google-trends': LineChartIcon,
+  'google-trends': Search,
   'meta-ads': Megaphone,
 }
 
-/** Altura fixa para cards com gráfico de linha (YouTube, Trends, Meta). */
-const PANORAMA_CHART_CARD_HEIGHT_SIMPLE = 'h-[440px]'
+/** Altura compacta do card simples (YouTube / Trends / Meta). */
+const PANORAMA_CHART_CARD_HEIGHT_SIMPLE = 'min-h-[280px] h-[300px]'
 
 const LINE_ANIMATION_DURATION = 680
 const LINE_ANIMATION_STAGGER_MS = 90
@@ -141,66 +143,63 @@ function MetaAdsPointDetail({
   )
 }
 
-type MetaAdsDotProps = DotProps & {
-  payload?: { date?: string }
-  value?: number
-  index?: number
+function MetaAdsBarTooltip({
+  active,
+  payload,
+  label,
+  lines,
+}: TooltipProps<number, string> & { lines: PanoramaPlatformChart['lines'] }) {
+  if (!active || !payload?.length || label == null) return null
+  const date = String(label)
+  const entries = payload
+    .map((item) => {
+      const slug = String(item.dataKey ?? '')
+      const line = lines.find((l) => l.slug === slug)
+      const value = Number(item.value ?? 0)
+      if (!line || value <= 0) return null
+      return { line, value }
+    })
+    .filter((e): e is NonNullable<typeof e> => e !== null)
+    .sort((a, b) => b.value - a.value)
+
+  if (entries.length === 0) return null
+
+  return (
+    <div className="max-w-[240px] rounded-lg border border-[var(--tse-border)] bg-white px-3 py-2.5 text-[13px] shadow-sm">
+      <p className="mb-1.5 font-semibold text-[var(--tse-text)]">{formatDateLabel(date)}</p>
+      {entries.map((entry) => (
+        <div key={entry.line.slug} className="flex items-center justify-between gap-3 py-0.5">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="h-2 w-2 shrink-0 rounded-sm" style={{ backgroundColor: entry.line.color }} />
+            <span className="truncate">{entry.line.name}</span>
+          </span>
+          <span className="shrink-0 font-medium tabular-nums">{formatCompactCount(entry.value)}</span>
+        </div>
+      ))}
+    </div>
+  )
 }
 
-function metaAdsDotRenderer(
-  line: PanoramaPlatformChart['lines'][number],
-  lineIndex: number,
-  onSelect: (selection: MetaAdsPointSelection) => void,
-  selected: MetaAdsPointSelection | null
-) {
-  return (props: MetaAdsDotProps) => {
-    const { cx, cy, payload, value, index } = props
-    if (cx == null || cy == null || payload == null) {
-      return <circle cx={0} cy={0} r={0} fill="none" />
-    }
+export function PanoramaTrendsLegacyLineChart({
+  chart,
+  hiddenSlugs,
+  hideLocalLegend = false,
+}: {
+  chart: PanoramaPlatformChart
+  hiddenSlugs?: ReadonlySet<string>
+  hideLocalLegend?: boolean
+}) {
+  const visibleLines = useMemo(
+    () => chart.lines.filter((line) => !hiddenSlugs?.has(line.slug)),
+    [chart.lines, hiddenSlugs],
+  )
 
-    const num = Number(value)
-    if (!Number.isFinite(num) || num <= 0) {
-      return <circle cx={0} cy={0} r={0} fill="none" />
-    }
-
-    const date = String((payload as { date?: string }).date ?? '')
-    const isSelected = selected?.slug === line.slug && selected.date === date
-
-    return (
-      <circle
-        cx={cx}
-        cy={cy}
-        r={isSelected ? 6 : 3}
-        fill={line.color}
-        stroke={isSelected ? '#ffffff' : 'none'}
-        strokeWidth={isSelected ? 1.5 : 0}
-        className="animate-panorama-chart-dot"
-        style={{
-          cursor: 'pointer',
-          animationDelay: `${
-            lineIndex * LINE_ANIMATION_STAGGER_MS + LINE_ANIMATION_DURATION * 0.5 + (index ?? 0) * 22
-          }ms`,
-        }}
-        onClick={(event) => {
-          event.stopPropagation()
-          onSelect({ slug: line.slug, date, value: num })
-        }}
-      />
-    )
-  }
-}
-
-export function PanoramaTrendsLegacyLineChart({ chart }: { chart: PanoramaPlatformChart }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-[180px] w-full flex-1">
+      <div className="min-h-[160px] w-full flex-1">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            data={chart.chartData}
-            margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke={PANORAMA_TSE_CHART.grade} />
+          <LineChart data={chart.chartData} margin={{ top: 2, right: 6, left: 0, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke={PANORAMA_TSE_CHART.grade} vertical={false} />
             <XAxis
               dataKey="date"
               tickFormatter={formatDateLabel}
@@ -221,10 +220,10 @@ export function PanoramaTrendsLegacyLineChart({ chart }: { chart: PanoramaPlatfo
               }}
               contentStyle={PANORAMA_TSE_CHART.tooltip}
             />
-            {chart.lines.map((line, lineIndex) => (
+            {visibleLines.map((line, lineIndex) => (
               <Line
                 key={line.slug}
-                type="monotone"
+                type="linear"
                 dataKey={line.slug}
                 name={line.name}
                 stroke={line.color}
@@ -238,16 +237,18 @@ export function PanoramaTrendsLegacyLineChart({ chart }: { chart: PanoramaPlatfo
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-        {chart.lines.map((line) => (
-          <li key={line.slug} className="flex items-center gap-1.5" title={line.name}>
-            <span className="h-3 w-3 shrink-0" style={{ backgroundColor: line.color }} aria-hidden />
-            {line.name}
-          </li>
-        ))}
-      </ul>
+      {!hideLocalLegend ? (
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
+          {visibleLines.map((line) => (
+            <li key={line.slug} className="flex items-center gap-1.5" title={line.name}>
+              <span className="h-3 w-3 shrink-0" style={{ backgroundColor: line.color }} aria-hidden />
+              {line.name}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {chart.searchContexts && chart.searchContexts.length > 0 ? (
-        <div className="mt-2 max-h-[120px] shrink-0 overflow-y-auto">
+        <div className="mt-2 max-h-[100px] shrink-0 overflow-y-auto">
           <TrendsSearchContextList contexts={chart.searchContexts} />
         </div>
       ) : null}
@@ -255,12 +256,25 @@ export function PanoramaTrendsLegacyLineChart({ chart }: { chart: PanoramaPlatfo
   )
 }
 
-export function MetaAdsPanoramaLineChart({ chart }: { chart: PanoramaPlatformChart }) {
+export function MetaAdsPanoramaBarChart({
+  chart,
+  hiddenSlugs,
+  hideLocalLegend = false,
+}: {
+  chart: PanoramaPlatformChart
+  hiddenSlugs?: ReadonlySet<string>
+  hideLocalLegend?: boolean
+}) {
   const [selection, setSelection] = useState<MetaAdsPointSelection | null>(null)
+
+  const visibleLines = useMemo(
+    () => chart.lines.filter((line) => !hiddenSlugs?.has(line.slug)),
+    [chart.lines, hiddenSlugs],
+  )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-2 h-[80px] shrink-0 overflow-y-auto">
+      <div className="mb-1.5 max-h-[56px] min-h-[28px] shrink-0 overflow-y-auto">
         {selection ? (
           <MetaAdsPointDetail
             selection={selection}
@@ -269,20 +283,20 @@ export function MetaAdsPanoramaLineChart({ chart }: { chart: PanoramaPlatformCha
             onClose={() => setSelection(null)}
           />
         ) : (
-          <p className="flex h-full items-center text-[13px] leading-snug text-[var(--tse-muted)]">
-            Clique em um ponto para ver anúncios do dia e total no período.
+          <p className="text-[11px] leading-snug text-[var(--tse-muted)]">
+            Clique em uma barra para ver anúncios do dia e total no período.
           </p>
         )}
       </div>
 
-      <div className="min-h-[140px] w-full flex-1">
+      <div className="min-h-[150px] w-full flex-1">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart
+          <BarChart
             data={chart.chartData}
-            margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+            margin={{ top: 2, right: 6, left: 0, bottom: 0 }}
             onClick={() => setSelection(null)}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke={PANORAMA_TSE_CHART.grade} />
+            <CartesianGrid strokeDasharray="3 3" stroke={PANORAMA_TSE_CHART.grade} vertical={false} />
             <XAxis
               dataKey="date"
               tickFormatter={formatDateLabel}
@@ -291,36 +305,47 @@ export function MetaAdsPanoramaLineChart({ chart }: { chart: PanoramaPlatformCha
             />
             <YAxis
               tick={{ fontSize: 11, fill: PANORAMA_TSE_CHART.tick }}
-              width={40}
+              width={36}
               allowDecimals={false}
               tickFormatter={(v) => formatCompactCount(v)}
             />
-            {chart.lines.map((line, lineIndex) => (
-              <Line
+            <Tooltip
+              cursor={{ fill: 'rgba(2, 43, 58, 0.04)' }}
+              content={<MetaAdsBarTooltip lines={visibleLines} />}
+            />
+            {visibleLines.map((line) => (
+              <Bar
                 key={line.slug}
-                type="monotone"
                 dataKey={line.slug}
                 name={line.name}
-                stroke={line.color}
-                strokeWidth={2}
-                dot={metaAdsDotRenderer(line, lineIndex, setSelection, selection)}
-                activeDot={false}
-                connectNulls
-                {...panoramaLineAnimationProps(lineIndex)}
+                stackId="ads"
+                fill={line.color}
+                maxBarSize={14}
+                isAnimationActive={false}
+                cursor="pointer"
+                onClick={(data) => {
+                  const payload = data as { date?: string; [key: string]: unknown }
+                  const date = String(payload?.date ?? '')
+                  const value = Number(payload?.[line.slug] ?? 0)
+                  if (!date || value <= 0) return
+                  setSelection({ slug: line.slug, date, value })
+                }}
               />
             ))}
-          </LineChart>
+          </BarChart>
         </ResponsiveContainer>
       </div>
 
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-        {chart.lines.map((line) => (
-          <li key={line.slug} className="flex items-center gap-1.5" title={line.name}>
-            <span className="h-3 w-3 shrink-0" style={{ backgroundColor: line.color }} aria-hidden />
-            {line.name}
-          </li>
-        ))}
-      </ul>
+      {!hideLocalLegend ? (
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
+          {visibleLines.map((line) => (
+            <li key={line.slug} className="flex items-center gap-1.5" title={line.name}>
+              <span className="h-3 w-3 shrink-0" style={{ backgroundColor: line.color }} aria-hidden />
+              {line.name}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   )
 }
@@ -332,6 +357,10 @@ interface PanoramaPlatformChartProps {
   animationEpoch?: number
   /** Cor base do heatmap comparativo (opcional). */
   heatmapComparativeBase?: string
+  /** Séries ocultas pela legenda compartilhada (só gráficos simples). */
+  hiddenSlugs?: ReadonlySet<string>
+  /** Oculta legenda local quando há legenda compartilhada. */
+  hideLocalLegend?: boolean
 }
 
 export function PanoramaPlatformChart({
@@ -339,6 +368,8 @@ export function PanoramaPlatformChart({
   className,
   animationEpoch = 0,
   heatmapComparativeBase,
+  hiddenSlugs,
+  hideLocalLegend = false,
 }: PanoramaPlatformChartProps) {
   const Icon = PLATFORM_ICONS[chart.id]
   const isMetaAds = chart.id === 'meta-ads'
@@ -352,12 +383,14 @@ export function PanoramaPlatformChart({
     <TseCard
       className={cn(
         'flex flex-col overflow-hidden',
-        isDetailLayout ? 'h-full min-h-0' : PANORAMA_CHART_CARD_HEIGHT_SIMPLE,
+        isDetailLayout ? 'min-h-0 self-start' : PANORAMA_CHART_CARD_HEIGHT_SIMPLE,
+        (isTable || !isDetailLayout) && 'p-3',
         className,
       )}
       titulo={
         <span className="inline-flex items-center gap-2">
-          <Icon className="h-5 w-5 fill-[var(--tse-yellow)] text-[var(--tse-yellow)]" aria-hidden />
+          <span className="h-4 w-0.5 shrink-0 rounded-full bg-[var(--tse-yellow)]" aria-hidden />
+          <Icon className="h-4 w-4 text-[var(--tse-gold-text)]" aria-hidden />
           {chart.title}
         </span>
       }
@@ -371,9 +404,9 @@ export function PanoramaPlatformChart({
         ) : undefined
       }
     >
-      <div className="mt-3 flex min-h-0 flex-1 flex-col">
+      <div className={cn('flex min-h-0 flex-1 flex-col', isTable ? 'mt-1.5' : 'mt-2')}>
         {chart.empty ? (
-          <div className="flex min-h-[220px] flex-1 items-center justify-center rounded-xl border-2 border-dashed border-[var(--tse-border)] text-[14px] text-[var(--tse-muted)]">
+          <div className="flex min-h-[140px] flex-1 items-center justify-center rounded-xl border-2 border-dashed border-[var(--tse-border)] text-[13px] text-[var(--tse-muted)]">
             {chart.id === 'instagram'
               ? 'Sem posts no período — cadastre @ e rode a coleta na aba Instagram.'
               : 'Sem série histórica — rode a coleta nesta plataforma.'}
@@ -393,16 +426,29 @@ export function PanoramaPlatformChart({
             scaleMode={heatmapScaleMode}
             onScaleModeChange={setHeatmapScaleMode}
             hideScaleControls
-            fillAvailableHeight={isDetailLayout}
+            fillAvailableHeight={false}
             comparativeBaseColor={heatmapComparativeBase}
-            className="min-h-0 flex-1"
+            className="min-h-0"
           />
         ) : isMetaAds ? (
-          <MetaAdsPanoramaLineChart chart={chart} />
+          <MetaAdsPanoramaBarChart
+            chart={chart}
+            hiddenSlugs={hiddenSlugs}
+            hideLocalLegend={hideLocalLegend}
+          />
         ) : isYoutube ? (
-          <PanoramaYoutubeChart chart={chart} className="min-h-0 flex-1" />
+          <PanoramaYoutubeChart
+            chart={chart}
+            className="min-h-0 flex-1"
+            hiddenSlugs={hiddenSlugs}
+            hideLocalLegend={hideLocalLegend}
+          />
         ) : (
-          <PanoramaTrendsLegacyLineChart chart={chart} />
+          <PanoramaTrendsLegacyLineChart
+            chart={chart}
+            hiddenSlugs={hiddenSlugs}
+            hideLocalLegend={hideLocalLegend}
+          />
         )}
       </div>
     </TseCard>

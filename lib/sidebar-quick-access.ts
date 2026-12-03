@@ -166,7 +166,10 @@ export function hrefSidebarQuickAccess(item: SidebarQuickAccessItem, canAccess: 
 export function isSidebarQuickAccessActive(item: SidebarQuickAccessItem, pathname: string): boolean {
   switch (item.id) {
     case 'quick-agenda':
-      return pathname.startsWith(AGENDA_HREF)
+      // Exacto / subrotas de Agenda — sem capturar `/dashboard/agenda-gabinete`.
+      return pathname === AGENDA_HREF || pathname.startsWith(`${AGENDA_HREF}/`)
+    case 'quick-agenda-gabinete':
+      return pathname === item.href || pathname.startsWith(`${item.href}/`)
     case 'quick-termometro':
       return pathname.startsWith('/dashboard/war-room')
     case 'quick-midias':

@@ -149,28 +149,37 @@ export function PanoramaMentionHeatmap({
         index,
         label: new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit' }),
       }))
-    : []
+    : dates
+        .map((date, index) => ({
+          index,
+          label: new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit' }),
+        }))
+        .filter((tick) => tick.index % Math.max(1, Math.ceil(dates.length / 8)) === 0)
 
   const metricWord = metricLabel.toLowerCase()
-  const lessLabel = 'Menos'
-  const moreLabel = scaleMode === 'comparative' ? 'Mais' : 'Pico'
   const nameColClass = compact
     ? fillAvailableHeight
       ? 'w-[104px] min-[900px]:w-[132px]'
       : 'w-[104px]'
-    : 'w-[120px]'
+    : 'w-[112px]'
   const axisPadClass = compact
     ? fillAvailableHeight
       ? 'pl-[112px] min-[900px]:pl-[140px]'
       : 'pl-[112px]'
-    : 'pl-[128px]'
+    : 'pl-[120px]'
   const nameTypeClass = compact
     ? 'leading-snug font-bold text-[var(--tse-text)]'
-    : 'text-[13px] font-bold text-[var(--tse-text)]'
+    : 'text-[12px] font-semibold text-[var(--tse-text)]'
   const mutedTypeClass = compact
     ? 'leading-snug text-[var(--tse-muted)]'
-    : 'text-[11px] text-[var(--tse-muted)]'
-  const rowGapClass = compact ? 'mb-1.5' : 'mb-2'
+    : 'text-[10px] text-[var(--tse-muted)]'
+  const rowGapClass = compact ? 'mb-1' : 'mb-1'
+  const cellGapClass = compact ? 'gap-1' : 'gap-[3px]'
+  const cellHeightClass = compact
+    ? fillAvailableHeight
+      ? 'h-full min-h-[18px]'
+      : 'h-[16px]'
+    : 'h-[14px]'
 
   return (
     <div
@@ -208,6 +217,22 @@ export function PanoramaMentionHeatmap({
             fillAvailableHeight && 'flex h-full min-h-0 w-full flex-col gap-1.5',
           )}
         >
+          {!compact && dayTicks.length > 0 ? (
+            <div className={cn('mb-1 flex h-4 shrink-0 gap-2', axisPadClass)}>
+              <div className="relative flex min-w-0 flex-1">
+                {dayTicks.map((tick) => (
+                  <span
+                    key={`top-${tick.index}`}
+                    className={cn('absolute -translate-x-1/2', mutedTypeClass)}
+                    style={{ left: `${((tick.index + 0.5) / Math.max(dates.length, 1)) * 100}%` }}
+                  >
+                    {tick.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           {rows.map((row, rowIndex) => {
             const scaleMax = scaleMode === 'comparative' ? globalMax : heatmapRowMax(row.values)
             return (
@@ -224,21 +249,19 @@ export function PanoramaMentionHeatmap({
                 >
                   {row.name}
                 </span>
-                <div className="flex h-full min-w-0 flex-1 gap-1">
+                <div className={cn('flex h-full min-w-0 flex-1', cellGapClass)}>
                   {row.values.map((value, i) => (
                     <button
                       key={`${row.slug}-${dates[i]}`}
                       type="button"
                       className={cn(
-                        'animate-panorama-heatmap-cell min-w-0 flex-1 rounded-[3px] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--tse-olive)]',
+                        'animate-panorama-heatmap-cell min-w-0 flex-1 rounded-[2px] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--tse-olive)]',
                         showValues
                           ? cn(
                               'inline-flex items-center justify-center px-0.5',
-                              fillAvailableHeight ? 'h-full min-h-[18px]' : 'h-[22px]',
+                              fillAvailableHeight ? 'h-full min-h-[18px]' : 'h-[18px]',
                             )
-                          : fillAvailableHeight
-                            ? 'h-full min-h-[18px]'
-                            : 'h-[18px]',
+                          : cellHeightClass,
                         value > 0 && enableNewsModal ? 'cursor-pointer' : 'cursor-default',
                       )}
                       style={{
@@ -251,13 +274,16 @@ export function PanoramaMentionHeatmap({
                         ),
                         animationDelay: `${rowIndex * 22 + i * 5}ms`,
                       }}
-                      title={`${row.name} · ${formatDayLabel(dates[i])}: ${value} ${metricWord}${
-                        scaleMode === 'comparative' && globalMax > 0
-                          ? ` (${Math.round((value / globalMax) * 100)}% do pico global)`
-                          : scaleMode === 'individual' && scaleMax > 0 && value > 0
-                            ? ` (${Math.round((value / scaleMax) * 100)}% do pico de ${row.name})`
-                            : ''
-                      }${value > 0 && enableNewsModal ? ' · clique para ver matérias' : ''}`}
+                      title={[
+                        row.name,
+                        formatDayLabel(dates[i]),
+                        value > 0
+                          ? `${value} ${metricWord}`
+                          : `Sem ${metricWord}`,
+                        value > 0 && enableNewsModal ? 'Clique para ver matérias' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                       aria-label={`${row.name}, ${formatDayLabel(dates[i])}: ${value} ${metricWord}`}
                       disabled={value <= 0 || !enableNewsModal}
                       onClick={(e) => {
@@ -301,7 +327,7 @@ export function PanoramaMentionHeatmap({
             )
           })}
 
-          {dayTicks.length > 0 ? (
+          {compact && dayTicks.length > 0 ? (
             <div className={cn('mt-1 flex h-4 shrink-0 gap-2', axisPadClass)}>
               <div className="relative flex min-w-0 flex-1">
                 {dayTicks.map((tick) => (
@@ -315,7 +341,7 @@ export function PanoramaMentionHeatmap({
                 ))}
               </div>
             </div>
-          ) : monthTicks.length > 0 ? (
+          ) : !compact && monthTicks.length > 0 ? (
             <div className={cn('mt-1 flex shrink-0 gap-2', axisPadClass)}>
               <div className="relative flex min-w-0 flex-1">
                 {monthTicks.map((tick) => (
@@ -334,19 +360,25 @@ export function PanoramaMentionHeatmap({
       </div>
 
       <div className={cn('mt-0 flex shrink-0 flex-wrap items-center gap-2', mutedTypeClass)}>
-        <span>{lessLabel}</span>
+        <span>Menor volume</span>
         <div className="flex gap-[2px]">
-          {[0.15, 0.35, 0.55, 0.75, 1].map((t) => (
+          {[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => (
             <div
               key={t}
               className="h-3 w-4 rounded-[2px]"
               style={{
-                backgroundColor: heatmapCellColor(legendBase, t, 1, scaleMode, comparativeBaseColor),
+                backgroundColor:
+                  t === 0
+                    ? '#EEEEEE'
+                    : heatmapCellColor(legendBase, t, 1, scaleMode, comparativeBaseColor),
               }}
             />
           ))}
         </div>
-        <span>{moreLabel}</span>
+        <span>Maior volume</span>
+        {scaleMode === 'individual' ? (
+          <span className="text-[var(--tse-muted)]">· escala por candidato</span>
+        ) : null}
       </div>
 
       {enableNewsModal ? (

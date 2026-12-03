@@ -588,6 +588,24 @@ export async function atualizarCenario(
   console.timeEnd('[chapasService] atualizarCenario total')
 }
 
+/** Renomeia um cenário (exceto o base). */
+export async function renomearCenario(cenarioId: string, nome: string): Promise<void> {
+  assertFederalScenarioId(cenarioId)
+  const nomeLimpo = nome.trim()
+  if (!nomeLimpo) throw new Error('Nome inválido')
+  if (cenarioId === 'base') throw new Error('Não é possível renomear o cenário base')
+
+  const userId = await getSharedOwnerUserId()
+  const supabase = getSupabaseClient()
+  const { error } = await supabase
+    .from('chapas_cenarios')
+    .update({ nome: nomeLimpo, atualizado_em: new Date().toISOString() })
+    .eq('user_id', userId)
+    .eq('id', cenarioId)
+
+  if (error) throw error
+}
+
 // Função para excluir um cenário
 export async function excluirCenario(cenarioId: string): Promise<void> {
   assertFederalScenarioId(cenarioId)

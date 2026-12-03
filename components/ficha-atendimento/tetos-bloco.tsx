@@ -1,25 +1,50 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { TseBarraRotulo, TseCard, TseVazio, tseCampoClass } from '@/components/tse/tse-ui'
+import { Pencil } from 'lucide-react'
+import { TseCard, TseVazio, tseCampoClass, tseTabela } from '@/components/tse/tse-ui'
 import { cn } from '@/lib/utils'
 import type { ModalidadeLimite } from '@/lib/emenda-modalidade'
 import type { ResumoTeto } from '@/lib/fns-tetos-saldo'
 import { formatarMoedaFicha } from '@/lib/ficha-lideranca-resumo'
 
-function LinhaTeto({ rotulo, valor, className }: { rotulo: string; valor: string; className?: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-2 py-1 text-[13px]">
-      <dt className="text-[var(--tse-muted)]">{rotulo}</dt>
-      <dd className={cn('text-right font-bold tabular-nums', className)} title={valor}>
-        {valor}
-      </dd>
-    </div>
-  )
+type FaixaUtilizacao = 'confortavel' | 'atencao' | 'limite' | 'estouro' | 'vazio'
+
+function faixaUtilizacao(pct: number | null): FaixaUtilizacao {
+  if (pct == null || !Number.isFinite(pct)) return 'vazio'
+  if (pct > 100) return 'estouro'
+  if (pct >= 90) return 'limite'
+  if (pct >= 70) return 'atencao'
+  return 'confortavel'
 }
 
-const corSaldo = (saldo: number | null): string | undefined =>
-  saldo == null ? undefined : saldo < 0 ? 'text-red-600' : saldo > 0 ? 'text-[var(--tse-olive)]' : undefined
+function pctUsado(resumo: { limite: number | null; propostas: number } | null): number | null {
+  if (!resumo?.limite || resumo.limite <= 0) return null
+  return (resumo.propostas / resumo.limite) * 100
+}
+
+const COR_BARRA: Record<Exclude<FaixaUtilizacao, 'vazio'>, string> = {
+  confortavel: 'bg-[var(--tse-green)]',
+  atencao: 'bg-[var(--tse-yellow)]',
+  limite: 'bg-[#DC2626]',
+  estouro: 'bg-[#991B1B]',
+}
+
+const COR_SALDO: Record<Exclude<FaixaUtilizacao, 'vazio'>, string> = {
+  confortavel: 'text-[var(--tse-green)]',
+  atencao: 'text-[var(--tse-gold-text)]',
+  limite: 'text-[#DC2626]',
+  estouro: 'text-[#991B1B]',
+}
+
+function corSaldoTexto(saldo: number | null, pct: number | null): string {
+  if (saldo == null) return 'text-[var(--tse-muted)]'
+  if (saldo < 0) return COR_SALDO.estouro
+  const faixa = faixaUtilizacao(pct)
+  if (faixa === 'vazio') return 'text-[var(--tse-text)]'
+  if (faixa === 'confortavel') return COR_SALDO.confortavel
+  return COR_SALDO[faixa]
+}
 
 function parseMoedaInput(value: string): number {
   const limpo = value
@@ -32,43 +57,91 @@ function parseMoedaInput(value: string): number {
 }
 
 function formatarInputMoeda(n: number): string {
-  return Math.round(n).toLocaleString('pt-BR')
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-/** Limite, propostas e saldo, com a barra de quanto do teto já foi usado. */
-function ResumoModalidade({ titulo, resumo }: { titulo?: string; resumo: ResumoTeto | null }) {
-  const limite = resumo?.limite ?? null
-  const saldo = resumo?.saldo ?? null
-  const usado = limite && limite > 0 ? ((resumo?.propostas ?? 0) / limite) * 100 : null
+function BarraUtilizacao({ pct }: { pct: number | null }) {
+  const faixa = faixaUtilizacao(pct)
+  const largura = pct == null ? 0 : Math.min(100, Math.max(0, pct))
+  const rotulo = pct == null ? '—' : `${Math.round(pct)}%`
+
   return (
-    <div>
-      {titulo ? (
-        <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--tse-gold-text)]">{titulo}</div>
-      ) : null}
-      <dl className="mt-1 divide-y divide-[#EEEEEE]">
-        <LinhaTeto rotulo="Limite" valor={formatarMoedaFicha(limite)} />
-        <LinhaTeto rotulo="Propostas" valor={formatarMoedaFicha(resumo?.propostas)} />
-        <LinhaTeto rotulo="Saldo" valor={formatarMoedaFicha(saldo)} className={corSaldo(saldo)} />
-      </dl>
-      {usado != null ? (
-        <TseBarraRotulo pct={Math.min(usado, 100)} rotulo={`${usado.toFixed(0)}% usado`} />
-      ) : null}
+    <div className="flex min-w-[7.5rem] items-center gap-2">
+      <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[#EEEEEE]">
+        {faixa !== 'vazio' && largura > 0 ? (
+          <div className={cn('h-full rounded-full', COR_BARRA[faixa])} style={{ width: `${largura}%` }} />
+        ) : null}
+      </div>
+      <span
+        className={cn(
+          'w-9 shrink-0 text-right text-[12px] font-bold tabular-nums',
+          faixa === 'vazio' ? 'text-[var(--tse-muted)]' : COR_SALDO[faixa],
+        )}
+      >
+        {rotulo}
+      </span>
     </div>
   )
 }
 
-/** SUAS: limite fixo, propostas editáveis, saldo = limite − propostas. */
-function ResumoSuasEditavel({
+function CelulaMoeda({
+  valor,
+  className,
+}: {
+  valor: number | null | undefined
+  className?: string
+}) {
+  return (
+    <td className={cn(tseTabela.td, 'px-3 py-2 text-right tabular-nums', className)}>
+      {formatarMoedaFicha(valor)}
+    </td>
+  )
+}
+
+function LinhaGrupo({ children }: { children: ReactNode }) {
+  return (
+    <tr className="border-t border-[#F2F2EE] bg-[#FAFAF8]">
+      <td colSpan={5} className="px-3 py-1.5 text-[12px] font-semibold text-[var(--tse-text)]">
+        {children}
+      </td>
+    </tr>
+  )
+}
+
+function LinhaModalidade({
+  rotulo,
+  resumo,
+}: {
+  rotulo: string
+  resumo: ResumoTeto | null
+}) {
+  const pct = pctUsado(resumo)
+  const saldo = resumo?.saldo ?? null
+
+  return (
+    <tr className={tseTabela.tr}>
+      <td className={cn(tseTabela.td, 'px-3 py-2 pl-5 font-medium')}>{rotulo}</td>
+      <CelulaMoeda valor={resumo?.limite} />
+      <CelulaMoeda valor={resumo?.propostas ?? 0} />
+      <CelulaMoeda valor={saldo} className={cn('font-semibold', corSaldoTexto(saldo, pct))} />
+      <td className={cn(tseTabela.td, 'px-3 py-2')}>
+        <BarraUtilizacao pct={pct} />
+      </td>
+    </tr>
+  )
+}
+
+function LinhaSuasEditavel({
   resumo,
   municipio,
+  detalheGrupo,
 }: {
   resumo: ResumoTeto
   municipio: string
+  detalheGrupo: ReactNode
 }) {
   const limite = resumo.limite
-  const [propostasTexto, setPropostasTexto] = useState<string>(() =>
-    formatarInputMoeda(resumo.propostas),
-  )
+  const [propostasTexto, setPropostasTexto] = useState<string>(() => formatarInputMoeda(resumo.propostas))
 
   useEffect(() => {
     setPropostasTexto(formatarInputMoeda(resumo.propostas))
@@ -76,61 +149,58 @@ function ResumoSuasEditavel({
 
   const propostas = parseMoedaInput(propostasTexto)
   const saldo = limite != null ? limite - propostas : null
-  const usado = limite != null && limite > 0 ? (propostas / limite) * 100 : null
+  const pct = limite != null && limite > 0 ? (propostas / limite) * 100 : null
 
   return (
-    <div>
-      <dl className="mt-1 divide-y divide-[#EEEEEE]">
-        <LinhaTeto rotulo="Limite" valor={formatarMoedaFicha(limite)} />
-        <div className="flex items-center justify-between gap-2 py-1 text-[13px]">
-          <dt className="shrink-0 text-[var(--tse-muted)]">Propostas</dt>
-          <dd className="min-w-0 flex-1">
-            <div className="flex items-center justify-end gap-1">
-              <span className="text-[11px] font-semibold text-[var(--tse-muted)]">R$</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                aria-label="Valor de propostas SUAS"
-                value={propostasTexto}
-                onChange={(e) => setPropostasTexto(e.target.value)}
-                onBlur={() => setPropostasTexto(formatarInputMoeda(propostas))}
-                className={cn(
-                  tseCampoClass,
-                  'h-8 max-w-[9.5rem] text-right font-bold tabular-nums',
-                )}
-              />
-            </div>
-          </dd>
-        </div>
-        <LinhaTeto rotulo="Saldo" valor={formatarMoedaFicha(saldo)} className={corSaldo(saldo)} />
-      </dl>
-      {usado != null ? (
-        <TseBarraRotulo pct={Math.min(usado, 100)} rotulo={`${usado.toFixed(0)}% usado`} />
-      ) : null}
-    </div>
+    <>
+      <LinhaGrupo>{detalheGrupo}</LinhaGrupo>
+      <tr className={tseTabela.tr}>
+        <td className={cn(tseTabela.td, 'px-3 py-2 pl-5 font-medium')}>SUAS</td>
+        <CelulaMoeda valor={limite} />
+        <td className={cn(tseTabela.td, 'px-3 py-2')}>
+          <div className="flex items-center justify-end gap-1.5">
+            <span className="text-[11px] font-semibold text-[var(--tse-muted)]">R$</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              aria-label="Valor de propostas SUAS"
+              value={propostasTexto}
+              onChange={(e) => setPropostasTexto(e.target.value)}
+              onBlur={() => setPropostasTexto(formatarInputMoeda(propostas))}
+              className={cn(
+                tseCampoClass,
+                'h-7 max-w-[8.5rem] px-2 text-right text-[12.5px] font-bold tabular-nums',
+              )}
+            />
+            <Pencil className="h-3.5 w-3.5 shrink-0 text-[var(--tse-muted)]" aria-hidden />
+          </div>
+        </td>
+        <CelulaMoeda valor={saldo} className={cn('font-semibold', corSaldoTexto(saldo, pct))} />
+        <td className={cn(tseTabela.td, 'px-3 py-2')}>
+          <BarraUtilizacao pct={pct} />
+        </td>
+      </tr>
+    </>
   )
 }
 
-function BlocoLinha({
-  sigla,
-  nome,
-  detalhe,
-  children,
-}: {
-  sigla: string
-  nome: string
-  detalhe?: ReactNode
-  children: ReactNode
-}) {
+function LegendaUtilizacao() {
+  const itens: Array<{ faixa: Exclude<FaixaUtilizacao, 'vazio'>; label: string }> = [
+    { faixa: 'confortavel', label: '0–69% · disponibilidade confortável' },
+    { faixa: 'atencao', label: '70–89% · atenção à disponibilidade' },
+    { faixa: 'limite', label: '90–100% · próximo do teto' },
+    { faixa: 'estouro', label: '>100% · teto ultrapassado' },
+  ]
+
   return (
-    <div className="min-w-0 rounded-xl bg-[var(--tse-bar)] p-4">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <div className="text-[17px] font-black">{sigla}</div>
-        <div className="text-[12px] text-[var(--tse-muted)]">{nome}</div>
-        {detalhe ? <div className="text-[12px] text-[var(--tse-muted)]">· {detalhe}</div> : null}
-      </div>
-      <div className="mt-3">{children}</div>
-    </div>
+    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-[var(--tse-muted)]">
+      {itens.map((item) => (
+        <li key={item.faixa} className="inline-flex items-center gap-1.5">
+          <span className={cn('h-2 w-2.5 rounded-sm', COR_BARRA[item.faixa])} aria-hidden />
+          {item.label}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -144,7 +214,7 @@ export type ResumosPrograma = {
   mac: ResumoTeto | null
 }
 
-/** Uma linha por tipo: PAP, MAC e SUAS. */
+/** Tabela executiva de disponibilidade orçamentária (PAP / MAC / SUAS). */
 export function FichaAtendimentoTetosBloco({
   municipio,
   resumos,
@@ -164,55 +234,79 @@ export function FichaAtendimentoTetosBloco({
 }) {
   return (
     <TseCard
-      titulo="Tetos por programa"
-      subtitulo={`Emendas (individual/coletiva), PROGRAMA e SUAS${exercicioAtivo ? ` · exercício ${exercicioAtivo}` : ''}`}
+      titulo={
+        <span className="inline-flex items-center gap-2">
+          <span className="h-4 w-0.5 shrink-0 rounded-full bg-[var(--tse-yellow)]" aria-hidden />
+          Disponibilidade orçamentária
+        </span>
+      }
+      subtitulo={`Tetos por programa e modalidade${exercicioAtivo ? ` · Exercício ${exercicioAtivo}` : ''}`}
     >
-      <div className="mt-4">
+      <div className="mt-3">
         {!municipio ? (
           <TseVazio>Selecione um município para carregar os tetos.</TseVazio>
         ) : (
-          <div className="flex min-w-0 flex-col gap-3">
-            <BlocoLinha sigla="PAP" nome="Atenção Primária">
-              <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <ResumoModalidade titulo="Individual" resumo={resumos.pap.individual} />
-                <ResumoModalidade titulo="Coletiva" resumo={resumos.pap.coletiva} />
-                {resumosPrograma ? (
-                  <ResumoModalidade titulo="Programa" resumo={resumosPrograma.pap} />
-                ) : null}
-              </div>
-            </BlocoLinha>
+          <>
+            <div className={cn(tseTabela.container, 'shadow-none')}>
+              <table className={cn(tseTabela.table, 'text-[13px]')} data-tse-tabela>
+                <thead className={tseTabela.thead}>
+                  <tr>
+                    <th className={cn(tseTabela.th, 'px-3 py-2')}>Programa / modalidade</th>
+                    <th className={cn(tseTabela.th, 'px-3 py-2 text-right')}>Limite (R$)</th>
+                    <th className={cn(tseTabela.th, 'px-3 py-2 text-right')}>Propostas (R$)</th>
+                    <th className={cn(tseTabela.th, 'px-3 py-2 text-right')}>Saldo (R$)</th>
+                    <th className={cn(tseTabela.th, 'px-3 py-2')}>Utilização</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <LinhaGrupo>PAP — Atenção Primária</LinhaGrupo>
+                  <LinhaModalidade rotulo="Individual" resumo={resumos.pap.individual} />
+                  <LinhaModalidade rotulo="Coletiva" resumo={resumos.pap.coletiva} />
+                  {resumosPrograma ? (
+                    <LinhaModalidade rotulo="Programa" resumo={resumosPrograma.pap} />
+                  ) : null}
 
-            <BlocoLinha sigla="MAC" nome="Média e Alta Complexidade">
-              <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <ResumoModalidade titulo="Individual" resumo={resumos.mac.individual} />
-                <ResumoModalidade titulo="Coletiva" resumo={resumos.mac.coletiva} />
-                {resumosPrograma ? (
-                  <ResumoModalidade titulo="Programa" resumo={resumosPrograma.mac} />
-                ) : null}
-              </div>
-            </BlocoLinha>
+                  <LinhaGrupo>MAC — Média e Alta Complexidade</LinhaGrupo>
+                  <LinhaModalidade rotulo="Individual" resumo={resumos.mac.individual} />
+                  <LinhaModalidade rotulo="Coletiva" resumo={resumos.mac.coletiva} />
+                  {resumosPrograma ? (
+                    <LinhaModalidade rotulo="Programa" resumo={resumosPrograma.mac} />
+                  ) : null}
 
-            <BlocoLinha
-              sigla="SUAS"
-              nome="Assistência Social"
-              detalhe={
-                <>
-                  Pop. <strong className="text-[var(--tse-text)]">{populacao?.toLocaleString('pt-BR') ?? '—'}</strong>
-                  {' · '}
-                  {classificacaoSuas.porte} ·{' '}
-                  <strong className="tabular-nums text-[var(--tse-text)]">{classificacaoSuas.valorFormatado}</strong>
-                </>
-              }
-            >
-              {resumoSuas?.limite == null ? (
-                <div className="text-[13px] text-[var(--tse-muted)]">População não encontrada (IBGE).</div>
-              ) : (
-                <div className="max-w-md">
-                  <ResumoSuasEditavel resumo={resumoSuas} municipio={municipio} />
-                </div>
-              )}
-            </BlocoLinha>
-          </div>
+                  {resumoSuas?.limite == null ? (
+                    <>
+                      <LinhaGrupo>
+                        SUAS — Assistência Social
+                        {populacao != null
+                          ? ` · Pop. ${populacao.toLocaleString('pt-BR')}`
+                          : null}
+                      </LinhaGrupo>
+                      <tr className={tseTabela.tr}>
+                        <td
+                          colSpan={5}
+                          className={cn(tseTabela.td, 'px-3 py-2 pl-5 text-[var(--tse-muted)]')}
+                        >
+                          População não encontrada (IBGE).
+                        </td>
+                      </tr>
+                    </>
+                  ) : (
+                    <LinhaSuasEditavel
+                      resumo={resumoSuas}
+                      municipio={municipio}
+                      detalheGrupo={
+                        <>
+                          SUAS — Assistência Social
+                          {classificacaoSuas.porte ? ` · ${classificacaoSuas.porte}` : ''}
+                        </>
+                      }
+                    />
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <LegendaUtilizacao />
+          </>
         )}
       </div>
     </TseCard>

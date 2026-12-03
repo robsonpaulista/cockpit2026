@@ -25,6 +25,8 @@ export const tseBotaoCinzaClass =
 export const tseBotaoIconeClass = 'h-3.5 w-3.5 text-[var(--tse-muted)]'
 export const tseBotaoPrimarioClass =
   'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--tse-olive)] px-3 text-[12px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50'
+export const tseBotaoAmareloClass =
+  'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--tse-yellow)] px-3 text-[12px] font-bold text-[var(--tse-text)] transition-opacity hover:opacity-90 disabled:opacity-50'
 export const tseCampoClass =
   'h-9 w-full rounded-lg border border-[#E5E5DF] bg-white px-2.5 text-[12.5px] text-[var(--tse-text)] outline-none transition-colors hover:border-[#D5D5CD] focus:border-[var(--tse-olive)]'
 export const tseRotuloCampoClass = 'mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--tse-muted)]'

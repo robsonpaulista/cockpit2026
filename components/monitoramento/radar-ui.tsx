@@ -421,15 +421,23 @@ export function RadarColetar({
   disabled = false,
   title,
   children = 'Coletar agora',
+  className,
 }: {
   onClick: () => void
   ocupado: boolean
   disabled?: boolean
   title?: string
   children?: ReactNode
+  className?: string
 }) {
   return (
-    <button type="button" onClick={onClick} disabled={ocupado || disabled} title={title} className={tseBotaoPrimarioClass}>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={ocupado || disabled}
+      title={title}
+      className={className ?? tseBotaoPrimarioClass}
+    >
       {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
       {ocupado ? 'Coletando…' : children}
     </button>

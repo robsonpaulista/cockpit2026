@@ -20,6 +20,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { syncOwnCandidateInstagramRadar } from '@/lib/instagram-radar-own-sync'
 import { filterPanoramaNewsMentions } from '@/lib/monitoramento-panorama-news'
+import { filterOutExcludedPoliticalActors } from '@/lib/political-actors-exclude'
 import { requireRouteUser } from '@/lib/supabase/route-auth'
 import { isSupabaseMissingTableError } from '@/lib/supabase/table-error'
 import type { PoliticalActorWithTerms, YoutubeMentionWithActor } from '@/lib/youtube-radar-types'
@@ -96,7 +97,9 @@ export async function GET(request: Request) {
       throw new Error(actorsError.message)
     }
 
-    const typedActors = (actors ?? []) as PoliticalActorWithTerms[]
+    const typedActors = filterOutExcludedPoliticalActors(
+      (actors ?? []) as PoliticalActorWithTerms[],
+    )
     const timeframeKeys = googleTrendsTimeframeQueryKeys(TIMEFRAME)
     const trendsInterestCutoffDay = googleTrendsInterestQueryCutoffDay(windowDays)
 

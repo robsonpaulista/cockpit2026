@@ -1,7 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { Download, ExternalLink, Eye, Heart, MessageCircle, Share2 } from 'lucide-react'
+import {
+  Download,
+  ExternalLink,
+  Eye,
+  GalleryHorizontal,
+  Heart,
+  Image as ImageIcon,
+  MessageCircle,
+  Play,
+  Share2,
+} from 'lucide-react'
 import { tseBotaoPrimarioClass, tseCampoClass, tseLinkAcaoClass } from '@/components/tse/tse-ui'
 import {
   isTemaObras,
@@ -11,7 +21,11 @@ import {
 import type { ObraMapaRow } from '@/lib/obras-mapa'
 import { cn } from '@/lib/utils'
 
-const TIPO_LABEL: Record<string, string> = { image: 'Imagem', video: 'Vídeo', carousel: 'Carrossel' }
+const TIPO_MIDIA: Record<string, { label: string; Icone: typeof Play }> = {
+  image: { label: 'Imagem', Icone: ImageIcon },
+  video: { label: 'Vídeo', Icone: Play },
+  carousel: { label: 'Carrossel', Icone: GalleryHorizontal },
+}
 const NOVO_TEMA = '__novo__'
 const controleClass = 'h-7 rounded-md border border-[var(--tse-border)] bg-white px-2 text-[12px] outline-none focus:border-[var(--tse-yellow)]'
 
@@ -72,6 +86,8 @@ export function RedesPostCard({ post, anterior, classificacao, temas, obras, onC
     { icone: Share2, rotulo: 'Compartilhamentos', valor: post.metrics.shares, anterior: anterior?.metrics.shares },
     { icone: Download, rotulo: 'Salvamentos', valor: post.metrics.saves, anterior: anterior?.metrics.saves },
   ]
+  const tipoMidia = TIPO_MIDIA[post.type] ?? { label: post.type, Icone: ImageIcon }
+  const IconeTipo = tipoMidia.Icone
 
   return (
     <article className="flex flex-col gap-3 overflow-hidden rounded-xl bg-white p-3 shadow-sm sm:flex-row">
@@ -84,21 +100,15 @@ export function RedesPostCard({ post, anterior, classificacao, temas, obras, onC
             aria-label="Preview da postagem"
           />
         ) : null}
-        <div className="absolute right-1.5 top-1.5 flex flex-col items-end gap-1">
-          <span className="rounded bg-[var(--tse-yellow)] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-            {TIPO_LABEL[post.type] ?? post.type}
+        <span className="pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-[1px]">
+          <IconeTipo className="h-3 w-3 shrink-0" aria-hidden />
+          {tipoMidia.label}
+        </span>
+        {impulsionado ? (
+          <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-[1px]">
+            Impulsionada
           </span>
-          {impulsionado ? (
-            <span className="rounded bg-[var(--tse-gold-text)] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-              Impulsionada
-            </span>
-          ) : null}
-          {tema ? (
-            <span className="max-w-[9rem] truncate rounded bg-[var(--tse-green)] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-              {tema}
-            </span>
-          ) : null}
-        </div>
+        ) : null}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">

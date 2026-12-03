@@ -514,6 +514,24 @@ export async function atualizarCenario(cenarioId: string, partidos: PartidoCenar
   }
 }
 
+export async function renomearCenario(cenarioId: string, nome: string): Promise<void> {
+  assertEstadualScenarioId(cenarioId)
+  const id = normalizeCenarioId(cenarioId)
+  const nomeLimpo = nome.trim()
+  if (!nomeLimpo) throw new Error('Nome inválido')
+  if (id === BASE_CENARIO_ID) throw new Error('Não é possível renomear o cenário base')
+
+  const userId = await getSharedOwnerUserId()
+  const supabase = getSupabaseClient()
+  const { error } = await supabase
+    .from('chapas_cenarios')
+    .update({ nome: nomeLimpo, atualizado_em: new Date().toISOString() })
+    .eq('user_id', userId)
+    .eq('id', id)
+
+  if (error) throw error
+}
+
 export async function excluirCenario(cenarioId: string): Promise<void> {
   assertEstadualScenarioId(cenarioId)
   const id = normalizeCenarioId(cenarioId)

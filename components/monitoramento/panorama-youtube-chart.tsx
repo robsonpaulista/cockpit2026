@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react'
 import type { TooltipProps } from 'recharts'
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -66,7 +66,7 @@ function YoutubeVolumeTooltip({ active, payload, label, absoluteRows, lines }: Y
     .map((item) => {
       const slug = String(item.dataKey ?? '')
       const line = lines.find((l) => l.slug === slug)
-      const absolute = Number(absoluteRow?.[slug] ?? 0)
+      const absolute = Number(absoluteRow?.[slug] ?? item.value ?? 0)
       if (!line || absolute <= 0) return null
       return { line, absolute }
     })
@@ -96,19 +96,36 @@ function YoutubeVolumeTooltip({ active, payload, label, absoluteRows, lines }: Y
 interface PanoramaYoutubeChartProps {
   chart: PanoramaPlatformChart
   className?: string
+  hiddenSlugs?: ReadonlySet<string>
+  hideLocalLegend?: boolean
 }
 
-export function PanoramaYoutubeChart({ chart, className }: PanoramaYoutubeChartProps) {
+export function PanoramaYoutubeChart({
+  chart,
+  className,
+  hiddenSlugs,
+  hideLocalLegend = false,
+}: PanoramaYoutubeChartProps) {
   const [viewMode, setViewMode] = useState<YoutubePanoramaViewMode>('volume')
   const absoluteSeries = useMemo(() => buildYoutubeAbsoluteSeries(chart), [chart])
   const movimentoHeatmap = useMemo(() => buildYoutubeMovimentoHeatmap(chart), [chart])
   const subtitle = youtubePanoramaSubtitle(viewMode)
   const isMovimento = viewMode === 'movimento'
 
+  const visibleLines = useMemo(
+    () => chart.lines.filter((line) => !hiddenSlugs?.has(line.slug)),
+    [chart.lines, hiddenSlugs],
+  )
+
+  const movimentoRows = useMemo(() => {
+    if (!hiddenSlugs || hiddenSlugs.size === 0) return movimentoHeatmap.rows
+    return movimentoHeatmap.rows.filter((row) => !hiddenSlugs.has(row.slug))
+  }, [movimentoHeatmap.rows, hiddenSlugs])
+
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col', className)}>
-      <div className="mb-2 flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[12px] text-[var(--tse-muted)]">{subtitle}</p>
+      <div className="mb-1.5 flex shrink-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[11px] text-[var(--tse-muted)]">{subtitle}</p>
         <TseSegmentado<YoutubePanoramaViewMode>
           valor={viewMode}
           onChange={setViewMode}
@@ -120,21 +137,21 @@ export function PanoramaYoutubeChart({ chart, className }: PanoramaYoutubeChartP
       </div>
 
       {isMovimento ? (
-        <p className="mb-2 shrink-0 text-[13px] leading-snug text-[var(--tse-muted)]">{MOVIMENTO_HINT}</p>
+        <p className="mb-1.5 shrink-0 text-[11px] leading-snug text-[var(--tse-muted)]">{MOVIMENTO_HINT}</p>
       ) : null}
 
       {isMovimento ? (
         <PanoramaYoutubeMovimentoHeatmap
           dates={movimentoHeatmap.dates}
-          rows={movimentoHeatmap.rows}
+          rows={movimentoRows}
           className="min-h-0 flex-1"
         />
       ) : (
         <>
           <div className="min-h-[160px] w-full flex-1">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={absoluteSeries} margin={{ top: 4, right: 8, left: 4, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={PANORAMA_TSE_CHART.grade} />
+              <BarChart data={absoluteSeries} margin={{ top: 2, right: 6, left: 2, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={PANORAMA_TSE_CHART.grade} vertical={false} />
                 <XAxis
                   dataKey="date"
                   tickFormatter={formatDateLabel}
@@ -148,36 +165,36 @@ export function PanoramaYoutubeChart({ chart, className }: PanoramaYoutubeChartP
                   tickFormatter={(value) => formatCompactNumber(Number(value))}
                 />
                 <Tooltip
+                  cursor={{ fill: 'rgba(2, 43, 58, 0.04)' }}
                   content={
-                    <YoutubeVolumeTooltip absoluteRows={absoluteSeries} lines={chart.lines} />
+                    <YoutubeVolumeTooltip absoluteRows={absoluteSeries} lines={visibleLines} />
                   }
                 />
-                {chart.lines.map((line) => (
-                  <Line
+                {visibleLines.map((line) => (
+                  <Bar
                     key={line.slug}
-                    type="monotone"
                     dataKey={line.slug}
                     name={line.name}
-                    stroke={line.color}
-                    strokeWidth={2}
-                    dot={false}
-                    activeDot={{ r: 4 }}
-                    connectNulls
+                    stackId="yt"
+                    fill={line.color}
+                    maxBarSize={18}
                     isAnimationActive={false}
                   />
                 ))}
-              </LineChart>
+              </BarChart>
             </ResponsiveContainer>
           </div>
 
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-            {chart.lines.map((line) => (
-              <li key={line.slug} className="flex items-center gap-1.5" title={line.name}>
-                <span className="h-3 w-3 shrink-0" style={{ backgroundColor: line.color }} aria-hidden />
-                {line.name}
-              </li>
-            ))}
-          </ul>
+          {!hideLocalLegend ? (
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
+              {visibleLines.map((line) => (
+                <li key={line.slug} className="flex items-center gap-1.5" title={line.name}>
+                  <span className="h-3 w-3 shrink-0" style={{ backgroundColor: line.color }} aria-hidden />
+                  {line.name}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </>
       )}
     </div>

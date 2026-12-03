@@ -19,6 +19,7 @@ import {
   panoramaWindowCutoffIso,
   panoramaWindowLabel,
 } from '@/lib/monitoramento-panorama-window'
+import { filterOutExcludedPoliticalActors } from '@/lib/political-actors-exclude'
 import { buildYoutubeCompareRows } from '@/lib/youtube-radar-aggregate'
 import { labelActorType } from '@/lib/youtube-radar-labels'
 import type { PoliticalActorWithTerms, PoliticalActorType, YoutubeMentionWithActor } from '@/lib/youtube-radar-types'
@@ -148,18 +149,20 @@ const ACTOR_TYPE_ORDER: Record<string, number> = {
 }
 
 /** Paleta institucional — âmbar da marca + neutros quentes (menos contraste entre séries). */
-const OWN_CANDIDATE_COLOR = '#f04b23'
+/** Amarelo institucional — candidato próprio no Panorama. */
+const OWN_CANDIDATE_COLOR = '#EBB402'
 
+/** Paleta categórica distinguível (evita cinzas/marrons semelhantes). */
 const COMPETITOR_COLORS = [
-  '#6B7280',
-  '#8A7560',
-  '#64748B',
-  '#A68952',
-  '#78716C',
-  '#9E8B78',
-  '#5C6370',
-  '#B5A088',
-  '#737373',
+  '#005B8F',
+  '#2A9D8F',
+  '#264653',
+  '#4C6EF5',
+  '#7C3AED',
+  '#0D9488',
+  '#1D4ED8',
+  '#0891B2',
+  '#4338CA',
 ]
 
 function assignAccentColor(actorType: PoliticalActorType, competitorIndex: number): string {
@@ -171,7 +174,7 @@ function assignAccentColor(actorType: PoliticalActorType, competitorIndex: numbe
 export function buildPanoramaHeatmapActorColumns(
   actors: PoliticalActorWithTerms[]
 ): Array<{ slug: string; name: string; accentColor: string }> {
-  const active = actors.filter((a) => a.active)
+  const active = filterOutExcludedPoliticalActors(actors.filter((a) => a.active))
   const sorted = [...active].sort((a, b) => {
     const ta = ACTOR_TYPE_ORDER[a.actor_type] ?? 9
     const tb = ACTOR_TYPE_ORDER[b.actor_type] ?? 9
@@ -371,7 +374,7 @@ export function buildMonitoramentoPanorama(input: {
   title?: string
   setupRequired?: boolean
 }): PanoramaModel {
-  const activeActors = input.actors.filter((a) => a.active)
+  const activeActors = filterOutExcludedPoliticalActors(input.actors.filter((a) => a.active))
   const windowDays = input.windowDays ?? PANORAMA_WINDOW_DAYS
 
   const cutoffIso = panoramaWindowCutoffIso(windowDays)

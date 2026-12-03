@@ -1,21 +1,61 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw, Search, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type ComponentType, type SVGProps } from 'react'
+import {
+  ArrowLeftRight,
+  CalendarCheck2,
+  CalendarPlus,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Layers,
+  MapPin,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Target,
+  UsersRound,
+  X,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TseSegmentado } from '@/components/tse/tse-ui'
 import {
-  FREQUENCIA,
+  CAPACIDADE_MENSAL_HORAS,
+  REGRAS_FREQUENCIA_PADRAO,
   chaveSlotOverride,
+  demandaMensalHoras,
   montarDiaCalendario,
   montarGradeMensal,
   montarSemanaGabinete,
+  resolverFrequencias,
   type CompromissoGabinete,
   type DiaCalendarioGabinete,
   type LiderancaGabinete,
   type NivelGabinete,
+  type RegrasFrequenciaGabinete,
   type SlotOverrideGabinete,
 } from '@/lib/agenda-gabinete'
+
+type IconeLucide = ComponentType<SVGProps<SVGSVGElement>>
+
+const COR_NIVEL: Record<NivelGabinete, string> = {
+  A: '#EBB402',
+  B: '#4F6D28',
+  C: '#3B82F6',
+}
+
+const REGRAS_APLICADAS = [
+  'Níveis A, B e C',
+  'Peso por cidade, cargo e votação',
+  'Rodízio regional',
+  'Fila por tempo sem visita',
+  'Gap mínimo de 7 dias',
+  'Segunda 16h–18h para encaixes',
+] as const
 
 type ModoCalendario = 'mes' | 'semana' | 'dia'
 
@@ -93,9 +133,12 @@ function BadgeNivelMini({ nivel }: { nivel: NivelGabinete }) {
 
 export function AgendaGabineteCalendario({
   liderancas,
+  regras = REGRAS_FREQUENCIA_PADRAO,
 }: {
   liderancas: LiderancaGabinete[]
+  regras?: RegrasFrequenciaGabinete
 }) {
+  const frequencias = useMemo(() => resolverFrequencias(regras), [regras])
   const hoje = useMemo(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -145,18 +188,18 @@ export function AgendaGabineteCalendario({
   }, [])
 
   const gradeMensal = useMemo(
-    () => montarGradeMensal(liderancas, dataRef.getFullYear(), dataRef.getMonth(), overridesMap),
-    [liderancas, dataRef, overridesMap],
+    () => montarGradeMensal(liderancas, dataRef.getFullYear(), dataRef.getMonth(), overridesMap, regras),
+    [liderancas, dataRef, overridesMap, regras],
   )
 
   const diasSemana = useMemo(
-    () => montarSemanaGabinete(liderancas, dataRef, overridesMap),
-    [liderancas, dataRef, overridesMap],
+    () => montarSemanaGabinete(liderancas, dataRef, overridesMap, regras),
+    [liderancas, dataRef, overridesMap, regras],
   )
 
   const diaAtual = useMemo(
-    () => montarDiaCalendario(liderancas, dataRef, overridesMap),
-    [liderancas, dataRef, overridesMap],
+    () => montarDiaCalendario(liderancas, dataRef, overridesMap, undefined, regras),
+    [liderancas, dataRef, overridesMap, regras],
   )
 
   const navegar = (delta: number) => {
@@ -274,8 +317,205 @@ export function AgendaGabineteCalendario({
     return formatarDiaCompleto(dataRef)
   }, [modo, dataRef, diasSemana])
 
+  const municipiosCount = useMemo(
+    () => new Set(liderancas.map((l) => l.municipio.trim().toLowerCase()).filter(Boolean)).size,
+    [liderancas],
+  )
+  const demanda = useMemo(() => demandaMensalHoras(liderancas, regras), [liderancas, regras])
+  /** Parcela da demanda mensal que a capacidade de 1 mês consegue cobrir. */
+  const coberturaDemandaPct =
+    demanda > 0 ? Math.round((CAPACIDADE_MENSAL_HORAS / demanda) * 1000) / 10 : 100
+  const compromissosMes = useMemo(
+    () =>
+      gradeMensal.reduce(
+        (acc, celula) =>
+          acc +
+          (celula.foraDoMes ? 0 : celula.compromissos.filter((c) => c.lideranca && !c.reserva).length),
+        0,
+      ),
+    [gradeMensal],
+  )
+
+  const fmtNum = (n: number) => Math.round(n).toLocaleString('pt-BR')
+  const fmtHoras = (h: number) => `${h.toFixed(1).replace('.', ',')} h`
+  const labelPeriodoSelect = capitalizar(
+    dataRef.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', ''),
+  )
+
+  const kpis: {
+    label: string
+    valor: string
+    Icone: IconeLucide
+    alerta?: boolean
+  }[] = [
+    { label: 'Lideranças na base', valor: fmtNum(liderancas.length), Icone: UsersRound },
+    { label: 'Municípios', valor: fmtNum(municipiosCount), Icone: MapPin },
+    { label: 'Demanda mensal', valor: fmtHoras(demanda), Icone: Layers },
+    { label: 'Capacidade mensal', valor: `${CAPACIDADE_MENSAL_HORAS} h`, Icone: Clock },
+    {
+      label: 'Demanda coberta em 1 mês',
+      valor: `${coberturaDemandaPct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`,
+      Icone: Target,
+      alerta: coberturaDemandaPct < 100,
+    },
+    { label: 'Compromissos na agenda', valor: fmtNum(compromissosMes), Icone: CalendarCheck2 },
+  ]
+
   return (
     <div className="space-y-4">
+      <section
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
+        aria-label="Indicadores da agenda de gabinete"
+      >
+        {kpis.map(({ label, valor, Icone, alerta }) => (
+          <div
+            key={label}
+            className={cn(
+              'flex items-start gap-2.5 rounded-[10px] border px-3 py-2.5 shadow-[0_2px_6px_rgba(16,24,40,0.025)]',
+              alerta
+                ? 'border-[#FECACA] bg-[#FEF2F2]'
+                : 'border-[#E2E5E9] bg-white',
+            )}
+          >
+            <span
+              className={cn(
+                'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                alerta ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-[#FFF5CF] text-[#9A7A00]',
+              )}
+              aria-hidden
+            >
+              <Icone className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p
+                className={cn(
+                  'text-[24px] font-extrabold leading-none tabular-nums',
+                  alerta ? 'text-[#991B1B]' : 'text-[#202328]',
+                )}
+              >
+                {valor}
+              </p>
+              <p className="mt-1.5 text-[11px] font-medium leading-snug text-[#717780]">{label}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[270px_minmax(0,1fr)]">
+        <aside className="space-y-3 rounded-[10px] border border-[#EAEAE5] bg-white p-4 shadow-[0_2px_6px_rgba(16,24,40,0.025)]">
+          <h3 className="text-[13.5px] font-bold text-[#022B3A]">Configuração da Agenda</h3>
+
+          <label className="block text-[11.5px] font-semibold text-[#6B7280]">
+            Período
+            <select
+              value={`${dataRef.getFullYear()}-${dataRef.getMonth()}`}
+              onChange={(e) => {
+                const [y, m] = e.target.value.split('-').map(Number)
+                setDataRef(new Date(y, m, 1))
+                setModo('mes')
+              }}
+              className="mt-1 h-9 w-full cursor-pointer rounded-md border border-[#E5E5DF] bg-[#FAFAF8] px-2.5 text-[13px] font-semibold text-[#111827] outline-none"
+            >
+              {[-1, 0, 1, 2].map((delta) => {
+                const d = new Date(hoje.getFullYear(), hoje.getMonth() + delta, 1)
+                return (
+                  <option key={`${d.getFullYear()}-${d.getMonth()}`} value={`${d.getFullYear()}-${d.getMonth()}`}>
+                    {capitalizar(
+                      d.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', ''),
+                    )}
+                  </option>
+                )
+              })}
+              {![-1, 0, 1, 2].some((delta) => {
+                const d = new Date(hoje.getFullYear(), hoje.getMonth() + delta, 1)
+                return d.getFullYear() === dataRef.getFullYear() && d.getMonth() === dataRef.getMonth()
+              }) ? (
+                <option value={`${dataRef.getFullYear()}-${dataRef.getMonth()}`}>{labelPeriodoSelect}</option>
+              ) : null}
+            </select>
+          </label>
+
+          <label className="block text-[11.5px] font-semibold text-[#6B7280]">
+            Horário de atendimento
+            <select
+              disabled
+              className="mt-1 h-9 w-full cursor-not-allowed rounded-md border border-[#E5E5DF] bg-[#FAFAF8] px-2.5 text-[13px] font-semibold text-[#111827] opacity-90 outline-none"
+              defaultValue="padrao"
+            >
+              <option value="padrao">Qui/Sex 10–18 · Seg 14–18</option>
+            </select>
+          </label>
+
+          <label className="block text-[11.5px] font-semibold text-[#6B7280]">
+            Duração padrão
+            <select
+              disabled
+              className="mt-1 h-9 w-full cursor-not-allowed rounded-md border border-[#E5E5DF] bg-[#FAFAF8] px-2.5 text-[13px] font-semibold text-[#111827] opacity-90 outline-none"
+              defaultValue="30"
+            >
+              <option value="30">30 minutos (A/B) · 20 min (C)</option>
+            </select>
+          </label>
+
+          <label className="block text-[11.5px] font-semibold text-[#6B7280]">
+            Intervalo entre atendimentos
+            <select
+              disabled
+              className="mt-1 h-9 w-full cursor-not-allowed rounded-md border border-[#E5E5DF] bg-[#FAFAF8] px-2.5 text-[13px] font-semibold text-[#111827] opacity-90 outline-none"
+              defaultValue="continuo"
+            >
+              <option value="continuo">Slots contínuos</option>
+            </select>
+          </label>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDataRef(hoje)
+              setModo('mes')
+              void carregarOverrides()
+            }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#EBB402] px-3 py-2.5 text-[13px] font-bold text-[#333333] transition-opacity hover:opacity-90"
+          >
+            <CalendarPlus className="h-4 w-4" />
+            Gerar agenda automática
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void carregarOverrides()}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[#E5E5DF] bg-white px-3 py-2 text-[12.5px] font-semibold text-[#374151] transition-colors hover:bg-[#F5F6F8]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Recalcular
+            </button>
+            <button
+              type="button"
+              aria-label="Mais opções"
+              title="Mais opções em breve"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#E5E5DF] bg-white text-[#6B7280] transition-colors hover:bg-[#F5F6F8]"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="border-t border-[#F2F2EE] pt-3">
+            <p className="text-[11.5px] font-bold uppercase tracking-wide text-[#6B7280]">
+              Regras aplicadas
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {REGRAS_APLICADAS.map((regra) => (
+                <li key={regra} className="flex items-start gap-2 text-[12px] text-[#374151]">
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F7A4D]" aria-hidden />
+                  <span>{regra}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+
+        <div className="min-w-0 space-y-3">
       {/* Barra superior do calendário */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#EAEAE5] bg-white px-4 py-3">
         <div className="flex items-center gap-2">
@@ -379,25 +619,24 @@ export function AgendaGabineteCalendario({
 
                   {visiveis.length > 0 ? (
                     <div className="mt-1.5 space-y-1">
-                      {visiveis.map((c) => (
-                        <div
-                          key={c.id}
-                          className={cn(
-                            'truncate rounded px-1.5 py-0.5 text-[10.5px] leading-tight',
-                            c.reserva
-                              ? 'bg-[#FFF8D6] text-[#7A5C00]'
-                              : c.lideranca?.nivel === 'A'
-                                ? 'bg-[#F3F6EE] text-[#111827]'
-                                : 'bg-[#F5F6F8] text-[#374151]',
-                          )}
-                        >
-                          <span className="font-mono text-[10px] text-[#6B7280]">{c.inicio}</span>{' '}
-                          <span className="font-medium">{c.lideranca?.nome}</span>
-                        </div>
-                      ))}
+                      {visiveis.map((c) => {
+                        const nivel = c.lideranca?.nivel
+                        return (
+                          <div
+                            key={c.id}
+                            className="truncate rounded-r bg-[#F7F8FA] py-0.5 pl-1.5 pr-1 text-[10.5px] leading-tight text-[#202328]"
+                            style={{
+                              borderLeft: `3px solid ${nivel ? COR_NIVEL[nivel] : '#D1D5DB'}`,
+                            }}
+                          >
+                            <span className="font-mono text-[10px] text-[#6B7280]">{c.inicio}</span>{' '}
+                            <span className="font-medium">{c.lideranca?.nome}</span>
+                          </div>
+                        )
+                      })}
                       {restantes > 0 ? (
                         <p className="px-1 text-[10.5px] font-semibold text-[#005B8F]">
-                          +{restantes} horários
+                          +{restantes} {restantes === 1 ? 'horário' : 'horários'}
                         </p>
                       ) : null}
                     </div>
@@ -590,7 +829,7 @@ export function AgendaGabineteCalendario({
                   <div className="flex items-center gap-2">
                     {c.lideranca ? (
                       <div className="flex items-center gap-2 text-[11.5px] text-[#6B7280]">
-                        <span>{FREQUENCIA[c.lideranca.nivel].frequencia}</span>
+                        <span>{frequencias[c.lideranca.nivel].frequencia}</span>
                         <BadgeNivelMini nivel={c.lideranca.nivel} />
                       </div>
                     ) : null}
@@ -634,6 +873,24 @@ export function AgendaGabineteCalendario({
           </div>
         )
       ) : null}
+
+      <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] border border-[#EAEAE5] bg-white px-4 py-2.5 text-[11.5px] text-[#4B5563]">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px]" style={{ backgroundColor: COR_NIVEL.A }} aria-hidden />
+          Nível A · Núcleo (quinzenal)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px]" style={{ backgroundColor: COR_NIVEL.B }} aria-hidden />
+          Nível B · Atenção (mensal)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px]" style={{ backgroundColor: COR_NIVEL.C }} aria-hidden />
+          Nível C · Base (trimestral)
+        </span>
+        <span className="text-[#6B7280]">S1 / S2 · Semana de atendimento</span>
+      </footer>
+        </div>
+      </div>
 
       {/* MODAL DE EDIÇÃO DE HORÁRIO */}
       {editando ? (

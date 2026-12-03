@@ -3,12 +3,15 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Trash2, Plus, RefreshCw, Check, Printer, Info, Eye, EyeOff, X, Maximize2, Minimize2, ArrowRightLeft, PenSquare, ChevronLeft, ChevronRight, Target, BarChart3, Trophy, ClipboardList, Crosshair, Calculator, CheckCircle2, Users, ArrowRight, type LucideIcon } from 'lucide-react'
+import { Trash2, Plus, RefreshCw, Check, Printer, Info, Eye, EyeOff, X, Maximize2, Minimize2, ArrowRightLeft, PenSquare, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Cenario, CenarioCompleto, PartidoCenario } from '@/lib/chapasService'
 import { gerarRelatorioChapasPdf } from '@/lib/chapas-pdf-report'
 import * as chapasFederalService from '@/lib/chapasService'
 import * as chapasEstaduaisService from '@/lib/chapas-estaduais-service'
-import CenariosTabs from '@/components/cenarios-tabs'
+import { ChapasCenariosBarra } from '@/components/chapas/chapas-cenarios-barra'
+import { ChapasEleitosCompacto } from '@/components/chapas/chapas-eleitos-compacto'
+import { ChapasMargensCompactas } from '@/components/chapas/chapas-margens-compactas'
+import { ChapasSobrasTabela } from '@/components/chapas/chapas-sobras-tabela'
 import {
   encontrarPartidoRepublicanos,
   nomePartidoEhRepublicanos,
@@ -16,49 +19,23 @@ import {
 import {
   buildSegundaVagaFeedbackLabel,
   calcularDistanciaProximaVagaPartido,
+  type SegundaVagaPartidoResult,
 } from '@/lib/chapas-segunda-vaga-republicanos'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { sidebarPrimaryCTAButtonClass } from '@/lib/sidebar-menu-active-style'
 import { CHAPA_ESTADUAL_HREF, CHAPA_FEDERAL_HREF } from '@/lib/resumo-eleicoes-hub-route'
 import {
+  corPartidoHex,
   corTextoSobrePartido,
   estiloCabecalhoPartido,
 } from '@/lib/partido-cores'
-
-function ChapasSectionTitle({
-  icon: Icon,
-  children,
-  className,
-  size = 'md',
-}: {
-  icon: LucideIcon
-  children: React.ReactNode
-  className?: string
-  size?: 'sm' | 'md'
-}) {
-  const isSm = size === 'sm'
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-2 font-semibold text-text-primary',
-        isSm ? 'mb-2 text-sm' : 'mb-3 text-base',
-        className,
-      )}
-    >
-      <span
-        className={cn(
-          'inline-flex shrink-0 items-center justify-center rounded-md bg-[#f2d06b] text-[#2b2d31]',
-          isSm ? 'h-5 w-5' : 'h-6 w-6',
-        )}
-        aria-hidden
-      >
-        <Icon className={isSm ? 'h-3 w-3' : 'h-3.5 w-3.5'} strokeWidth={2.25} />
-      </span>
-      <span>{children}</span>
-    </div>
-  )
-}
+import {
+  tseBotaoAmareloClass,
+  tseBotaoCinzaClass,
+  tseBotaoIconeClass,
+  tseCardClass,
+} from '@/components/tse/tse-ui'
 
 /** Mesmo gradiente do item ativo da sidebar / KPIs (Republicanos no mapa). */
 const COR_REPUBLICANOS_GRADIENTE =
@@ -159,27 +136,18 @@ export function ChapasPanel({
     escopoOverride === 'estadual' ||
     (escopoOverride !== 'federal' && pathname === '/dashboard/chapas-estaduais')
   const isFederalCockpit = isCockpit && !isChapasEstaduais
-  const pageShellClass = isFederalCockpit ? 'sidebar-cockpit-shell' : 'bg-surface'
-  const sectionShellClass = isCockpit
-    ? 'rounded-2xl border p-5 backdrop-blur border-white/12 bg-[linear-gradient(165deg,rgba(22,34,44,0.82)_0%,rgba(18,30,38,0.86)_100%)] shadow-[0_10px_32px_rgba(3,12,20,0.28)]'
-    : 'rounded-xl border border-card bg-surface shadow-card p-4'
-  const innerPanelClass = isCockpit
-    ? 'rounded-xl border p-3 border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.04)_0%,rgba(255,255,255,0.02)_100%)]'
-    : 'rounded-lg border border-card bg-surface p-3'
-  const fullscreenShellClass = isCockpit
-    ? 'sidebar-cockpit-shell rounded-2xl border border-white/12 p-5 sm:p-6 shadow-[0_16px_44px_rgba(3,12,20,0.32)]'
-    : 'bg-surface rounded-xl border border-card p-4 sm:p-5'
-  const controlButtonClass = isCockpit
-    ? 'flex items-center gap-2 rounded-xl border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.04)_0%,rgba(255,255,255,0.02)_100%)] px-4 py-2 text-sm text-text-primary hover:bg-white/10 disabled:opacity-50'
-    : 'flex items-center gap-2 rounded-lg border border-card bg-surface px-4 py-2 text-sm text-text-primary hover:bg-background disabled:opacity-50'
-  const accentTextClass = isFederalCockpit ? 'text-[#0ea5b7]' : 'text-accent-gold'
-  const accentHoverTextClass = isFederalCockpit ? 'hover:text-[#2dd4bf]' : 'hover:text-accent-gold'
-  const accentSoftBgClass = isFederalCockpit ? 'bg-[#0ea5b7]/15' : 'bg-accent-gold-soft/20'
-  const accentSoftActionClass = isFederalCockpit
-    ? 'border-[#0ea5b7]/35 bg-[#0ea5b7]/18 hover:bg-[#0ea5b7]/28'
-    : 'border-accent-gold/40 bg-accent-gold-soft/30 hover:bg-accent-gold-soft/50'
-  const accentBorderFocusClass = isFederalCockpit ? 'focus:border-[#0ea5b7]' : 'focus:border-accent-gold'
-  const accentRingFocusClass = isFederalCockpit ? 'focus:ring-[#0ea5b7]/35' : 'focus:ring-accent-gold-soft'
+  const pageShellClass = 'bg-[var(--tse-bg)]'
+  const sectionShellClass = cn(tseCardClass, 'p-3')
+  const innerPanelClass = cn(tseCardClass, 'p-3')
+  const fullscreenShellClass = 'rounded-[10px] border border-[#EAEAE5] bg-white p-4 sm:p-5'
+  const controlButtonClass = tseBotaoCinzaClass
+  const accentTextClass = 'text-[var(--tse-gold-text)]'
+  const accentHoverTextClass = 'hover:text-[var(--tse-gold-text)]'
+  const accentSoftBgClass = 'bg-[var(--tse-yellow-soft)]'
+  const accentSoftActionClass =
+    'border-[var(--tse-yellow)]/40 bg-[var(--tse-yellow-soft)] hover:bg-[var(--tse-yellow-soft)]'
+  const accentBorderFocusClass = 'focus:border-[var(--tse-yellow)]'
+  const accentRingFocusClass = 'focus:ring-[var(--tse-yellow)]/35'
   const service = isChapasEstaduais ? chapasEstaduaisService : chapasFederalService
   const coresPartidosAtivos = isChapasEstaduais ? coresPartidosEstaduais : coresPartidosFederais
   const ordemPartidosPadrao = isChapasEstaduais
@@ -632,16 +600,18 @@ export function ChapasPanel({
 
   const getProjecaoEleitos = (votosTotal: number) => (votosTotal / quociente).toFixed(2)
 
-  const feedbackSegundaVagaPorPartido = useMemo(() => {
+  const indicadoresSobraPorPartido = useMemo(() => {
     const rows = partidos.map((partido) => ({
       nome: partido.nome,
       votosTotal: getVotosProjetados(partido.candidatos, partido.nome),
       atingiuMinimo: partidoAtingiuMinimo(partido.nome),
     }))
     const escopo = isChapasEstaduais ? 'estadual' : 'federal'
-    const mapa: Record<string, NonNullable<ReturnType<typeof buildSegundaVagaFeedbackLabel>>> = {}
+    const labels: Record<string, NonNullable<ReturnType<typeof buildSegundaVagaFeedbackLabel>>> = {}
+    const rawMap: Record<string, SegundaVagaPartidoResult> = {}
     for (const p of partidos) {
       const raw = calcularDistanciaProximaVagaPartido(rows, quociente, numVagas, (nome) => nome === p.nome)
+      rawMap[p.nome] = raw
       const label = buildSegundaVagaFeedbackLabel(raw, {
         escopo,
         simulacao: {
@@ -651,10 +621,13 @@ export function ChapasPanel({
           nomePartidoAlvo: p.nome,
         },
       })
-      if (label) mapa[p.nome] = label
+      if (label) labels[p.nome] = label
     }
-    return mapa
+    return { labels, rawMap }
   }, [partidos, votosLegenda, quociente, numVagas, isChapasEstaduais])
+
+  const feedbackSegundaVagaPorPartido = indicadoresSobraPorPartido.labels
+  const margemSobraRawPorPartido = indicadoresSobraPorPartido.rawMap
 
   // Calcular vagas diretas
   const calcularVagasDiretas = (votosTotal: number) => {
@@ -1349,228 +1322,245 @@ export function ChapasPanel({
             'transition-all duration-300'
           )}
         >
-          <div id="chapas-pdf-content" className={cn('w-full space-y-4', isFullscreen ? 'py-1' : 'py-2')}>
-            {/* Controles */}
-            <div data-chapas-pdf-toolbar className="flex items-center justify-between mb-4">
-              <div />
-              <div className="flex items-center gap-2">
+          <div id="chapas-pdf-content" className={cn('w-full space-y-3', isFullscreen ? 'py-1' : 'py-1')}>
+            {/* Toolbar compacta: cenários + ações (1 linha) */}
+            <div
+              data-chapas-pdf-toolbar
+              className="flex flex-col gap-2 rounded-[10px] border border-[#EAEAE5] bg-white px-3 py-2 shadow-sm lg:flex-row lg:items-center lg:justify-between"
+            >
+              <div
+                data-chapas-cenarios-wrap
+                data-cenario-ativo={cenarioAtivo?.nome ?? '—'}
+                className="min-w-0 flex-1"
+              >
+                <ChapasCenariosBarra
+                  escopoLabel={isChapasEstaduais ? 'Estadual' : 'Federal'}
+                  service={service}
+                  cenariosIniciais={cenariosCarregados ? cenariosLista : undefined}
+                  cenarioAtivoId={cenarioAtivo?.id}
+                  carregandoExterno={!cenariosCarregados}
+                  onListaAlterada={setCenariosLista}
+                  onCenarioChange={(cenario) => {
+                    setCenarioAtivo(cenario)
+                    const partidosOrdenados = ordenarPartidos(cenario.partidos)
+                    setPartidos(partidosOrdenados)
+                    setOrdemPartidosManual(construirMapaOrdem(cenario.partidos))
+                    setQuociente(cenario.quocienteEleitoral)
+                    const votosLegendaTemp: { [partido: string]: number } = {}
+                    cenario.partidos.forEach((partido) => {
+                      if (partido.votosLegenda) {
+                        votosLegendaTemp[partido.nome] = partido.votosLegenda
+                      }
+                    })
+                    setVotosLegenda(votosLegendaTemp)
+                  }}
+                  onCenarioDeleted={() => {
+                    void carregarDadosSupabase()
+                  }}
+                  onCenarioClick={async (cenarioId) => {
+                    if (carregandoCenario) return
+                    setCarregandoCenario(true)
+                    try {
+                      const novoCenario = await service.carregarCenario(cenarioId)
+                      if (novoCenario) {
+                        setCenarioAtivo(novoCenario)
+                        const partidosOrdenados = ordenarPartidos(novoCenario.partidos)
+                        setPartidos(partidosOrdenados)
+                        setOrdemPartidosManual(construirMapaOrdem(novoCenario.partidos))
+                        setQuociente(novoCenario.quocienteEleitoral)
+                        const votosLegendaTemp: { [partido: string]: number } = {}
+                        novoCenario.partidos.forEach((partido) => {
+                          if (partido.votosLegenda) {
+                            votosLegendaTemp[partido.nome] = partido.votosLegenda
+                          }
+                        })
+                        setVotosLegenda(votosLegendaTemp)
+                        mostrarNotificacaoAutoSave(`Cenário "${novoCenario.nome}" carregado`)
+                      }
+                    } catch {
+                      alert('Erro ao carregar cenário. Tente novamente.')
+                    } finally {
+                      setCarregandoCenario(false)
+                    }
+                  }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                 <button
                   type="button"
                   onClick={handleGerarPdf}
                   disabled={exportandoPdf || !dadosCarregados}
-                  title="Baixar relatorio em PDF (texto nativo, um partido por pagina)"
+                  title="Baixar relatório em PDF"
                   className={controlButtonClass}
                 >
                   {exportandoPdf ? (
-                    <>
-                      <RefreshCw className="h-4 w-4 animate-spin" />
-                      Gerando PDF...
-                    </>
+                    <RefreshCw className={cn(tseBotaoIconeClass, 'animate-spin')} />
                   ) : (
-                    <>
-                      <Printer className="h-4 w-4" />
-                      Gerar PDF
-                    </>
+                    <Printer className={tseBotaoIconeClass} />
                   )}
+                  {exportandoPdf ? 'Gerando…' : 'Gerar PDF'}
                 </button>
                 <Link
                   href={isChapasEstaduais ? CHAPA_FEDERAL_HREF : CHAPA_ESTADUAL_HREF}
                   title={isChapasEstaduais ? 'Ir para Chapa Federal' : 'Ir para Chapa Estadual'}
-                  className={cn(controlButtonClass, 'disabled:opacity-100')}
+                  className={controlButtonClass}
                 >
-                  <ArrowRightLeft className="h-4 w-4" />
+                  <ArrowRightLeft className={tseBotaoIconeClass} />
                   {isChapasEstaduais ? 'Federal' : 'Estadual'}
                 </Link>
                 <button
                   type="button"
                   onClick={toggleFullscreen}
-                  title={isFullscreen ? 'Sair de tela cheia' : 'Tela cheia'}
-                  className={cn('rounded-lg p-2 text-text-secondary transition-colors hover:bg-background', accentHoverTextClass)}
+                  title={isFullscreen ? 'Sair de tela cheia' : 'Expandir visualização'}
+                  className={controlButtonClass}
                 >
                   {isFullscreen ? (
-                    <Minimize2 className="h-5 w-5" />
+                    <Minimize2 className={tseBotaoIconeClass} />
                   ) : (
-                    <Maximize2 className="h-5 w-5" />
+                    <Maximize2 className={tseBotaoIconeClass} />
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={salvarMudancasCenario}
                   disabled={salvandoMudancas}
-                  className={sidebarPrimaryCTAButtonClass(isCockpit)}
+                  className={tseBotaoAmareloClass}
                 >
                   {salvandoMudancas ? (
-                    <>
-                      <RefreshCw
-                        className={cn('h-4 w-4 shrink-0 animate-spin', isCockpit ? 'text-white' : accentTextClass)}
-                        aria-hidden
-                      />
-                      Salvando...
-                    </>
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
                   ) : (
-                    <>
-                      <Check
-                        className={cn('h-4 w-4 shrink-0', isCockpit ? 'text-white' : accentTextClass)}
-                        aria-hidden
-                      />
-                      Salvar Mudanças
-                    </>
+                    <Check className="h-3.5 w-3.5" aria-hidden />
                   )}
-                </button>
-            </div>
-          </div>
-
-          {/* Gerenciador de Cenários — no PDF vira só o nome do cenário */}
-          <div
-            data-chapas-cenarios-wrap
-            data-cenario-ativo={cenarioAtivo?.nome ?? '—'}
-            className={sectionShellClass}
-          >
-            <CenariosTabs
-              service={service}
-              partidosAtuais={converterPartidosParaCenario()}
-              quocienteAtual={quociente}
-              cenariosIniciais={cenariosCarregados ? cenariosLista : undefined}
-              cenarioAtivoId={cenarioAtivo?.id}
-              carregandoExterno={!cenariosCarregados}
-              onCenarioChange={(cenario) => {
-                setCenarioAtivo(cenario)
-                const partidosOrdenados = ordenarPartidos(cenario.partidos)
-                setPartidos(partidosOrdenados)
-                setOrdemPartidosManual(construirMapaOrdem(cenario.partidos))
-                setQuociente(cenario.quocienteEleitoral)
-                const votosLegendaTemp: { [partido: string]: number } = {}
-                cenario.partidos.forEach(partido => {
-                  if (partido.votosLegenda) {
-                    votosLegendaTemp[partido.nome] = partido.votosLegenda
-                  }
-                })
-                setVotosLegenda(votosLegendaTemp)
-              }}
-              onCenarioBaseCreated={() => {
-                carregarDadosSupabase()
-              }}
-              onCenarioDeleted={() => {
-                carregarDadosSupabase()
-              }}
-              onCenarioClick={async (cenarioId) => {
-                if (carregandoCenario) return
-                setCarregandoCenario(true)
-                try {
-                  const novoCenario = await service.carregarCenario(cenarioId)
-                  if (novoCenario) {
-                    setCenarioAtivo(novoCenario)
-                    const partidosOrdenados = ordenarPartidos(novoCenario.partidos)
-                    setPartidos(partidosOrdenados)
-                    setOrdemPartidosManual(construirMapaOrdem(novoCenario.partidos))
-                    setQuociente(novoCenario.quocienteEleitoral)
-                    const votosLegendaTemp: { [partido: string]: number } = {}
-                    novoCenario.partidos.forEach(partido => {
-                      if (partido.votosLegenda) {
-                        votosLegendaTemp[partido.nome] = partido.votosLegenda
-                      }
-                    })
-                    setVotosLegenda(votosLegendaTemp)
-                    mostrarNotificacaoAutoSave(`Cenário "${novoCenario.nome}" carregado com sucesso`)
-                  }
-                } catch (error) {
-                  alert('Erro ao carregar cenário. Tente novamente.')
-                } finally {
-                  setCarregandoCenario(false)
-                }
-              }}
-              onSalvarMudancas={salvarMudancasCenario}
-              salvandoMudancas={salvandoMudancas}
-            />
-          </div>
-
-          {/* Resumo do Quociente */}
-          <div className={innerPanelClass}>
-            <div className="flex flex-wrap items-center gap-4 text-xs justify-between">
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-text-primary">Vagas:</span>
-                  <input
-                    type="number"
-                    value={numVagas}
-                    onChange={(e) => setNumVagas(Math.max(1, parseInt(e.target.value) || 10))}
-                    className={cn(
-                      'text-sm font-bold text-text-primary bg-transparent border-b border-card outline-none w-20 text-center px-1',
-                      accentBorderFocusClass
-                    )}
-                    min="1"
-                    max="20"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-text-primary">QE 2026:</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9.]*"
-                    value={quociente.toLocaleString('pt-BR')}
-                    onChange={e => {
-                      const raw = e.target.value.replace(/\./g, '')
-                      const num = Number(raw)
-                      if (!isNaN(num) && num >= 0) {
-                        setQuociente(num)
-                      }
-                    }}
-                    onBlur={() => {
-                      // Quociente salvo via botão "Salvar Mudanças"
-                    }}
-                    className={cn(
-                      'text-sm font-bold text-text-primary bg-transparent border-b border-card outline-none w-32 text-center px-1',
-                      accentBorderFocusClass
-                    )}
-                  />
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-text-primary">Mínimo:</span>
-                  <span className="text-sm font-bold text-text-primary">{getQuocienteMinimo().toLocaleString('pt-BR')}</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-text-primary">Elegíveis:</span>
-                  <span className="text-sm font-bold text-text-primary">
-                    {partidos.filter(p => partidoAtingiuMinimo(p.nome) && !partidosOcultos[p.nome]).length}/{partidos.filter(p => !partidosOcultos[p.nome]).length}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-text-primary">Total de Votos:</span>
-                  <span className="text-sm font-bold text-text-primary">
-                    {partidos
-                      .filter(p => !partidosOcultos[p.nome])
-                      .reduce((total, partido) => total + getVotosProjetados(partido.candidatos, partido.nome), 0)
-                      .toLocaleString('pt-BR')}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={mostrarTodosPartidos}
-                  disabled={partidosOcultosLista.length === 0}
-                  className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-card bg-surface px-3 py-2 text-sm text-text-primary hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
-                  title={partidosOcultosLista.length > 0 ? 'Reexibir todos os partidos ocultos' : 'Não há partidos ocultos'}
-                >
-                  <Eye className="h-4 w-4" />
-                  Mostrar todos {partidosOcultosLista.length > 0 ? `(${partidosOcultosLista.length})` : ''}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDialogNovoPartidoAberto(true)}
-                  className={cn(sidebarPrimaryCTAButtonClass(isCockpit), 'whitespace-nowrap')}
-                >
-                  <Plus className={cn('h-4 w-4 shrink-0', isCockpit ? 'text-white' : accentTextClass)} aria-hidden />
-                  Adicionar Partido
+                  {salvandoMudancas ? 'Salvando…' : 'Salvar mudanças'}
                 </button>
               </div>
             </div>
-          </div>
+
+            {/* Resumo executivo — faixa única */}
+            {(() => {
+              const simulacaoResumo = calcularDistribuicaoDHondt()
+              const partidosVisiveis = partidos.filter((p) => !partidosOcultos[p.nome])
+              const elegiveis = partidosVisiveis.filter((p) => partidoAtingiuMinimo(p.nome)).length
+              const totalVotos = partidosVisiveis.reduce(
+                (total, partido) => total + getVotosProjetados(partido.candidatos, partido.nome),
+                0,
+              )
+              const distOrdenada = [...simulacaoResumo.partidosComVagas].sort(
+                (a, b) => b.vagasObtidas - a.vagasObtidas || a.partido.localeCompare(b.partido, 'pt-BR'),
+              )
+              return (
+                <div className="flex flex-col gap-2 rounded-[10px] border border-[#EAEAE5] bg-white px-3 py-2.5 shadow-sm xl:flex-row xl:items-center xl:gap-0">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-stretch gap-y-2">
+                    <div className="flex flex-col justify-center gap-0.5 px-2.5 py-0.5">
+                      <span className="text-[10px] leading-none text-[var(--tse-muted)]">Vagas</span>
+                      <input
+                        type="number"
+                        value={numVagas}
+                        onChange={(e) => setNumVagas(Math.max(1, parseInt(e.target.value) || 10))}
+                        className={cn(
+                          'w-10 border-b border-[#E5E5DF] bg-transparent text-[16px] font-black leading-none tabular-nums outline-none',
+                          accentBorderFocusClass,
+                        )}
+                        min="1"
+                        max="40"
+                      />
+                    </div>
+                    <span className="hidden w-px self-stretch bg-[#EEEEEE] sm:block" aria-hidden />
+                    <div className="flex flex-col justify-center gap-0.5 px-2.5 py-0.5">
+                      <span className="text-[10px] leading-none text-[var(--tse-muted)]">QE (2026)</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9.]*"
+                        value={quociente.toLocaleString('pt-BR')}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\./g, '')
+                          const num = Number(raw)
+                          if (!isNaN(num) && num >= 0) setQuociente(num)
+                        }}
+                        className={cn(
+                          'w-[5.5rem] border-b border-[#E5E5DF] bg-transparent text-[16px] font-black leading-none tabular-nums outline-none',
+                          accentBorderFocusClass,
+                        )}
+                      />
+                    </div>
+                    <span className="hidden w-px self-stretch bg-[#EEEEEE] sm:block" aria-hidden />
+                    <div className="flex flex-col justify-center gap-0.5 px-2.5 py-0.5">
+                      <span className="text-[10px] leading-none text-[var(--tse-muted)]">Mínimo partidário</span>
+                      <span className="text-[16px] font-black leading-none tabular-nums">
+                        {getQuocienteMinimo().toLocaleString('pt-BR')}
+                      </span>
+                    </div>
+                    <span className="hidden w-px self-stretch bg-[#EEEEEE] sm:block" aria-hidden />
+                    <div className="flex flex-col justify-center gap-0.5 px-2.5 py-0.5">
+                      <span className="text-[10px] leading-none text-[var(--tse-muted)]">Partidos elegíveis</span>
+                      <span className="text-[16px] font-black leading-none tabular-nums">
+                        {elegiveis}/{partidosVisiveis.length}
+                      </span>
+                    </div>
+                    <span className="hidden w-px self-stretch bg-[#EEEEEE] sm:block" aria-hidden />
+                    <div className="flex flex-col justify-center gap-0.5 px-2.5 py-0.5">
+                      <span className="text-[10px] leading-none text-[var(--tse-muted)]">Votos projetados</span>
+                      <span className="text-[16px] font-black leading-none tabular-nums">
+                        {totalVotos.toLocaleString('pt-BR')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 border-t border-[#EEEEEE] pt-2 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-[12px] font-semibold text-[var(--tse-text)]">
+                          Distribuição projetada das vagas
+                        </p>
+                        <p className="text-[11px] text-[var(--tse-muted)]">
+                          {simulacaoResumo.totalVagas} cadeiras · {simulacaoResumo.vagasDistribuidas}{' '}
+                          diretas · {simulacaoResumo.vagasRestantes} por sobras
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={mostrarTodosPartidos}
+                          disabled={partidosOcultosLista.length === 0}
+                          className={cn(controlButtonClass, 'h-7 px-2 text-[11px]')}
+                          title="Reexibir partidos ocultos"
+                        >
+                          <Eye className="h-3 w-3 text-[var(--tse-muted)]" />
+                          Todos
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDialogNovoPartidoAberto(true)}
+                          className={cn(controlButtonClass, 'h-7 px-2 text-[11px]')}
+                        >
+                          <Plus className="h-3 w-3 text-[var(--tse-muted)]" />
+                          Partido
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {distOrdenada.map((p) => {
+                        const accent = corPartidoHex(p.partido)
+                        return (
+                          <span
+                            key={p.partido}
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold"
+                            style={{
+                              backgroundColor: accent,
+                              color: corTextoSobrePartido(accent),
+                            }}
+                          >
+                            {p.partido}
+                            <span className="tabular-nums">{p.vagasObtidas}</span>
+                          </span>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )
+            })()}
 
           {partidosOcultosLista.length > 0 && (
             <div className={cn(innerPanelClass, 'mb-4', accentSoftBgClass)}>
@@ -1605,26 +1595,47 @@ export function ChapasPanel({
           )}
 
           {/* Grid de partidos */}
+          {(() => {
+            const distribuicaoGrid = calcularDistribuicaoDHondt()
+            const vagasPorPartido = new Map(
+              distribuicaoGrid.partidosComVagas.map((p) => [p.partido, p.vagasObtidas]),
+            )
+            let eleitosPorPartido = new Map<string, Set<string>>()
+            try {
+              eleitosPorPartido = calcularCandidatosEleitos().reduce((acc, c) => {
+                if (!c?.partido || !c.nome) return acc
+                const set = acc.get(c.partido) ?? new Set<string>()
+                set.add(c.nome)
+                acc.set(c.partido, set)
+                return acc
+              }, new Map<string, Set<string>>())
+            } catch {
+              eleitosPorPartido = new Map()
+            }
+            const partidosOrdenadosGrid = ordenarPartidos(partidos)
+            return (
           <div
             data-chapas-partidos-grid
-            className={`w-full grid gap-4 ${
+            className={`w-full grid gap-3 ${
               modoImpressao
                 ? 'grid-cols-1'
-                : isChapasEstaduais
-                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'
-                  : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'
+                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'
             }`}
           >
-            {ordenarPartidos(partidos)
+            {partidosOrdenadosGrid
               .filter(partido => !partidosOcultos[partido.nome])
               .map((partido) => {
                 const partidoIdx = partidos.findIndex(p => p.nome === partido.nome)
-                const posicaoAtualNaOrdem = ordenarPartidos(partidos).findIndex((p) => p.nome === partido.nome)
+                const posicaoAtualNaOrdem = partidosOrdenadosGrid.findIndex((p) => p.nome === partido.nome)
                 
                 const atingiuMinimo = partidoAtingiuMinimo(partido.nome)
                 const quocienteMinimo = getQuocienteMinimo()
                 const votosProjetados = getVotosProjetados(partido.candidatos, partido.nome)
                 const feedbackVagasChip = feedbackSegundaVagaPorPartido[partido.nome]
+                const margemRaw = margemSobraRawPorPartido[partido.nome] ?? null
+                const vagasPartido = vagasPorPartido.get(partido.nome) ?? 0
+                const projecaoDecimal = getProjecaoEleitos(votosProjetados)
+                const eleitosSlugs = eleitosPorPartido.get(partido.nome) ?? new Set<string>()
 
                 const estiloPartido = estiloCabecalhoPartido(partido.nome)
 
@@ -1643,22 +1654,24 @@ export function ChapasPanel({
                     {modoImpressao ? (
                       <div
                         data-chapas-partido-titulo-pdf
-                        className="mb-3 w-full break-words whitespace-normal rounded px-3 py-2.5 text-center text-base font-bold text-text-primary"
-                        style={
-                          atingiuMinimo
-                            ? { backgroundColor: estiloPartido.softBg }
-                            : undefined
-                        }
+                        className="mb-3 w-full break-words whitespace-normal text-center text-base font-bold text-text-primary"
                       >
-                        {partido.nome}
+                        <span
+                          className="inline-flex rounded-md px-2.5 py-1 text-[12px] font-bold tracking-wide"
+                          style={{
+                            backgroundColor: estiloPartido.accent,
+                            color: corTextoSobrePartido(estiloPartido.accent),
+                          }}
+                        >
+                          {partido.nome}
+                        </span>
                       </div>
                     ) : (
                     <div
                       className={cn(
-                        'mb-3 w-full rounded-md px-3 py-2 text-center text-sm font-semibold',
-                        atingiuMinimo ? 'text-text-primary' : 'bg-status-error/10 text-status-error',
+                        'mb-2 w-full px-1 py-1 text-center text-sm font-semibold',
+                        atingiuMinimo ? 'text-text-primary' : 'rounded-md bg-status-error/10 text-status-error',
                       )}
-                      style={atingiuMinimo ? { backgroundColor: estiloPartido.softBg } : undefined}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-0.5 text-text-secondary">
@@ -1738,18 +1751,43 @@ export function ChapasPanel({
                     )}
                     
                     {!atingiuMinimo && (
-                      <div className="w-full mb-2 p-2 bg-status-error/10 border border-status-error/30 rounded text-xs text-status-error text-center">
-                        <div className="font-semibold">⚠️ Não atingiu mínimo</div>
-                        <div className="text-[10px] mt-1">{votosProjetados.toLocaleString('pt-BR')} / {quocienteMinimo.toLocaleString('pt-BR')}</div>
+                      <div className="mb-2 w-full rounded-lg border border-red-200 bg-red-50 px-2 py-1.5 text-center text-[11px] text-red-700">
+                        <div className="font-semibold">Não atingiu o mínimo partidário</div>
+                        <div className="mt-0.5 tabular-nums text-[10px]">
+                          {votosProjetados.toLocaleString('pt-BR')} / {quocienteMinimo.toLocaleString('pt-BR')}
+                        </div>
                       </div>
                     )}
+
+                    <div className="mb-2 grid w-full grid-cols-2 gap-2 border-b border-[#F2F2EE] pb-2">
+                      <div>
+                        <p className="text-[10px] text-[var(--tse-muted)]">Votos projetados</p>
+                        <p className="text-[18px] font-black leading-none tabular-nums text-[var(--tse-text)]">
+                          {votosProjetados.toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-[var(--tse-muted)]">Vagas</p>
+                        <p className="text-[22px] font-black leading-none tabular-nums text-[var(--tse-text)]">
+                          {vagasPartido}
+                        </p>
+                        <p className="mt-0.5 text-[10px] tabular-nums text-[var(--tse-muted)]">
+                          QP {projecaoDecimal}
+                        </p>
+                      </div>
+                    </div>
                     
                     <div
                       data-chapas-partido-body
                       className={`w-full flex flex-col ${modoImpressao ? 'overflow-visible' : 'flex-1 overflow-y-auto'}`}
                     >
                       <div className="space-y-0.5">
-                        <table className="w-full text-xs">
+                        <table className="w-full table-fixed text-xs">
+                          <colgroup>
+                            <col />
+                            <col className="w-[4.75rem]" />
+                            <col className="w-6" />
+                          </colgroup>
                           <tbody>
                             {(() => {
                               const homens = partido.candidatos
@@ -1757,10 +1795,11 @@ export function ChapasPanel({
                                 .filter(({ candidato }) => candidato.nome !== 'VOTOS LEGENDA' && candidato.genero !== 'mulher')
                                 .sort((a, b) => b.candidato.votos - a.candidato.votos)
                               return homens.map(({ candidato: c, originalIdx: candidatoIdx }, idx) => {
+                                const eleito = eleitosSlugs.has(c.nome)
                                 return (
                                 <tr 
                                   key={`homem-${c.nome}-${idx}`}
-                                  className="group relative hover:bg-bg-app transition-colors"
+                                  className="group relative border-b border-[#F7F7F4] hover:bg-[var(--tse-bar)] transition-colors"
                                   onMouseEnter={() => setHoveredRow({ partidoIdx: partidoIdx, candidatoIdx })}
                                   onMouseLeave={() => {
                                     if (!(editingName?.partidoIdx === partidoIdx && editingName?.candidatoIdx === candidatoIdx)) {
@@ -1768,14 +1807,25 @@ export function ChapasPanel({
                                     }
                                   }}
                                 >
-                                  <td className="pr-1 text-left font-normal align-top">
-                                    <div className="flex items-center gap-1">
-                                      <span className="text-xs text-text-secondary">{idx + 1}.</span>
+                                  <td className="max-w-0 py-0.5 pr-1 text-left align-middle font-normal">
+                                    <div className="flex min-w-0 items-center gap-1">
+                                      <span
+                                        title={eleito ? 'Eleito' : undefined}
+                                        className={cn(
+                                          'inline-flex shrink-0 items-center justify-center text-[10px] tabular-nums',
+                                          eleito
+                                            ? 'h-4 min-w-4 rounded-full bg-[var(--tse-green)] px-1 font-bold text-white'
+                                            : 'text-[var(--tse-muted)]',
+                                        )}
+                                      >
+                                        {eleito ? idx + 1 : `${idx + 1}.`}
+                                      </span>
                                       {modoImpressao ? (
-                                        <span className="text-xs font-medium text-text-primary">{c.nome}</span>
+                                        <span className="truncate text-[11px] font-medium" title={c.nome}>{c.nome}</span>
                                       ) : (
                                         <input
                                           type="text"
+                                          title={c.nome}
                                           value={editingName?.partidoIdx === partidoIdx && editingName?.candidatoIdx === candidatoIdx 
                                             ? editingName.tempValue 
                                             : c.nome}
@@ -1795,16 +1845,15 @@ export function ChapasPanel({
                                             }
                                           }}
                                           className={cn(
-                                            'bg-transparent border-b border-border-card outline-none w-32 text-xs py-0.5 px-1 text-text-primary',
-                                            accentBorderFocusClass
+                                            'w-full min-w-0 truncate border-b border-transparent bg-transparent px-0.5 py-0.5 text-[11px] text-[var(--tse-text)] outline-none focus:border-[var(--tse-yellow)]',
                                           )}
                                         />
                                       )}
                                     </div>
                                   </td>
-                                  <td className="text-right whitespace-nowrap font-normal align-top">
+                                  <td className="py-0.5 pl-1 text-right align-middle tabular-nums">
                                     {modoImpressao ? (
-                                      <span className="text-xs font-medium">
+                                      <span className="text-[11px] font-medium">
                                         {Number(c.votos).toLocaleString('pt-BR')}
                                       </span>
                                     ) : (
@@ -1828,15 +1877,11 @@ export function ChapasPanel({
                                               setEditVoto(null)
                                             }
                                           }}
-                                          className={cn(
-                                            'bg-transparent border-b border-card outline-none w-full text-xs py-0.5 px-1 text-right',
-                                            accentBorderFocusClass
-                                          )}
-                                          style={{ textAlign: 'right' }}
+                                          className="w-full border-b border-[var(--tse-yellow)] bg-transparent py-0.5 text-right text-[11px] outline-none"
                                         />
                                       ) : (
                                         <span
-                                          className="cursor-pointer select-text"
+                                          className="cursor-pointer select-text text-[11px]"
                                           onClick={() => setEditVoto({ partidoIdx: partidoIdx, candidatoIdx })}
                                         >
                                           {Number(c.votos).toLocaleString('pt-BR')}
@@ -1844,7 +1889,7 @@ export function ChapasPanel({
                                       )
                                     )}
                                   </td>
-                                  <td className="pl-2 text-right whitespace-nowrap font-normal align-top w-8">
+                                  <td className="w-6 py-0.5 pl-0.5 text-right align-middle">
                                     {(hoveredRow?.partidoIdx === partidoIdx && hoveredRow?.candidatoIdx === candidatoIdx) || 
                                      (editingName?.partidoIdx === partidoIdx && editingName?.candidatoIdx === candidatoIdx) ? (
                                       <button
@@ -1853,9 +1898,9 @@ export function ChapasPanel({
                                             handleExcluirCandidato(partidoIdx, candidatoIdx)
                                           }
                                         }}
-                                        className="rounded p-1 text-status-error hover:bg-status-error/10 hover:text-status-danger"
+                                        className="rounded p-0.5 text-red-600 hover:bg-red-50"
                                       >
-                                        <Trash2 className="h-4 w-4" />
+                                        <Trash2 className="h-3.5 w-3.5" />
                                       </button>
                                     ) : null}
                                   </td>
@@ -1865,9 +1910,14 @@ export function ChapasPanel({
                           </tbody>
                         </table>
 
-                        <div className="border-t border-border-card my-1"></div>
+                        <div className="my-1 border-t border-[#EEEEEE]"></div>
 
-                        <table className="w-full text-xs">
+                        <table className="w-full table-fixed text-xs">
+                          <colgroup>
+                            <col />
+                            <col className="w-[4.75rem]" />
+                            <col className="w-6" />
+                          </colgroup>
                           <tbody>
                             {(() => {
                               const mulheres = partido.candidatos
@@ -1875,6 +1925,7 @@ export function ChapasPanel({
                                 .filter(({ candidato }) => candidato.nome !== 'VOTOS LEGENDA' && candidato.genero === 'mulher')
                                 .sort((a, b) => b.candidato.votos - a.candidato.votos)
                               return mulheres.map(({ candidato: c, originalIdx: candidatoIdx }, idx) => {
+                                const eleito = eleitosSlugs.has(c.nome)
                                 return (
                                 <tr 
                                   key={`mulher-${c.nome}-${idx}`}
@@ -1886,14 +1937,25 @@ export function ChapasPanel({
                                     }
                                   }}
                                 >
-                                  <td className="pr-1 text-left font-normal align-top">
-                                    <div className="flex items-center gap-1">
-                                      <span className="text-xs text-text-secondary">{idx + 1}.</span>
+                                  <td className="max-w-0 py-0.5 pr-1 text-left align-middle font-normal">
+                                    <div className="flex min-w-0 items-center gap-1">
+                                      <span
+                                        title={eleito ? 'Eleito' : undefined}
+                                        className={cn(
+                                          'inline-flex shrink-0 items-center justify-center text-[10px] tabular-nums',
+                                          eleito
+                                            ? 'h-4 min-w-4 rounded-full bg-[var(--tse-green)] px-1 font-bold text-white'
+                                            : 'text-[var(--tse-muted)]',
+                                        )}
+                                      >
+                                        {eleito ? idx + 1 : `${idx + 1}.`}
+                                      </span>
                                       {modoImpressao ? (
-                                        <span className="text-xs font-medium text-text-primary">{c.nome}</span>
+                                        <span className="truncate text-[11px] font-medium" title={c.nome}>{c.nome}</span>
                                       ) : (
                                         <input
                                           type="text"
+                                          title={c.nome}
                                           value={editingName?.partidoIdx === partidoIdx && editingName?.candidatoIdx === candidatoIdx 
                                             ? editingName.tempValue 
                                             : c.nome}
@@ -1912,17 +1974,14 @@ export function ChapasPanel({
                                               e.currentTarget.blur()
                                             }
                                           }}
-                                          className={cn(
-                                            'bg-transparent border-b border-border-card outline-none w-32 text-xs py-0.5 px-1 text-text-primary',
-                                            accentBorderFocusClass
-                                          )}
+                                          className="w-full min-w-0 truncate border-b border-transparent bg-transparent px-0.5 py-0.5 text-[11px] text-[var(--tse-text)] outline-none focus:border-[var(--tse-yellow)]"
                                         />
                                       )}
                                     </div>
                                   </td>
-                                  <td className="pl-1 text-right whitespace-nowrap font-normal align-top">
+                                  <td className="py-0.5 pl-1 text-right align-middle tabular-nums">
                                     {modoImpressao ? (
-                                      <span className={cn('text-xs font-semibold', accentTextClass)}>
+                                      <span className="text-[11px] font-semibold">
                                         {Number(c.votos).toLocaleString('pt-BR')}
                                       </span>
                                     ) : (
@@ -1946,15 +2005,11 @@ export function ChapasPanel({
                                               setEditVoto(null)
                                             }
                                           }}
-                                          className={cn(
-                                            'bg-transparent border-b border-border-card outline-none text-xs py-0.5 px-1 text-right text-text-primary',
-                                            accentBorderFocusClass
-                                          )}
-                                          style={{ textAlign: 'right' }}
+                                          className="w-full border-b border-[var(--tse-yellow)] bg-transparent py-0.5 text-right text-[11px] outline-none"
                                         />
                                       ) : (
                                         <span
-                                          className={cn('cursor-pointer select-text font-semibold', accentTextClass)}
+                                          className="cursor-pointer select-text text-[11px] font-semibold"
                                           onClick={() => setEditVoto({ partidoIdx: partidoIdx, candidatoIdx })}
                                         >
                                           {Number(c.votos).toLocaleString('pt-BR')}
@@ -1962,7 +2017,7 @@ export function ChapasPanel({
                                       )
                                     )}
                                   </td>
-                                  <td className="pl-1 text-right font-normal align-top w-6">
+                                  <td className="w-6 py-0.5 pl-0.5 text-right align-middle">
                                     {(hoveredRow?.partidoIdx === partidoIdx && hoveredRow?.candidatoIdx === candidatoIdx) || 
                                      (editingName?.partidoIdx === partidoIdx && editingName?.candidatoIdx === candidatoIdx) ? (
                                       <button
@@ -1971,7 +2026,7 @@ export function ChapasPanel({
                                             handleExcluirCandidato(partidoIdx, candidatoIdx)
                                           }
                                         }}
-                                        className="text-status-error hover:text-status-error/80 hover:bg-status-error/10 p-0.5 rounded"
+                                        className="rounded p-0.5 text-red-600 hover:bg-red-50"
                                       >
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </button>
@@ -1985,9 +2040,9 @@ export function ChapasPanel({
                       </div>
 
                       {/* Input de Votos de Legenda */}
-                      <div className="mt-3 pt-2 border-t border-card">
+                      <div className="mt-2 border-t border-[#EEEEEE] pt-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-text-primary">VOTOS LEGENDA:</span>
+                          <span className="text-[11px] font-semibold text-[var(--tse-muted)]">Votos de legenda</span>
                           {modoImpressao ? (
                             <span className="text-xs font-semibold text-text-primary">
                               {(votosLegenda[partido.nome] || 0).toLocaleString('pt-BR')}
@@ -2042,416 +2097,101 @@ export function ChapasPanel({
                       {!modoImpressao ? (
                         <button
                           onClick={() => setDialogAberto(partidoIdx)}
-                          className={cn(
-                            'mt-2 px-3 py-1 text-xs rounded flex items-center gap-1 justify-center self-center',
-                            isFederalCockpit
-                              ? 'bg-[#0ea5b7]/18 text-[#0ea5b7] hover:bg-[#0ea5b7]/28'
-                              : 'bg-accent-gold-soft text-accent-gold hover:bg-accent-gold-soft/80'
-                          )}
+                          className={cn(tseBotaoCinzaClass, 'mt-2 self-center')}
                         >
-                          <Plus className="h-3 w-3" />
-                          Adicionar Candidato
+                          <Plus className={tseBotaoIconeClass} />
+                          Adicionar candidato
                         </button>
                       ) : null}
                     </div>
 
                     <div
                       data-chapas-partido-rodape
-                      className={cn('w-full pt-2', modoImpressao ? 'mt-0 border-t border-card' : 'mt-auto')}
+                      className={cn(
+                        'w-full border-t border-[#EEEEEE] pt-2',
+                        modoImpressao ? 'mt-2' : 'mt-auto',
+                      )}
                     >
-                      <div className="font-bold text-xs mb-0.5 text-center">VOTOS PROJETADOS</div>
-                      <div className="text-base font-extrabold mb-1 text-center">{getVotosProjetados(partido.candidatos, partido.nome).toLocaleString('pt-BR')}</div>
-                      <div className="font-bold text-xs mb-0.5 text-center">PROJEÇÃO ELEITOS</div>
-                      <div className="text-base font-extrabold mb-1 text-center">{getProjecaoEleitos(getVotosProjetados(partido.candidatos, partido.nome))}</div>
-
-                      {modoImpressao ? (
-                        feedbackVagasChip ? (
-                          <div
-                            data-chapas-feedback-print
-                            className="mb-2 w-full max-w-none box-border overflow-visible rounded-md border border-card bg-background px-3 py-2.5 text-left"
-                          >
-                            <p
-                              className={cn(
-                                'm-0 text-sm font-semibold leading-snug break-words',
-                                feedbackVagasChip.tone === 'positive' && 'text-status-success',
-                                feedbackVagasChip.tone === 'negative' && 'text-status-error',
-                                feedbackVagasChip.tone === 'neutral' && 'text-text-primary'
-                              )}
-                            >
-                              {feedbackVagasChip.text}
+                      {modoImpressao && feedbackVagasChip ? (
+                        <div
+                          data-chapas-feedback-print
+                          className="mb-2 w-full rounded-md border border-[#EAEAE5] bg-[#FAFAF8] px-3 py-2 text-left text-[12px]"
+                        >
+                          <p className="m-0 font-semibold">{feedbackVagasChip.text}</p>
+                          {feedbackVagasChip.segundaLinha ? (
+                            <p className="m-0 mt-1 text-[11px] text-red-700">{feedbackVagasChip.segundaLinha}</p>
+                          ) : null}
+                          {feedbackVagasChip.notaImpacto ? (
+                            <p className="m-0 mt-1 whitespace-pre-line text-[10px] text-[var(--tse-muted)]">
+                              {feedbackVagasChip.notaImpacto}
                             </p>
-                            {feedbackVagasChip.segundaLinha ? (
-                              <p className="m-0 mt-2 break-words text-xs font-semibold leading-relaxed text-status-error">
-                                {feedbackVagasChip.segundaLinha}
-                              </p>
-                            ) : null}
-                            {feedbackVagasChip.notaImpacto ? (
-                              <div className="mt-2 space-y-1.5 overflow-visible border-t border-card pt-2">
-                                {feedbackVagasChip.notaImpacto.split('\n').map((linha, idxLinha) => (
-                                  <p
-                                    key={idxLinha}
-                                    className="m-0 text-[11px] leading-relaxed text-text-primary break-words"
-                                  >
-                                    {linha}
-                                  </p>
-                                ))}
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : null
+                          ) : null}
+                        </div>
                       ) : (
-                        <div className="mb-1 flex min-h-[10rem] w-full items-start justify-center px-0.5">
-                          {feedbackVagasChip ? (
-                            <span
-                              className={cn(
-                                'inline-flex max-w-full flex-col items-center justify-center gap-1 rounded-lg border px-2 py-1 text-center text-[11px] font-medium leading-tight tracking-tight',
-                                feedbackVagasChip.tone === 'positive' &&
-                                  'border-status-success/35 bg-status-success/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]',
-                                feedbackVagasChip.tone === 'negative' &&
-                                  'border-status-error/35 bg-status-error/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]',
-                                feedbackVagasChip.tone === 'neutral' && 'border-card bg-surface/95'
-                              )}
-                              title={
-                                [
+                        <ChapasMargensCompactas
+                          resultado={margemRaw}
+                          detalheTecnico={
+                            feedbackVagasChip
+                              ? [
                                   feedbackVagasChip.text,
                                   feedbackVagasChip.segundaLinha,
                                   feedbackVagasChip.notaImpacto,
                                 ]
                                   .filter(Boolean)
                                   .join('\n')
-                              }
-                            >
-                              <span
-                                className={cn(
-                                  feedbackVagasChip.tone === 'positive' && 'text-status-success',
-                                  feedbackVagasChip.tone === 'negative' && 'text-status-error',
-                                  feedbackVagasChip.tone === 'neutral' && 'text-text-secondary'
-                                )}
-                              >
-                                {feedbackVagasChip.text}
-                              </span>
-                              {feedbackVagasChip.segundaLinha ? (
-                                <span className="text-[10px] font-semibold leading-tight text-status-error">
-                                  {feedbackVagasChip.segundaLinha}
-                                </span>
-                              ) : null}
-                              {feedbackVagasChip.notaImpacto ? (
-                                <span className="w-full max-w-full text-left text-[9px] font-normal leading-snug text-secondary whitespace-pre-line">
-                                  {feedbackVagasChip.notaImpacto}
-                                </span>
-                              ) : null}
-                            </span>
-                          ) : null}
-                        </div>
+                              : undefined
+                          }
+                        />
                       )}
-                      <div className="text-[10px] text-muted mb-1 text-center">{getVotosProjetados(partido.candidatos, partido.nome).toLocaleString('pt-BR')} / {quociente.toLocaleString('pt-BR')} = {getProjecaoEleitos(getVotosProjetados(partido.candidatos, partido.nome))}</div>
                     </div>
                   </div>
                 )
               })}
           </div>
+            )
+          })()}
 
-          {/* Seção de detalhes das sobras - Método D'Hondt (largura alinhada ao grid de partidos acima) */}
-          <div className={cn(sectionShellClass, 'mt-4 w-full min-w-0')}>
-            <ChapasSectionTitle icon={BarChart3}>
-              Cálculo de Sobras - Método D&apos;Hondt (Legislação Brasileira)
-            </ChapasSectionTitle>
-            <div className="text-sm text-text-primary mb-3">
-              <strong>Fórmula:</strong> Quociente Partidário = Votos ÷ (Vagas Obtidas + 1)
-            </div>
-            
-            <div data-chapas-sobras-grid className="grid grid-cols-5 gap-4">
-              {(() => {
-                const { ordenadosPorSobras } = calcularSobras()
-                
-                return ordenadosPorSobras.map((resultado, index) => (
-                  <div key={resultado.partido} className={innerPanelClass}>
-                    <div className="font-semibold text-sm mb-2 text-text-primary">
-                      {resultado.partido}
-                    </div>
-                    
-                    <div className="space-y-1 text-xs">
-                      <div className="flex justify-between">
-                        <span>Votos Totais:</span>
-                        <span className="font-medium">{resultado.votosTotal.toLocaleString('pt-BR')}</span>
-                      </div>
-                      
-                      <div className="flex justify-between">
-                        <span>Vagas Diretas:</span>
-                        <span className="font-medium">{resultado.vagasDiretas}</span>
-                      </div>
-                      
-                      <div className="flex justify-between">
-                        <span>Projeção:</span>
-                        <span className="font-medium">{resultado.projecaoEleitos}</span>
-                      </div>
-                      
-                      <div className="border-t pt-1 mt-2">
-                        <div className="flex justify-between">
-                          <span>Quociente Partidário:</span>
-                          <span className="font-bold text-text-primary">
-                            {resultado.quocientePartidario.toLocaleString('pt-BR', { 
-                              minimumFractionDigits: 2, 
-                              maximumFractionDigits: 2 
-                            })}
-                          </span>
-                        </div>
-                        
-                        <div className="text-xs text-muted mt-1 whitespace-nowrap">
-                          {resultado.votosTotal.toLocaleString('pt-BR')} ÷ ({resultado.vagasDiretas} + 1) = {resultado.quocientePartidario.toLocaleString('pt-BR', { 
-                            minimumFractionDigits: 2, 
-                            maximumFractionDigits: 2 
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              })()}
-            </div>
-            
-            {/* Seção de distribuição completa das vagas */}
-            <div className={cn(sectionShellClass, 'mt-4')}>
-              <ChapasSectionTitle icon={Target}>
-                Distribuição Completa das {numVagas} Vagas - Método D&apos;Hondt
-              </ChapasSectionTitle>
-              
-              {(() => {
-                const simulacao = simularDistribuicaoCompleta()
-                
-                return (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className={innerPanelClass}>
-                        <ChapasSectionTitle icon={BarChart3} size="sm">
-                          Resumo das Vagas
-                        </ChapasSectionTitle>
-                        <div className="text-xs space-y-1">
-                          <div className="flex justify-between">
-                            <span>Vagas Diretas:</span>
-                            <span className="font-medium">{simulacao.vagasDistribuidas}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Vagas por Sobras:</span>
-                            <span className="font-medium">{simulacao.vagasRestantes}</span>
-                          </div>
-                          <div className="flex justify-between font-bold">
-                            <span>Total de Vagas:</span>
-                            <span>{simulacao.totalVagas}</span>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className={innerPanelClass}>
-                        <ChapasSectionTitle icon={Trophy} size="sm">
-                          Vagas por Partido
-                        </ChapasSectionTitle>
-                        <div className="text-xs space-y-1">
-                          {simulacao.partidosComVagas.map(partido => (
-                            <div key={partido.partido} className="flex justify-between">
-                              <span>{partido.partido}:</span>
-                              <span className="font-medium">{partido.vagasObtidas} vaga{partido.vagasObtidas !== 1 ? 's' : ''}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
+          {/* Distribuição das sobras + eleitos */}
+          {(() => {
+            const simulacao = calcularDistribuicaoDHondt()
+            let gruposEleitos: Array<{
+              partido: string
+              candidatos: ReturnType<typeof calcularCandidatosEleitos>
+            }> = []
+            try {
+              const candidatosEleitos = calcularCandidatosEleitos()
+              const porPartido = candidatosEleitos.reduce((acc, candidato) => {
+                if (!candidato?.partido) return acc
+                if (!acc[candidato.partido]) acc[candidato.partido] = []
+                acc[candidato.partido].push(candidato)
+                return acc
+              }, {} as Record<string, typeof candidatosEleitos>)
+              gruposEleitos = ordenarPartidos(
+                Object.keys(porPartido).map((nomePartido) => ({
+                  nome: nomePartido,
+                  candidatos: porPartido[nomePartido] || [],
+                })),
+              )
+                .filter((item) => item.candidatos.length > 0)
+                .map((item) => ({ partido: item.nome, candidatos: item.candidatos }))
+            } catch {
+              gruposEleitos = []
+            }
 
-                    {/* Histórico das sobras */}
-                    <div className={innerPanelClass}>
-                      <ChapasSectionTitle icon={ClipboardList} size="sm">
-                        Histórico das Sobras - Método D&apos;Hondt
-                      </ChapasSectionTitle>
-                      <div className="text-xs space-y-3">
-                        {simulacao.historicoSobras.map((sobra, index) => {
-                          const quocientesRodada = simulacao.partidosComVagas
-                            .filter(p => p.vagasObtidas > 0 || index === 0)
-                            .map(p => {
-                              let vagasAntes: number
-                              if (index === 0) {
-                                vagasAntes = p.vagasDiretas
-                              } else {
-                                let vagasGanhasAteAgora = 0
-                                for (let j = 0; j < index; j++) {
-                                  if (simulacao.historicoSobras[j].partido === p.partido) {
-                                    vagasGanhasAteAgora++
-                                  }
-                                }
-                                vagasAntes = p.vagasDiretas + vagasGanhasAteAgora
-                              }
-                              
-                              return {
-                                partido: p.partido,
-                                votos: p.votosTotal,
-                                vagasAntes: vagasAntes,
-                                quocientePartidario: p.votosTotal / (vagasAntes + 1)
-                              }
-                            })
-                            .sort((a, b) => b.quocientePartidario - a.quocientePartidario)
-
-                          return (
-                            <div key={index} className={innerPanelClass}>
-                              <div className="mb-2 flex items-center gap-3 rounded bg-surface p-2">
-                                <span className="inline-flex items-center gap-1.5 font-bold text-text-primary">
-                                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#f2d06b] text-[#2b2d31]" aria-hidden>
-                                    <Crosshair className="h-3 w-3" strokeWidth={2.25} />
-                                  </span>
-                                  Rodada {sobra.rodada}
-                                </span>
-                                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-secondary" aria-hidden />
-                                <span className="rounded bg-background/70 px-2 py-1 font-medium">{sobra.partido}</span>
-                                <span className="text-secondary">ganha a</span>
-                                <span className="rounded bg-background/70 px-2 py-1 font-bold text-text-primary">Vaga #{sobra.vaga}</span>
-                              </div>
-
-                              <div className="mb-2 rounded bg-surface p-2">
-                                <div className="mb-1 flex items-center gap-1.5 font-semibold text-text-primary">
-                                  <Calculator className="h-3.5 w-3.5 shrink-0 text-[#2b2d31]" strokeWidth={2.25} aria-hidden />
-                                  Cálculo dos Quocientes Partidários:
-                                </div>
-                                <div className="space-y-1">
-                                  {quocientesRodada.map((q) => (
-                                    <div key={q.partido} className={`flex justify-between items-center p-1 rounded ${
-                                      q.partido === sobra.partido ? 'bg-background/70' : 'bg-background'
-                                    }`}>
-                                      <span className="font-medium">{q.partido}:</span>
-                                      <span className="text-xs text-secondary">
-                                        {q.votos.toLocaleString('pt-BR')} ÷ ({q.vagasAntes} + 1) = 
-                                      </span>
-                                      <span className="font-bold text-text-primary">
-                                        {q.quocientePartidario.toLocaleString('pt-BR', { 
-                                          minimumFractionDigits: 2, 
-                                          maximumFractionDigits: 2 
-                                        })}
-                                      </span>
-                                      {q.partido === sobra.partido && (
-                                        <span className="ml-2 inline-flex items-center gap-1 font-bold text-secondary">
-                                          <Trophy className="h-3 w-3" strokeWidth={2.25} aria-hidden />
-                                          MAIOR
-                                        </span>
-                                      )}
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-
-                              <div className="rounded bg-background/70 p-2">
-                                <div className="flex items-start gap-1.5 font-semibold text-text-primary">
-                                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2b2d31]" strokeWidth={2.25} aria-hidden />
-                                  <span>
-                                    Resultado: {sobra.partido} ganha a Vaga #{sobra.vaga} com quociente partidário de{' '}
-                                    {sobra.quocientePartidario.toLocaleString('pt-BR', { 
-                                      minimumFractionDigits: 2, 
-                                      maximumFractionDigits: 2 
-                                    })}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Seção dos candidatos eleitos */}
-                    <div className={innerPanelClass}>
-                      <ChapasSectionTitle icon={Users} size="sm">
-                        Candidatos Eleitos
-                      </ChapasSectionTitle>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                        {(() => {
-                          try {
-                            const candidatosEleitos = calcularCandidatosEleitos()
-                            
-                            if (!candidatosEleitos || candidatosEleitos.length === 0) {
-                              return (
-                                <div className="col-span-full text-center text-muted py-4">
-                                  Nenhum candidato eleito encontrado
-                                </div>
-                              )
-                            }
-                            
-                            const candidatosPorPartido = candidatosEleitos.reduce((acc, candidato) => {
-                              if (candidato && candidato.partido) {
-                                if (!acc[candidato.partido]) {
-                                  acc[candidato.partido] = []
-                                }
-                                acc[candidato.partido].push(candidato)
-                              }
-                              return acc
-                            }, {} as { [partido: string]: typeof candidatosEleitos })
-
-                            const partidosOrdenados = ordenarPartidos(
-                              Object.keys(candidatosPorPartido).map(nomePartido => ({ 
-                                nome: nomePartido, 
-                                candidatos: candidatosPorPartido[nomePartido] || [] 
-                              }))
-                            ).filter(item => item.candidatos.length > 0)
-
-                            return partidosOrdenados.map(({ nome: partido, candidatos }) => {
-                              const estilo = estiloCabecalhoPartido(partido)
-                              return (
-                              <div
-                                key={partido}
-                                className={cn(innerPanelClass, 'overflow-hidden border-border-card')}
-                              >
-                                <div
-                                  className="mb-2 flex items-center justify-center rounded-md px-2 py-2"
-                                  style={{ backgroundColor: estilo.softBg }}
-                                >
-                                  <span
-                                    className="inline-flex rounded-md px-2.5 py-1 text-[12px] font-bold tracking-wide"
-                                    style={{
-                                      backgroundColor: estilo.accent,
-                                      color: corTextoSobrePartido(estilo.accent),
-                                    }}
-                                  >
-                                    {partido}
-                                  </span>
-                                </div>
-                                <div className="space-y-2">
-                                  {candidatos.map((candidato, index) => (
-                                    <div key={index} className="flex items-center justify-between rounded bg-background p-2 text-xs">
-                                      <div className="flex items-center gap-2">
-                                        <span
-                                          className="inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-[10px] font-bold"
-                                          style={{
-                                            backgroundColor: estilo.softBg,
-                                            color: estilo.accent,
-                                          }}
-                                        >
-                                          #{candidato.posicao}
-                                        </span>
-                                        <span className="font-medium">{candidato.nome}</span>
-                                      </div>
-                                      <div className="text-right">
-                                        <div className="font-semibold">
-                                          {candidato.votos.toLocaleString('pt-BR')}
-                                        </div>
-                                        <div className={`text-xs ${candidato.tipoEleicao === 'direta' ? 'text-green-600' : 'text-orange-600'}`}>{candidato.tipoEleicao === 'direta' ? 'Direta' : 'Sobra'}</div>
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                              )
-                            })
-                          } catch (error) {
-                            return (
-                              <div className="col-span-full py-4 text-center text-status-error">
-                                Erro ao carregar candidatos eleitos
-                              </div>
-                            )
-                          }
-                        })()}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })()}
-            </div>
+            return (
+              <div className="mt-1 flex w-full min-w-0 flex-col gap-3">
+                <ChapasSobrasTabela
+                  partidosComVagas={simulacao.partidosComVagas}
+                  historicoSobras={simulacao.historicoSobras}
+                  vagasDiretasTotal={simulacao.vagasDistribuidas}
+                  vagasSobrasTotal={simulacao.vagasRestantes}
+                  totalVagas={simulacao.totalVagas}
+                />
+                <ChapasEleitosCompacto grupos={gruposEleitos} />
+              </div>
+            )
+          })()}
           </div>
-        </div>
         </div>
 
         {/* Modal para adicionar novo candidato */}

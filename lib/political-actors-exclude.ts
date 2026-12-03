@@ -18,8 +18,10 @@ export function isExcludedPoliticalActorSlug(slug: string | null | undefined): b
   return s.includes('instagram') && s.includes('causa') && s.includes('animal')
 }
 
-export function filterOutExcludedPoliticalActors<T extends { slug?: string | null }>(
-  actors: readonly T[],
-): T[] {
-  return actors.filter((a) => !isExcludedPoliticalActorSlug(a.slug))
+export function filterOutExcludedPoliticalActors<
+  T extends { slug?: string | null; name?: string | null },
+>(actors: readonly T[]): T[] {
+  return actors.filter(
+    (a) => !isExcludedPoliticalActorSlug(a.slug) && !isExcludedPoliticalActorSlug(a.name),
+  )
 }
