@@ -100,6 +100,17 @@ function cellsOf(row: LiderancaDepEstadualExportRow): string[] {
   ]
 }
 
+/** PDF sempre agrupa por cidade (depois liderança). */
+function ordenarPorCidade(
+  rows: readonly LiderancaDepEstadualExportRow[],
+): LiderancaDepEstadualExportRow[] {
+  return [...rows].sort(
+    (a, b) =>
+      a.municipio.localeCompare(b.municipio, 'pt-BR', { sensitivity: 'base' }) ||
+      a.lideranca.localeCompare(b.lideranca, 'pt-BR', { sensitivity: 'base' }),
+  )
+}
+
 /** Converte as linhas filtradas da tela para o formato de exportação. */
 export function buildLiderancasDepEstadualExportRows(
   rows: readonly LiderancaDepEstadual2026Row[],
@@ -160,18 +171,19 @@ export function exportarLiderancasDepEstadualPdf(
   ensureJspdfAutotable()
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
   const pdf = doc as JsPdfWithAutoTable
+  const rows = ordenarPorCidade(opts.rows)
 
   pdf.setFontSize(12)
   pdf.setFont('helvetica', 'bold')
   pdf.text('Lideranças · Dep. estadual 2026', 14, 14)
   pdf.setFontSize(8)
   pdf.setFont('helvetica', 'normal')
-  pdf.text(metaLinhas(opts).join(' · '), 14, 20)
+  pdf.text([...metaLinhas(opts), 'Organização: por município'].join(' · '), 14, 20)
 
   pdf.autoTable({
     startY: 24,
     head: [Array.from(HEADERS)],
-    body: opts.rows.map(cellsOf),
+    body: rows.map(cellsOf),
     styles: {
       fontSize: 7,
       cellPadding: 1.2,
