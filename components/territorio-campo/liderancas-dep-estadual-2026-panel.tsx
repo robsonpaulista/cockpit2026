@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { FileSpreadsheet, FileText, Loader2 } from 'lucide-react'
 import {
   compareTerritorioNumber,
   compareTerritorioText,
@@ -16,9 +17,16 @@ import {
   TseStatus,
   TseThOrdenavel,
   TseVazio,
+  tseBotaoCinzaClass,
+  tseBotaoIconeClass,
   tseTabela,
 } from '@/components/tse/tse-ui'
 import type { LiderancaDepEstadual2026Row } from '@/lib/territorio-campo/liderancas-dep-estadual-2026'
+import {
+  buildLiderancasDepEstadualExportRows,
+  exportarLiderancasDepEstadual,
+  type LiderancaDepEstadualExportFormat,
+} from '@/lib/territorio-campo/liderancas-dep-estadual-2026-export'
 import {
   canonicalizeLiderancaAtual,
   isLiderancaAtualEmDialogo,
@@ -29,7 +37,14 @@ import { cn } from '@/lib/utils'
 
 type FiltroLiderancaAtual = 'todos' | 'sim' | 'em_dialogo' | 'nao'
 type FiltroDepEstadual = 'todos' | 'com_dep' | 'sem_dep'
-type SortCol = 'municipio' | 'lideranca' | 'dep' | 'votos' | 'partido' | 'situacao'
+type SortCol =
+  | 'municipio'
+  | 'lideranca'
+  | 'dep'
+  | 'votos'
+  | 'jadyel'
+  | 'partido'
+  | 'situacao'
 
 const PAGE_SIZE = 40
 const TEXT_SORT_COLS: readonly SortCol[] = [
@@ -112,6 +127,7 @@ export function LiderancasDepEstadual2026Panel() {
   const [sortCol, setSortCol] = useState<SortCol>('votos')
   const [sortAsc, setSortAsc] = useState<boolean>(false)
   const [limite, setLimite] = useState<number>(PAGE_SIZE)
+  const [exportando, setExportando] = useState<LiderancaDepEstadualExportFormat | null>(null)
   const [meta, setMeta] = useState<{ total: number; comDep: number; comMatch: number }>({
     total: 0,
     comDep: 0,
@@ -200,6 +216,13 @@ export function LiderancasDepEstadual2026Panel() {
           compareTerritorioText(a.situacao || 'zzz', b.situacao || 'zzz', sortAsc) || porCidade
         )
       }
+      if (sortCol === 'jadyel') {
+        return (
+          compareTerritorioNumber(a.votosJadyel2026 ?? -1, b.votosJadyel2026 ?? -1, sortAsc) ||
+          porCidade ||
+          porNome
+        )
+      }
       return (
         compareTerritorioNumber(a.votos2026 ?? -1, b.votos2026 ?? -1, sortAsc) ||
         porCidade ||
@@ -224,6 +247,34 @@ export function LiderancasDepEstadual2026Panel() {
     const next = toggleTerritorioSort(sortCol, sortAsc, col, TEXT_SORT_COLS)
     setSortCol(next.column)
     setSortAsc(next.asc)
+  }
+
+  const filtrosResumoExport = useMemo(() => {
+    const partes: string[] = []
+    if (filtroLideranca !== 'todos') {
+      const label = FILTRO_SIT_OPCOES.find((o) => o.id === filtroLideranca)?.label
+      if (label) partes.push(`Sit. liderança: ${label}`)
+    }
+    if (filtroDep !== 'todos') {
+      const label = FILTRO_DEP_OPCOES.find((o) => o.id === filtroDep)?.label
+      if (label) partes.push(`Dep.: ${label}`)
+    }
+    if (busca.trim()) partes.push(`Busca: ${busca.trim()}`)
+    return partes
+  }, [busca, filtroDep, filtroLideranca])
+
+  const handleExportar = (formato: LiderancaDepEstadualExportFormat) => {
+    if (rowsOrdenadas.length === 0 || exportando) return
+    setExportando(formato)
+    try {
+      exportarLiderancasDepEstadual(formato, {
+        rows: buildLiderancasDepEstadualExportRows(rowsOrdenadas),
+        municipioFiltro: municipio || null,
+        filtrosResumo: filtrosResumoExport,
+      })
+    } finally {
+      setExportando(null)
+    }
   }
 
   if (loading) return <TseCarregando texto="Cruzando lideranças com votos 2026…" />
@@ -253,7 +304,7 @@ export function LiderancasDepEstadual2026Panel() {
             </p>
           </div>
           <p className="mt-1 text-[13px] font-medium text-[var(--tse-muted)]">
-            Votos nominais do deputado estadual cadastrado na liderança, na cidade dela
+            Votos do dep. estadual cadastrado e do Jadyel (Dep. Federal 2026) na cidade da liderança
             {!municipio && meta.total > 0
               ? ` · cadastro: ${fmt(meta.total)} (${fmt(meta.comMatch)} casados)`
               : ''}
@@ -295,12 +346,44 @@ export function LiderancasDepEstadual2026Panel() {
             onChange={setFiltroDep}
           />
         </div>
-        <TseBusca
-          value={busca}
-          onChange={setBusca}
-          placeholder="Buscar liderança, município ou dep. estadual…"
-          className="w-full sm:w-72"
-        />
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <TseBusca
+            value={busca}
+            onChange={setBusca}
+            placeholder="Buscar liderança, município ou dep. estadual…"
+            className="w-full sm:w-72"
+          />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={rowsOrdenadas.length === 0 || exportando != null}
+              onClick={() => handleExportar('xlsx')}
+              className={tseBotaoCinzaClass}
+              title="Exportar seleção filtrada em Excel"
+            >
+              {exportando === 'xlsx' ? (
+                <Loader2 className={cn(tseBotaoIconeClass, 'animate-spin')} aria-hidden />
+              ) : (
+                <FileSpreadsheet className={tseBotaoIconeClass} aria-hidden />
+              )}
+              Excel
+            </button>
+            <button
+              type="button"
+              disabled={rowsOrdenadas.length === 0 || exportando != null}
+              onClick={() => handleExportar('pdf')}
+              className={tseBotaoCinzaClass}
+              title="Exportar seleção filtrada em PDF"
+            >
+              {exportando === 'pdf' ? (
+                <Loader2 className={cn(tseBotaoIconeClass, 'animate-spin')} aria-hidden />
+              ) : (
+                <FileText className={tseBotaoIconeClass} aria-hidden />
+              )}
+              PDF
+            </button>
+          </div>
+        </div>
       </div>
 
       {rowsOrdenadas.length === 0 ? (
@@ -336,7 +419,16 @@ export function LiderancasDepEstadual2026Panel() {
                   sortAsc={sortAsc}
                   onSort={alternarSort}
                 >
-                  Votos 2026
+                  Votos dep. est.
+                </TseThOrdenavel>
+                <TseThOrdenavel
+                  col="jadyel"
+                  alinhar="right"
+                  sortCol={sortCol}
+                  sortAsc={sortAsc}
+                  onSort={alternarSort}
+                >
+                  Jadyel 2026
                 </TseThOrdenavel>
                 <TseThOrdenavel
                   col="partido"
@@ -396,6 +488,15 @@ export function LiderancasDepEstadual2026Panel() {
                         </span>
                       ) : row.depEstadual ? (
                         <span className="text-[11px] font-medium text-[var(--tse-muted)]">Sem match</span>
+                      ) : (
+                        <span className="text-[var(--tse-zero)]">—</span>
+                      )}
+                    </td>
+                    <td className={cn(tseTabela.td, 'text-right tabular-nums')}>
+                      {row.votosJadyel2026 != null ? (
+                        <span className="font-semibold text-[var(--tse-text)]">
+                          {fmt(row.votosJadyel2026)}
+                        </span>
                       ) : (
                         <span className="text-[var(--tse-zero)]">—</span>
                       )}
