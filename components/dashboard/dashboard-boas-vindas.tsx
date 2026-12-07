@@ -2,6 +2,7 @@
 
 import { LogOut, Loader2 } from 'lucide-react'
 import { TSE_TOKENS } from '@/components/tse/tse-tokens'
+import { DemoFluxoBotao } from '@/components/dashboard/demo-fluxo/demo-fluxo-botao'
 
 function primeiroNome(name: string | undefined, email: string | undefined): string {
   if (name?.trim()) {
@@ -80,6 +81,12 @@ export function DashboardBoasVindas({
             Sua sessão está ativa. Selecione no menu lateral o módulo que deseja consultar: painéis,
             indicadores e ferramentas liberados para o seu perfil.
           </p>
+
+          {semModulos ? null : (
+            <div className="mt-7">
+              <DemoFluxoBotao />
+            </div>
+          )}
 
           {semModulos ? (
             <div className="mt-6 w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-left text-[13px] text-red-800">

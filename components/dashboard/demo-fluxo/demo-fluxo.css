@@ -1,0 +1,75 @@
+/* Demo do fluxo do Cockpit X. Cores só via tokens TSE (--tse-*), definidos no style do modal. */
+
+@keyframes demo-fluxo-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes demo-fluxo-timer {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-fluxo-pulso {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--tse-yellow) 60%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--tse-yellow) 0%, transparent);
+  }
+}
+
+@keyframes demo-fluxo-cabeca {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+}
+
+.demo-fluxo-entrada {
+  animation: demo-fluxo-entrada 380ms ease-out both;
+}
+
+.demo-fluxo-timer {
+  transform-origin: left center;
+  animation-name: demo-fluxo-timer;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+.demo-fluxo-no-ativo {
+  animation: demo-fluxo-pulso 1.6s ease-out infinite;
+}
+
+.demo-fluxo-cabeca {
+  animation: demo-fluxo-cabeca 1.2s ease-in-out infinite;
+}
+
+.demo-fluxo-progresso {
+  transition: width 700ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-fluxo-entrada,
+  .demo-fluxo-timer,
+  .demo-fluxo-no-ativo,
+  .demo-fluxo-cabeca {
+    animation: none;
+  }
+  .demo-fluxo-progresso {
+    transition: none;
+  }
+}
