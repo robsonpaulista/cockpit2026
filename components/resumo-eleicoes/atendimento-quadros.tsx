@@ -3,12 +3,23 @@
 import { type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
+  BarChart3,
+  Building2,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Coins,
+  Info,
+  Target,
   TrendingDown,
   TrendingUp,
   UserPlus,
+  Users,
+  Vote,
+  type LucideIcon,
 } from 'lucide-react'
 import { FotoCandidato } from '@/components/candidatos/foto-candidato'
 import { tseLinkAcaoClass } from '@/components/tse/tse-ui'
@@ -31,47 +42,51 @@ const fmt = (n: number): string => n.toLocaleString('pt-BR')
 const fmtPct = (n: number): string => `${n.toFixed(1).replace('.', ',')}%`
 
 function CelulaIndicador({
+  icone: Icone,
   rotulo,
-  rotuloExtra,
-  assinaturaAmarela = false,
   valor,
+  unidade,
   selo,
+  lateral,
   children,
 }: {
+  icone: LucideIcon
   rotulo: string
-  rotuloExtra?: string | null
-  assinaturaAmarela?: boolean
   valor: string
+  /** Complemento discreto ao lado do número (ex.: "urbana"). */
+  unidade?: string
   selo?: ReactNode
+  /** Ações empilhadas à direita da célula. */
+  lateral?: ReactNode
   children?: ReactNode
 }) {
   return (
-    <div className="flex min-w-0 flex-col justify-between px-4 py-2.5">
-      <div>
-        <div className="flex items-center gap-1.5">
-          {assinaturaAmarela ? (
-            <span className="h-2.5 w-0.5 shrink-0 rounded-full bg-[var(--tse-yellow)]" aria-hidden />
-          ) : null}
-          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.04em] text-[var(--tse-muted)]">
-            {rotulo}
-            {rotuloExtra ? (
-              <span className="font-normal normal-case tracking-normal text-[var(--tse-muted)]"> · {rotuloExtra}</span>
-            ) : null}
-          </p>
-        </div>
-        <div className="mt-1 flex flex-wrap items-baseline gap-2">
+    <div className="flex min-w-0 items-start gap-3 px-4 py-2.5">
+      <Icone className="mt-0.5 h-6 w-6 shrink-0 stroke-[1.5] text-[var(--tse-muted)]" aria-hidden />
+      <div className={cn('flex min-w-0 flex-col justify-between', !lateral && 'flex-1')}>
+        <p className="truncate text-[10px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">{rotulo}</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           {/* div, não span: o CSS global do war-room força 13px em todo p/span dentro de main */}
           <div className="text-[22px] font-extrabold leading-none tracking-tight tabular-nums text-[var(--tse-text)]">
             {valor}
           </div>
-          {selo}
+          {unidade ? <div className="text-[13px] font-medium text-[var(--tse-text)]">{unidade}</div> : null}
+          {selo ? <div className="self-center">{selo}</div> : null}
         </div>
+        {children ? (
+          <div className="mt-1 text-[11px] leading-tight text-[var(--tse-muted)]">{children}</div>
+        ) : null}
       </div>
-      {children ? (
-        <div className="mt-1 text-[11px] leading-tight text-[var(--tse-muted)]">{children}</div>
-      ) : null}
+      {lateral ? <div className="ml-4 flex shrink-0 flex-col items-start gap-1 self-end pb-0.5">{lateral}</div> : null}
     </div>
   )
+}
+
+/** "72,1%" => 72.1 */
+function pctNumerico(texto: string | null | undefined): number | null {
+  if (!texto) return null
+  const n = Number.parseFloat(texto.replace('%', '').replace(',', '.'))
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : null
 }
 
 function SeloVariacao({ pct, titulo }: { pct: number; titulo: string }) {
@@ -89,6 +104,89 @@ function SeloVariacao({ pct, titulo }: { pct: number; titulo: string }) {
       {Icone ? <Icone className="h-3 w-3" aria-hidden /> : null}
       {fmtPct(Math.abs(pct))}
     </span>
+  )
+}
+
+/** Célula da candidatura própria: votos à esquerda, comparação com a eleição anterior à direita. */
+function CardCandidatura({
+  candidato,
+  eleicao,
+  votos,
+  votosBase,
+  rotuloBase,
+  pct,
+  cenarioOculto,
+  onAlternarCenario,
+}: {
+  candidato: string
+  eleicao: string
+  votos: number | null
+  votosBase: number
+  rotuloBase: string
+  pct: number | null
+  cenarioOculto: boolean
+  onAlternarCenario?: () => void
+}) {
+  const IconeVariacao = pct !== null && pct > 0 ? ArrowUp : pct !== null && pct < 0 ? ArrowDown : null
+  const sinal = pct !== null && pct > 0 ? '+' : pct !== null && pct < 0 ? '−' : ''
+  const divisor = 'w-px self-stretch bg-[color-mix(in_srgb,var(--tse-yellow)_35%,white)]'
+
+  return (
+    <div data-tse-escopo="" className="min-w-0 p-1.5">
+      <div className="flex h-full min-w-0 items-center gap-3 rounded-lg border border-[color-mix(in_srgb,var(--tse-yellow)_40%,white)] border-l-[3px] border-l-[var(--tse-yellow)] bg-[var(--tse-yellow-soft)] py-[5px] pl-2.5 pr-3">
+        <Vote className="h-6 w-6 shrink-0 stroke-[1.5] text-[var(--tse-gold-text)]" aria-hidden />
+        <div className={divisor} aria-hidden />
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="truncate text-[12px] font-extrabold uppercase leading-tight tracking-[0.03em] text-[var(--tse-text)]">
+            {candidato}
+          </div>
+          <div className="truncate text-[11px] leading-tight text-[var(--tse-muted)]">{eleicao}</div>
+          <div className="mt-1 flex items-baseline gap-1 whitespace-nowrap">
+            <div className="text-[22px] font-extrabold leading-none tracking-tight tabular-nums text-[var(--tse-text)]">
+              {votos !== null ? fmt(votos) : '—'}
+            </div>
+            <div className="text-[11px] text-[var(--tse-muted)]">votos</div>
+          </div>
+        </div>
+
+        <div className={divisor} aria-hidden />
+
+        <div className="flex shrink-0 flex-col items-start text-[10.5px] leading-tight text-[var(--tse-muted)]">
+          {pct !== null ? (
+            <div
+              title={`Em relação a ${rotuloBase.replace('vs. ', '')}`}
+              className={cn(
+                'mb-0.5 inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular-nums',
+                pct > 0 && 'bg-[color-mix(in_srgb,var(--tse-olive)_14%,white)] text-[var(--tse-olive)]',
+                pct < 0 && 'bg-red-100 text-red-800',
+                pct === 0 && 'bg-[var(--tse-bar)] text-[var(--tse-muted)]',
+              )}
+            >
+              {IconeVariacao ? <IconeVariacao className="h-3 w-3" aria-hidden /> : null}
+              {sinal}
+              {fmtPct(Math.abs(pct))}
+            </div>
+          ) : null}
+          <div>{rotuloBase}</div>
+          <div className="flex items-baseline gap-1 whitespace-nowrap">
+            <div className="font-semibold tabular-nums text-[var(--tse-text)]">{fmt(votosBase)}</div>
+            <div>votos</div>
+          </div>
+          {onAlternarCenario ? (
+            <button
+              type="button"
+              onClick={onAlternarCenario}
+              aria-expanded={!cenarioOculto}
+              className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap font-semibold text-[var(--tse-olive)] underline-offset-2 hover:underline"
+            >
+              {cenarioOculto ? 'Ver expectativa' : 'Ocultar expectativa'}
+              {cenarioOculto ? <ArrowRight className="h-3 w-3" aria-hidden /> : <ArrowLeft className="h-3 w-3" aria-hidden />}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -130,6 +228,7 @@ export function AtendimentoDadosGerais({
   const pctVsExpectativa = votos2026 !== null ? variacao(votos2026, votosCenario) : null
   const saldoVsExpectativa = votos2026 !== null ? votos2026 - votosCenario : 0
   const liderancasFmt = liderancas > 0 && liderancas < 10 ? String(liderancas).padStart(2, '0') : fmt(liderancas)
+  const urbanaPct = pctNumerico(taxaUrbana)
 
   return (
     <div
@@ -138,39 +237,48 @@ export function AtendimentoDadosGerais({
         !cenarioOculto && 'xl:grid-cols-5',
       )}
     >
-      <CelulaIndicador rotulo="Renda per capita" valor={rendaPerCapita ?? '—'}>
+      <CelulaIndicador icone={Coins} rotulo="Renda per capita" valor={rendaPerCapita ?? '—'}>
         <p className="truncate">Censo 2022 · IBGE</p>
       </CelulaIndicador>
 
-      <CelulaIndicador rotulo="Ocupação" valor={taxaUrbana ? `${taxaUrbana} urb.` : '—'}>
-        <p className="truncate">{taxaRural ? `${taxaRural} rural` : 'Urbana / Rural · IBGE'}</p>
+      <CelulaIndicador
+        icone={Building2}
+        rotulo="Ocupação territorial"
+        valor={taxaUrbana ?? '—'}
+        unidade={taxaUrbana ? 'urbana' : undefined}
+      >
+        {urbanaPct !== null ? (
+          <div className="flex items-center gap-2">
+            <div
+              className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--tse-zero)]"
+              role="img"
+              aria-label={`${taxaUrbana} urbana, ${taxaRural ?? '—'} rural`}
+            >
+              <div className="h-full rounded-full bg-[var(--tse-olive)]" style={{ width: `${urbanaPct}%` }} />
+            </div>
+            <p className="shrink-0 whitespace-nowrap">
+              <span className={destaque}>{taxaRural ?? '—'}</span> rural
+            </p>
+          </div>
+        ) : (
+          <p className="truncate">Urbana / Rural · IBGE</p>
+        )}
       </CelulaIndicador>
 
-      <CelulaIndicador
-        rotulo="Votos 2026 · Jadyel"
-        assinaturaAmarela
-        valor={votos2026 !== null ? fmt(votos2026) : '—'}
-        selo={pctVs2022 !== null ? <SeloVariacao pct={pctVs2022} titulo="Em relação a 2022" /> : null}
-      >
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-          <span>
-            <span className={destaque}>{fmt(votos2022)}</span> em 2022
-          </span>
-          {onAlternarCenario ? (
-            <button
-              type="button"
-              onClick={onAlternarCenario}
-              aria-expanded={!cenarioOculto}
-              className="font-bold text-[var(--tse-olive)] hover:underline"
-            >
-              {cenarioOculto ? 'Ver expectativa' : 'Ocultar expectativa'}
-            </button>
-          ) : null}
-        </div>
-      </CelulaIndicador>
+      <CardCandidatura
+        candidato="Jadyel"
+        eleicao="Eleições 2026"
+        votos={votos2026}
+        votosBase={votos2022}
+        rotuloBase="vs. 2022"
+        pct={pctVs2022}
+        cenarioOculto={cenarioOculto}
+        onAlternarCenario={onAlternarCenario}
+      />
 
       {cenarioOculto ? null : (
         <CelulaIndicador
+          icone={Target}
           rotulo={rotuloCenario}
           valor={fmt(votosCenario)}
           selo={
@@ -192,9 +300,7 @@ export function AtendimentoDadosGerais({
         </CelulaIndicador>
       )}
 
-      <CelulaIndicador rotulo="Lideranças" valor={liderancasFmt}>
-        <div className="flex flex-wrap items-center gap-3">{acoesLiderancas}</div>
-      </CelulaIndicador>
+      <CelulaIndicador icone={Users} rotulo="Lideranças" valor={liderancasFmt} lateral={acoesLiderancas} />
     </div>
   )
 }
@@ -206,29 +312,27 @@ export function AtendimentoPerfilIbgeCard({
 }) {
   if (indicadoresIbge.length === 0) return null
   return (
-    <section className="mt-3 rounded-[10px] border border-[#EAEAE5] bg-white px-4 py-3 shadow-sm">
+    <section className="mt-3 rounded-[10px] border border-[#EAEAE5] bg-[var(--tse-bar)] px-4 py-3 shadow-sm">
       <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:gap-5">
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span className="h-3 w-0.5 rounded-full bg-[var(--tse-yellow)]" aria-hidden />
-          <div className="leading-tight">
-            <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--tse-muted)]">
-              Perfil IBGE
-            </p>
-            <p className="text-[10px] text-[var(--tse-muted)]">Censo 2022</p>
+        <div className="flex shrink-0 items-center gap-2">
+          <BarChart3 className="h-4 w-4 shrink-0 text-[var(--tse-text)]" aria-hidden />
+          <div className="whitespace-nowrap text-[13px] font-bold text-[var(--tse-text)]">
+            Perfil socioeconômico{' '}
+            <span className="text-[11px] font-normal text-[var(--tse-muted)]">(IBGE · Censo 2022)</span>
           </div>
         </div>
         <div
           className={cn(
-            'grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4',
+            'grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 xl:gap-x-0 xl:divide-x xl:divide-[#E6E6E3]',
             indicadoresIbge.length >= 7 ? 'xl:grid-cols-7' : 'xl:grid-cols-6',
           )}
         >
           {indicadoresIbge.map((item) => (
-            <div key={item.rotulo} title={item.descricao || item.rotulo} className="min-w-0">
+            <div key={item.rotulo} title={item.descricao || item.rotulo} className="min-w-0 xl:px-4">
               <div className="text-[14px] font-extrabold leading-tight tracking-tight tabular-nums text-[var(--tse-text)]">
                 {item.valor}
               </div>
-              <p className="truncate text-[10px] leading-tight text-[var(--tse-muted)]">{item.rotulo}</p>
+              <p className="truncate text-[10.5px] leading-tight text-[var(--tse-muted)]">{item.rotulo}</p>
             </div>
           ))}
         </div>
@@ -629,90 +733,168 @@ function Participacao({ p }: { p: ParticipacaoCandidato }) {
   )
 }
 
-function ListaMovimentos({
+type TomMovimento = 'sobe' | 'cai' | 'estreia'
+
+const TOM_MOVIMENTO: Record<TomMovimento, { cabecalho: string; borda: string; texto: string; selo: string; icone: LucideIcon }> = {
+  sobe: {
+    cabecalho: 'bg-[color-mix(in_srgb,var(--tse-olive)_9%,white)]',
+    borda: 'border-[color-mix(in_srgb,var(--tse-olive)_22%,white)]',
+    texto: 'text-[var(--tse-olive)]',
+    selo: 'bg-[var(--tse-olive)] text-white',
+    icone: TrendingUp,
+  },
+  cai: {
+    cabecalho: 'bg-red-50',
+    borda: 'border-red-100',
+    texto: 'text-red-700',
+    selo: 'bg-red-700 text-white',
+    icone: TrendingDown,
+  },
+  estreia: {
+    cabecalho: 'bg-[var(--tse-yellow-soft)]',
+    borda: 'border-[color-mix(in_srgb,var(--tse-yellow)_30%,white)]',
+    texto: 'text-[var(--tse-gold-text)]',
+    selo: 'bg-[color-mix(in_srgb,var(--tse-yellow)_30%,white)] text-[var(--tse-gold-text)]',
+    icone: UserPlus,
+  },
+}
+
+const ehCandidaturaPropria = (nomeUrna: string): boolean => /jadyel/i.test(nomeUrna)
+
+function ColunaMovimento({
+  tom,
   titulo,
-  itens,
-  sobe,
+  subtitulo,
+  total,
+  vazio,
+  children,
 }: {
+  tom: TomMovimento
   titulo: string
-  itens: MovimentoCandidato[]
-  sobe: boolean
+  subtitulo: string
+  total: number
+  vazio: string
+  children: ReactNode
 }) {
-  const Icone = sobe ? TrendingUp : TrendingDown
-  const corTexto = sobe ? 'text-[var(--tse-olive)]' : 'text-red-700'
+  const t = TOM_MOVIMENTO[tom]
+  const Icone = t.icone
   return (
-    <div className="min-w-0">
-      <p className={cn('flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide', corTexto)}>
-        <Icone className="h-4 w-4" aria-hidden />
-        {titulo}
-      </p>
-      {itens.length === 0 ? (
-        <p className="mt-3 text-[12px] text-[var(--tse-muted)]">Nenhum movimento destacável.</p>
+    <div className={cn('min-w-0 overflow-hidden rounded-[10px] border bg-white', t.borda)}>
+      <div className={cn('flex items-center gap-2.5 border-b px-3 py-2', t.cabecalho, t.borda)}>
+        <Icone className={cn('h-5 w-5 shrink-0', t.texto)} aria-hidden />
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className={cn('text-[14px] font-bold', t.texto)}>{titulo}</div>
+          <p className="truncate text-[11px] text-[var(--tse-muted)]">{subtitulo}</p>
+        </div>
+        <div className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums', t.selo)}>
+          {String(total).padStart(2, '0')}
+        </div>
+      </div>
+      {total === 0 ? (
+        <p className="px-3 py-3 text-[12px] text-[var(--tse-muted)]">{vazio}</p>
       ) : (
-        <ul className="mt-2 divide-y divide-[#F2F2EE]">
-          {itens.map((m) => (
-            <li key={m.chave} className="flex items-center justify-between gap-3 py-2">
-              <div className="min-w-0">
-                <p className="truncate text-[12px] font-bold uppercase">
-                  {m.nomeUrna}
-                  {m.partido ? <span className="ml-1.5 font-semibold text-[var(--tse-muted)]">{m.partido}</span> : null}
-                </p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-[var(--tse-muted)]">
-                  <Participacao p={m.anterior} />
-                  <span aria-hidden>→</span>
-                  <Participacao p={m.atual} />
-                </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className={cn('text-[13px] font-bold tabular-nums', corTexto)}>
-                  {sobe ? '+' : '−'}
-                  {fmt(Math.abs(m.diferenca))}
-                </p>
-                <p className="text-[11px] tabular-nums text-[var(--tse-muted)]">
-                  {m.variacaoPct === null ? 'novo' : `${sobe ? '+' : '−'}${fmtPct(Math.abs(m.variacaoPct))}`}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ul className="divide-y divide-[#F2F2EE] px-3">{children}</ul>
       )}
     </div>
   )
 }
 
-function ListaEstreantes({ itens }: { itens: EstreanteCandidato[] }) {
+function LinhaMovimento({
+  nomeUrna,
+  partido,
+  detalhe,
+  valor,
+  complemento,
+  corValor,
+}: {
+  nomeUrna: string
+  partido: string
+  detalhe: ReactNode
+  valor: string
+  complemento: string
+  corValor: string
+}) {
+  const propria = ehCandidaturaPropria(nomeUrna)
   return (
-    <div className="min-w-0">
-      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[var(--tse-gold-text)]">
-        <UserPlus className="h-4 w-4" aria-hidden />
-        Estreantes
-      </p>
-      {itens.length === 0 ? (
-        <p className="mt-3 text-[12px] text-[var(--tse-muted)]">Nenhum estreante com votação expressiva.</p>
-      ) : (
-        <ul className="mt-2 divide-y divide-[#F2F2EE]">
-          {itens.map((e) => (
-            <li key={e.chave} className="flex items-center justify-between gap-3 py-2">
-              <div className="min-w-0">
-                <p className="truncate text-[12px] font-bold uppercase">
-                  {e.nomeUrna}
-                  {e.partido ? <span className="ml-1.5 font-semibold text-[var(--tse-muted)]">{e.partido}</span> : null}
-                </p>
-                <p className="mt-0.5 text-[11px] text-[var(--tse-muted)]">
-                  {abreviarCargoMovimento(e.cargo)} 2026 · sem disputa desde 2020
-                </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="text-[13px] font-bold tabular-nums text-[var(--tse-gold-text)]">{fmt(e.votos)}</p>
-                <p className="text-[11px] tabular-nums text-[var(--tse-muted)]">{fmtPct(e.pctCargo)} do cargo</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+    <li
+      className={cn(
+        'flex items-center justify-between gap-3 py-1.5',
+        propria && '-mx-3 border-l-[3px] border-l-[var(--tse-yellow)] bg-[var(--tse-yellow-soft)] pl-[9px] pr-3',
       )}
-    </div>
+    >
+      <div className="min-w-0">
+        <p className="truncate text-[12px] font-bold uppercase text-[var(--tse-text)]">
+          {nomeUrna}
+          {partido ? <span className="ml-1.5 font-semibold text-[var(--tse-muted)]">{partido}</span> : null}
+        </p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-[var(--tse-muted)]">{detalhe}</div>
+      </div>
+      <div className="shrink-0 text-right">
+        <div className={cn('text-[14px] font-extrabold leading-tight tabular-nums', corValor)}>{valor}</div>
+        <p className="text-[11px] tabular-nums text-[var(--tse-muted)]">{complemento}</p>
+      </div>
+    </li>
   )
 }
+
+function ListaMovimentos({ itens, sobe }: { itens: MovimentoCandidato[]; sobe: boolean }) {
+  const tom: TomMovimento = sobe ? 'sobe' : 'cai'
+  const sinal = sobe ? '+' : '−'
+  return (
+    <ColunaMovimento
+      tom={tom}
+      titulo={sobe ? 'Em ascensão' : 'Em queda'}
+      subtitulo={sobe ? 'Crescimento em votos' : 'Redução em votos'}
+      total={itens.length}
+      vazio="Nenhum movimento destacável."
+    >
+      {itens.map((m) => (
+        <LinhaMovimento
+          key={m.chave}
+          nomeUrna={m.nomeUrna}
+          partido={m.partido}
+          corValor={TOM_MOVIMENTO[tom].texto}
+          valor={`${sinal}${fmt(Math.abs(m.diferenca))}`}
+          complemento={m.variacaoPct === null ? 'novo' : `${sinal}${fmtPct(Math.abs(m.variacaoPct))}`}
+          detalhe={
+            <>
+              <Participacao p={m.anterior} />
+              <span aria-hidden>→</span>
+              <Participacao p={m.atual} />
+            </>
+          }
+        />
+      ))}
+    </ColunaMovimento>
+  )
+}
+
+function ListaEstreantes({ itens }: { itens: EstreanteCandidato[] }) {
+  return (
+    <ColunaMovimento
+      tom="estreia"
+      titulo="Estreantes"
+      subtitulo="Novas candidaturas no recorte"
+      total={itens.length}
+      vazio="Nenhum estreante com votação expressiva."
+    >
+      {itens.map((e) => (
+        <LinhaMovimento
+          key={e.chave}
+          nomeUrna={e.nomeUrna}
+          partido={e.partido}
+          corValor={TOM_MOVIMENTO.estreia.texto}
+          valor={fmt(e.votos)}
+          complemento={`${fmtPct(e.pctCargo)} do cargo`}
+          detalhe={<span>{abreviarCargoMovimento(e.cargo)} 2026 · sem disputa desde 2020</span>}
+        />
+      ))}
+    </ColunaMovimento>
+  )
+}
+
+const botaoCabecalhoMovimentoClass =
+  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E6E6E3] bg-white px-2.5 text-[12px] font-semibold text-[var(--tse-text)]'
 
 export function QuadroMovimentosCandidatos({
   municipio,
@@ -723,20 +905,57 @@ export function QuadroMovimentosCandidatos({
 }) {
   return (
     <section className="mt-3 rounded-[10px] border border-[#EAEAE5] bg-white px-5 py-4 shadow-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-bold">Ascensão e queda · {municipio}</h2>
-        <p className="text-[10px] font-semibold text-[var(--tse-muted)]">
-          Mesma pessoa pelo nome, entre 2022, 2024 e 2026 · compara as duas últimas disputas, mesmo em cargos diferentes ·
-          Georgiano herda a base do pai, Júlio Cesar (dep. federal 2022 → federal 2026) · Anyara Santos herda a base do
-          marido, Pablo Santos (dep. estadual 2022 → estadual 2026; a prefeitura 2024 do Pablo não entra nessa comparação) ·
-          estreante = sem candidatura em 2020, 2022 ou 2024 em nenhum município
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h2 className="flex items-center gap-2 text-[16px] font-bold text-[var(--tse-text)]">
+            <span className="h-5 w-1 rounded-full bg-[var(--tse-yellow)]" aria-hidden />
+            Dinâmica eleitoral
+          </h2>
+          <p className="text-[12px] text-[var(--tse-muted)]">{municipio} · Evolução do cenário político municipal</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className={botaoCabecalhoMovimentoClass} title="Período comparado">
+            <CalendarDays className="h-4 w-4 text-[var(--tse-muted)]" aria-hidden />
+            2022 — 2026
+          </div>
+          <div className="group relative">
+            <button
+              type="button"
+              className={cn(botaoCabecalhoMovimentoClass, 'hover:bg-[#F4F4F2] focus:outline-none focus:ring-2 focus:ring-[var(--tse-yellow)]')}
+              aria-describedby="metodologia-dinamica-eleitoral"
+            >
+              <Info className="h-4 w-4 text-[var(--tse-muted)]" aria-hidden />
+              Metodologia
+            </button>
+            <div
+              id="metodologia-dinamica-eleitoral"
+              role="tooltip"
+              className="pointer-events-none invisible absolute right-0 top-full z-30 mt-1.5 w-80 rounded-lg border border-[#E5E5DF] bg-white px-3 py-2.5 text-[11px] leading-relaxed text-[var(--tse-text)] opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+            >
+              <ul className="list-disc space-y-1 pl-4">
+                <li>Mesma pessoa identificada pelo nome, entre 2022, 2024 e 2026.</li>
+                <li>Compara as duas últimas disputas, mesmo em cargos diferentes.</li>
+                <li>Georgiano herda a base do pai, Júlio Cesar (dep. federal 2022 → federal 2026).</li>
+                <li>
+                  Anyara Santos herda a base do marido, Pablo Santos (dep. estadual 2022 → estadual 2026); a prefeitura
+                  2024 do Pablo não entra nessa comparação.
+                </li>
+                <li>Estreante: sem candidatura em 2020, 2022 ou 2024 em nenhum município.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
-      <div className="mt-3 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <ListaMovimentos titulo="Em ascensão" itens={movimentos.subidas} sobe />
-        <ListaMovimentos titulo="Em queda" itens={movimentos.quedas} sobe={false} />
+      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ListaMovimentos itens={movimentos.subidas} sobe />
+        <ListaMovimentos itens={movimentos.quedas} sobe={false} />
         <ListaEstreantes itens={movimentos.estreantes} />
       </div>
+      <p className="mt-2.5 flex items-center gap-1.5 text-[11px] text-[var(--tse-muted)]">
+        <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        Comparação das duas últimas disputas, entre 2022, 2024 e 2026, conforme regras de sucessão de base e metodologia
+        do sistema.
+      </p>
     </section>
   )
 }

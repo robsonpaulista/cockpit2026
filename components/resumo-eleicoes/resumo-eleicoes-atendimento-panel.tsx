@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { resolverDepEstadualLiderancaCidade } from '@/lib/planilha-dep-estadual-lideranca'
-import { RefreshCw, Crown, FileText, HelpCircle, Loader2, MapPin, MapPinned, Newspaper, X } from 'lucide-react'
+import { RefreshCw, CheckSquare, Crown, FileText, HelpCircle, Info, Loader2, MapPin, MapPinned, Newspaper, X } from 'lucide-react'
 import { getEleitoradoByCity } from '@/lib/eleitores'
 import { fetchPopulacaoIbge } from '@/lib/services/ficha-atendimento-client'
 import { getPopulacaoMunicipio, type MunicipioPopulacao } from '@/lib/populacao-ibge-local'
@@ -468,7 +468,7 @@ export function ResumoEleicoesAtendimentoPanel() {
 
     const censo = row.renda_censo_2022
     const rendaPerCapita =
-      censo?.renda_media_domiciliar_pc != null ? formatarMoedaFicha(censo.renda_media_domiciliar_pc) : null
+      censo?.renda_media_domiciliar_pc != null ? `R$ ${formatarMoedaFicha(censo.renda_media_domiciliar_pc)}` : null
     const taxaUrbana = row.urbanizacao.taxa_urbana != null ? pct(row.urbanizacao.taxa_urbana) : null
     const taxaRural = row.urbanizacao.taxa_rural != null ? pct(row.urbanizacao.taxa_rural) : null
 
@@ -2469,10 +2469,20 @@ export function ResumoEleicoesAtendimentoPanel() {
                 <span className="text-[11px] text-[var(--tse-muted)]">Total cadastrado</span>
               ) : (
                 <>
-                  <button type="button" onClick={marcarLiderancasDoCard} className={tseLinkAcaoClass}>
+                  <button
+                    type="button"
+                    onClick={marcarLiderancasDoCard}
+                    className={cn(tseLinkAcaoClass, 'inline-flex items-center gap-1.5')}
+                  >
+                    <CheckSquare className="h-3.5 w-3.5" aria-hidden />
                     Marcar
                   </button>
-                  <button type="button" onClick={abrirDetalhesLiderancasDoCard} className={tseLinkAcaoClass}>
+                  <button
+                    type="button"
+                    onClick={abrirDetalhesLiderancasDoCard}
+                    className={cn(tseLinkAcaoClass, 'inline-flex items-center gap-1.5')}
+                  >
+                    <Info className="h-3.5 w-3.5" aria-hidden />
                     Detalhes
                   </button>
                 </>
