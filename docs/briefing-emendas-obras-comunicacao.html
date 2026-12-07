@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Briefing: emendas, obras e comunicação</title>
+<!--
+  Fonte do PDF "Briefing Emendas Obras Comunicacao.pdf" (raiz do projeto, fora do git).
+  Regerar:
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --no-pdf-header-footer \
+    --print-to-pdf="Briefing Emendas Obras Comunicacao.pdf" docs/briefing-emendas-obras-comunicacao.html
+-->
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 15mm 18mm;
+    @top-left { content: "Briefing: emendas, obras e comunicação · versão 2 · 06/12/2026"; font: 7.5pt Inter, -apple-system, sans-serif; color: #6B7280; }
+    @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7.5pt Inter, -apple-system, sans-serif; color: #6B7280; }
+    @bottom-left { content: "Conferir regras vigentes antes de implementar"; font: 7.5pt Inter, -apple-system, sans-serif; color: #6B7280; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 9.4pt/1.42 Inter, -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1f2937; margin: 0; }
+  h1 { font-size: 19pt; color: #022B3A; margin: 0 0 2pt; line-height: 1.15; }
+  .sub { color: #005B8F; font-weight: 600; margin: 0 0 6pt; }
+  .nota { background: #F5F6F8; border-left: 3px solid #005B8F; padding: 6pt 9pt; margin: 6pt 0 10pt; font-size: 8.8pt; }
+  h2 { font-size: 12pt; color: #022B3A; margin: 13pt 0 5pt; padding-bottom: 2pt; border-bottom: 1px solid #E5E7EB; break-after: avoid; }
+  h3 { font-size: 10pt; color: #005B8F; margin: 9pt 0 3pt; break-after: avoid; }
+  p { margin: 3pt 0 5pt; }
+  ul { margin: 2pt 0 6pt; padding-left: 14pt; }
+  li { margin: 1.5pt 0; }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 8.3pt; break-inside: auto; }
+  tr { break-inside: avoid; }
+  th { text-align: left; background: #022B3A; color: #fff; font-weight: 600; padding: 3.5pt 5pt; vertical-align: bottom; }
+  td { padding: 3.5pt 5pt; border-bottom: 1px solid #E5E7EB; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #FAFAFB; }
+  code { font: 8pt ui-monospace, Menlo, monospace; background: #F3F4F6; padding: 0 2pt; border-radius: 2pt; }
+  .tag { display: inline-block; font-size: 7pt; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 0.5pt 4pt; border-radius: 2pt; margin-right: 3pt; vertical-align: 1pt; }
+  .fato { background: #E0EEF7; color: #005B8F; }
+  .hip { background: #FFF4D6; color: #8a6400; }
+  .pend { background: #F3F4F6; color: #374151; }
+  .alerta { background: #FDE7E1; color: #a8361a; }
+  .legenda { font-size: 8pt; color: #6B7280; margin-top: -3pt; }
+  .quebra { break-before: page; }
+  .novo { border-left: 3px solid #EBB402; padding-left: 7pt; }
+</style>
+</head>
+<body>
+
+<h1>Acompanhamento de emendas, obras e comunicação</h1>
+<p class="sub">Briefing de projeto para o Cockpit 2026 e o Copilot de Captação Municipal · versão 2</p>
+<div class="nota">
+  Documento de trabalho. A versão 1 reuniu fontes, regras e um plano de testes. A versão 2 acrescenta o resultado do teste
+  com 7 emendas reais, a investigação do TCE-PI e a arquitetura implementada no Cockpit
+  (<code>/dashboard/emendas/acompanhamento</code>). Trechos novos ou revistos estão marcados com barra amarela.
+  Etiquetas: <span class="tag fato">fato</span> verificado em fonte pública, <span class="tag hip">hipótese</span> ainda não
+  confirmada, <span class="tag pend">pendência</span> a resolver. As regras de emendas são reeditadas todo ano (LDO e portarias
+  conjuntas): confira a versão vigente antes de codar prazos.
+</div>
+
+<h2>1. Objetivo e princípios</h2>
+<ul>
+  <li>Acompanhar, com dados públicos, o caminho emenda → obra → cidade → eleitor → feedback: reduzir perdas na execução e medir se a mensagem chegou.</li>
+  <li>O sistema mostra dados e alertas. Não faz interpretação política automática: essa leitura fica com assessores humanos.</li>
+  <li>Cada informação de status carrega fonte, data e nível de confiança. Nunca um simples “concluída: sim/não”.</li>
+  <li>O critério de indicação de cada emenda (população, demanda documentada etc.) é registrado desde o início, para evitar leitura de favorecimento.</li>
+  <li class="novo"><strong>Nada é confirmado automaticamente.</strong> Resultados de PNCP, Obrasgov e TCE-PI são candidatos; só viram evidência depois que uma pessoa confere valor, data e objeto e registra a decisão com justificativa.</li>
+</ul>
+
+<h2>2. Três camadas de valor</h2>
+<table>
+  <thead><tr><th style="width:15%">Camada</th><th style="width:38%">O que faz</th><th>Observação</th></tr></thead>
+  <tbody>
+    <tr><td>Triagem legislativa</td><td>Estima a chance de avanço de cada proposição (regime, autoria, coautoria, tema, tempo) para decidir entre apensar, relatar ou apenas monitorar.</td><td>Aprovar projeto próprio é o caminho mais raro. Proposições correlatas tramitam apensadas, com um só parecer, e a mais antiga tem precedência. A urgência prevê bem, mas é em parte consequência de apoio prévio: rodar modelos com e sem ela.</td></tr>
+    <tr><td>Emendas</td><td>Acompanha etapas, impedimentos técnicos, prazos pós-pagamento e andamento da obra.</td><td>É a maior alavanca para o gabinete. O diferencial é o último trecho (obra entregue e conhecida pelo eleitor), que painéis oficiais não cobrem.</td></tr>
+    <tr><td>Prefeituras</td><td>Checklist por município (plano de trabalho, CAUC, prazos), alertas de pendência e apoio à prestação de contas.</td><td>Município que descumpre fica inadimplente e perde acesso a novos recursos. É o encaixe do Copilot de Captação.</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Tipos de emenda e plano de trabalho</h2>
+<ul>
+  <li>Tipos: RP 6 (individuais), RP 7 (bancada estadual), RP 8 (comissão). A mesma portaria conjunta regula a operacionalização dos três (Portaria Conjunta 2/2025, atualizada em 2026).</li>
+  <li>Plano de trabalho vale, na prática, para todos os tipos. A lista de impedimentos técnicos da LC 210/2024 inclui reprovação da proposta ou do plano, valor insuficiente, licença ambiental ausente, omissão do beneficiário e prazo que inviabiliza o empenho. Bancada tem itens extras (ex.: dividir a emenda em mais de uma obra, ou falta de projeto estruturante).</li>
+</ul>
+<table>
+  <thead><tr><th style="width:16%"></th><th style="width:42%">Transferência especial (“emenda Pix”)</th><th>Finalidade definida</th></tr></thead>
+  <tbody>
+    <tr><td>Instrumento</td><td>Sem convênio. Repasse direto ao município.</td><td>Convênio, contrato de repasse ou fundo a fundo.</td></tr>
+    <tr><td>Plano de trabalho</td><td>Condição prévia para usar o recurso (decisão do STF, ADPF 854). Beneficiário também comunica, em até 30 dias, valor recebido, plano e cronograma (LC 210).</td><td>Proposta e plano aprovados pelo órgão federal executor antes do empenho.</td></tr>
+    <tr><td>Consulta</td><td>Painel Especiais (Transferegov). <span class="novo">API aberta <code>api.transferegov.gestao.gov.br/transferenciasespeciais</code> (PostgREST, sem login).</span></td><td>Painel Discricionárias e Legais (Transferegov) e Portal da Transparência.</td></tr>
+  </tbody>
+</table>
+<p>Zona cinzenta: quando o próprio órgão federal executa (ex.: compra e doa equipamentos), há dúvida jurídica sobre exigir plano do ente beneficiário. Tratar como incerto.</p>
+
+<h2>4. Escada de sinais: como saber se a obra começou ou terminou</h2>
+<p>Não existe um campo único e confiável. A resposta vem de cruzar sinais, do mais fraco ao mais forte:</p>
+<table>
+  <thead><tr><th style="width:12%">Nível</th><th style="width:22%">Sinal</th><th style="width:34%">Fonte e acesso</th><th>Limite</th></tr></thead>
+  <tbody>
+    <tr><td>1. Dinheiro saiu</td><td>Empenho e ordem bancária (OB)</td><td>Transferegov Especiais (empenho, documento hábil, OB), Portal da Transparência, Siop. Consulta pública.</td><td>Prova pagamento, não obra.</td></tr>
+    <tr><td>2. Contrato</td><td>Licitação, contrato, aditivos e origem do recurso</td><td>PNCP (busca <code>pncp.gov.br/api/search</code>, sem login). <span class="novo">TCE-PI: Murais públicos de Licitações e de Contratos.</span></td><td>Origem do recurso depende do preenchimento pelo ente. <span class="novo">PNCP instável (ver seção 10).</span></td></tr>
+    <tr><td>3. Andamento financeiro</td><td>Relatório de gestão do plano; notas fiscais do contrato</td><td>Transferegov Especiais (relatório de gestão, execução por meta); PNCP.</td><td>Bom indício de execução, não prova de entrega. “Sem execução informada” não prova obra parada.</td></tr>
+    <tr><td>4. Situação física oficial</td><td>Não iniciada, em execução, paralisada, cancelada, concluída, inacabada</td><td>Obrasgov.br, API pública <code>api-publica.obrasgov.gestao.gov.br/obras</code>.</td><td>Quem preenche é o executor. O TCU apontou falta de atualização. <span class="novo">Cadastro vem de convênios; transferência especial raramente aparece.</span></td></tr>
+    <tr><td>5. Campo</td><td>Foto, ordem de serviço, relato de liderança local</td><td>Canais próprios (WhatsApp, Instagram, lideranças, prefeitura).</td><td>É o único que fecha a dúvida.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li class="novo">Vínculo emenda ↔ plano: <span class="tag fato">fato</span> resolvido pelo campo <code>codigo_emenda_parlamentar_formatado_plano_acao</code> do Transferegov, combinado com município e valor. Ligou 7 de 7 emendas testadas (estradas, escola, quadra e poços).</li>
+  <li class="novo">Vínculo plano ↔ contrato ↔ obra: <span class="tag fato">fato</span> continua o trecho mais difícil. Nenhuma fonte externa traz o código da emenda ou o <code>id_plano_acao</code>. O casamento é por município, CNPJ executor, objeto, local, data e valor, sempre com revisão humana.</li>
+  <li>Proposições: API de Dados Abertos da Câmara (proposições, tramitações, votações, órgãos e regime de tramitação).</li>
+</ul>
+
+<h2>5. Depois que a emenda é paga: quem confere e quais prazos</h2>
+<table>
+  <thead><tr><th style="width:14%">Rota</th><th style="width:30%">Quem confere</th><th>Obrigações e prazos (para virar alertas)</th></tr></thead>
+  <tbody>
+    <tr><td>Transferência especial</td><td>Controle local (no Piauí, em princípio o TCE-PI, o controle interno e a Câmara Municipal; confirmar). O TCU examina apenas as condicionantes (IN-TCU 93/2024).</td><td>
+      <ul>
+        <li>Em até 60 dias do recebimento: informar no Transferegov a programação finalística.</li>
+        <li>Prazo de execução: 36 meses (até R$ 2,5 mi), 48 (de 2,5 a 5 mi), 60 (acima de 5 mi).</li>
+        <li>Relatório de gestão.</li>
+        <li>Descumprimento de condicionante: o TCU pode abrir tomada de contas especial (TCE).</li>
+      </ul></td></tr>
+    <tr><td>Finalidade definida</td><td>Concedente (ministério ou Caixa), pelo Transferegov. O TCU só entra se houver TCE.</td><td>
+      <ul>
+        <li>Prestação de contas final em 60 dias após o fim da vigência ou a conclusão do objeto; prazo extra possível de 45 dias.</li>
+        <li>Omissão: inadimplência no sistema e, depois, tomada de contas especial.</li>
+      </ul></td></tr>
+  </tbody>
+</table>
+<p class="novo"><span class="tag fato">fato</span> O prazo declarado no plano e o teto legal são coisas diferentes e viram alertas separados. Exemplo: o plano de Paes Landim declara 6 meses (fim em 22/04/2026), enquanto o teto de 36 meses só termina em 2028.</p>
+<p>Em movimento: o STF empurra para que a fiscalização das transferências especiais se aproxime da das transferências tradicionais, e o próprio TCU reconhece a necessidade de revisar a IN 93/2024. Existe nota conjunta TCU/AGU/CGU/MGI de 2025 sobre análise dos relatórios de gestão. <span class="novo"><span class="tag fato">fato</span> Relatório de gestão, metas, execução financeira e datas do plano estão em consulta pública na API do Transferegov Especiais.</span></p>
+
+<h2>6. Ficha da emenda (modelo de dados)</h2>
+<p>Um registro único por emenda, que costura as fontes e alimenta alertas e comunicação:</p>
+<table>
+  <thead><tr><th style="width:18%">Bloco</th><th>Campos</th></tr></thead>
+  <tbody>
+    <tr><td>Identificação</td><td>ID oficial (Siop/Transferegov), ano, autor, tipo (RP 6/7/8), rota (especial ou finalidade definida), valor, critério de indicação.</td></tr>
+    <tr><td>Beneficiário e objeto</td><td>Município, CNPJ, código IBGE, descrição do objeto, finalidade/função.</td></tr>
+    <tr><td>Marcos datados</td><td>Indicada, aceita, plano aprovado, empenhada, paga, contrato, ordem de serviço, medições e notas, concluída, prestação de contas.</td></tr>
+    <tr><td>Sinais</td><td>Para cada marco: fonte, data de coleta, nível da escada (1 a 5) e nível de confiança.</td></tr>
+    <tr><td>Pendências</td><td>Impedimentos técnicos, documentos faltando, prazos vencendo (60 dias, relatório de gestão, 36/48/60 meses, prestação final).</td></tr>
+    <tr><td>Comunicação</td><td>Conteúdos publicados sobre a emenda, cidades-alvo, impulsionamentos.</td></tr>
+    <tr><td>Validação</td><td>Resultado de enquete ou entrevista antes e depois; confirmação de campo (foto, data, quem confirmou).</td></tr>
+    <tr><td>Auditoria</td><td>Logs de coleta, mudanças de status e vínculos revisados à mão. <span class="novo">Implementado: tabelas de revisões e de sincronizações (seção 11).</span></td></tr>
+  </tbody>
+</table>
+
+<h2>7. Comunicação e limites legais</h2>
+<ul>
+  <li>Gatilho por marco real: empenho, ordem de serviço e entrega viram pauta. Conteúdo segmentado por cidade.</li>
+  <li>Validar, não prometer: caixa de perguntas, enquetes e entrevistas presenciais para checar se a mensagem chegou. Sem promessa de números de resultado.</li>
+  <li>Divulgação de atos parlamentares é permitida desde que sem pedido de voto (Res. TSE 23.610). O limite é tênue: o TSE já considerou irregular informativo que realçava o nome da pré-candidata e sua plataforma. Há decisões divergentes sobre meios como outdoor (um TRE anulou, por 5 a 1, multa por divulgação de emendas em outdoor; decisão regional, não regra geral).</li>
+  <li>Eleição municipal de 2028: publicidade institucional é vedada nos três meses anteriores (Lei 9.504/97, art. 73, VI, “b”), e gestor e candidato beneficiado podem ser responsabilizados. Prever um calendário de “período sensível” que bloqueie publicações da prefeitura.</li>
+  <li class="novo">Candidato não confirmado nunca vira pauta. Comunicação só usa vínculos confirmados por pessoa, com evidência registrada.</li>
+  <li>Validar o desenho com advogado eleitoral antes de operar.</li>
+</ul>
+
+<h2>8. Plano de testes (8 fases)</h2>
+<p>Rodar com 3 a 5 emendas reais já pagas, em municípios diferentes. Cada fase termina num ponto de medição; só avançar se o resultado justificar. <span class="novo">Situação em 06/12/2026: fases 1 a 4 executadas com 7 emendas; fase 5 parcialmente (alertas de prazo e de relatório).</span></p>
+<table>
+  <thead><tr><th style="width:13%">Fase</th><th style="width:47%">Passos</th><th style="width:22%">Ponto de medição</th><th>Situação</th></tr></thead>
+  <tbody>
+    <tr><td>1. Preparar</td><td>Escolher as emendas; anotar tipo, rota e valor; conferir acesso a Obrasgov, PNCP, Portal da Transparência e Transferegov.</td><td>Definir o que conta como acerto.</td><td class="novo">Feito (7 emendas, 2024 e 2025).</td></tr>
+    <tr><td>2. Baseline manual</td><td>Achar as OBs; ver plano de trabalho e aceite; buscar contrato e notas no PNCP e a situação no Obrasgov.</td><td>Quais sinais cada emenda tem e quais faltam.</td><td class="novo">Feito; ampliado com TCE-PI.</td></tr>
+    <tr><td>3. Coleta por API</td><td>Consultar cada fonte e guardar a resposta bruta; normalizar datas, valores, CNPJ e código do município; rodar todo dia registrando falhas e mudanças.</td><td>O automático achou o mesmo que o manual?</td><td class="novo">Implementado (sincronização persistida).</td></tr>
+    <tr><td>4. Vincular</td><td>Ligar por ID ou origem do recurso; sem ID, casar por município, valor, objeto e data; revisar à mão os incertos.</td><td>% de vínculos corretos e % de incertos.</td><td class="novo">Implementado; falta medir com revisões reais.</td></tr>
+    <tr><td>5. Alertas</td><td>Montar a escada de sinais; alertas de prazo (60 dias, relatório de gestão, 36/48/60 meses); testar com casos inventados.</td><td>Alertas úteis versus alarmes falsos.</td><td class="novo">Parcial.</td></tr>
+    <tr><td>6. Campo</td><td>Liderança local confirma com foto (iniciada, em obra, entregue); registrar data, local e quem confirmou; comparar com o status automático.</td><td>Onde o automático errou e por quê.</td><td>Não iniciado.</td></tr>
+    <tr><td>7. Comunicação</td><td>Cada marco real gera pauta; revisão jurídica; mini-enquete na cidade antes e depois.</td><td>Mudança no conhecimento, sem prometer número.</td><td>Não iniciado.</td></tr>
+    <tr><td>8. Decisão</td><td>Reunir as medições; listar o que foi automático e o que exigiu mão humana; escolher a porta de entrada (gabinete ou prefeitura).</td><td>Construir, ajustar ou cortar cada função.</td><td>Não iniciado.</td></tr>
+  </tbody>
+</table>
+
+<h2 class="quebra novo">9. Resultado do teste com 7 emendas</h2>
+<p><span class="tag fato">fato</span> Todas são transferências especiais do mesmo autor, ligadas ao plano de ação pelo código da emenda, município e valor. Situação do Transferegov conforme o último relatório disponível (30/06/2026).</p>
+<table>
+  <thead><tr><th style="width:17%">Emenda (plano)</th><th style="width:20%">Objeto e valor</th><th>Transferegov: prazos e execução</th></tr></thead>
+  <tbody>
+    <tr><td>Cocal (85040), 2025</td><td>Recuperação de estradas vicinais · R$ 532.612,08</td><td>Início 17/10/2025, fim declarado 22/10/2028. Sem execução informada no último relatório; prazo em curso.</td></tr>
+    <tr><td>Miguel Alves (85042), 2025</td><td>Terraplanagem e cascalhamento de 4 trechos (29 km) · R$ 1.188.000</td><td>Mesmas datas de Cocal. Sem execução informada no último relatório; prazo em curso.</td></tr>
+    <tr><td>Paes Landim (85044), 2025</td><td>Estrada Lagoa do Muquém – Humburana (17 km) · R$ 990.000</td><td><span class="tag alerta">crítico</span> Prazo declarado no plano (6 meses) encerrado em 22/04/2026. Sem execução informada no último relatório (30/06/26). Teto legal de 36 meses ainda não vencido. Não prova obra parada.</td></tr>
+    <tr><td>Pedro II (74753), 2024</td><td>Construção de escola municipal · R$ 1.000.000</td><td>Plano concluído (nota técnica TCU), sem relatório de gestão publicado.</td></tr>
+    <tr><td>Itaueira (74748), 2024</td><td>5 poços artesianos e equipamentos · R$ 300.000</td><td>Metas somam R$ 349.965, acima do valor do plano (informativo).</td></tr>
+    <tr><td>Piracuruca (74754), 2024</td><td>2ª etapa de quadra poliesportiva na localidade Cruz · R$ 1.000.000</td><td>Plano concluído, mas relatório final com R$ 0 executado (atenção: inconsistência de preenchimento).</td></tr>
+    <tr><td>Várzea Grande (74744), 2024</td><td>Construção de estradas vicinais · R$ 1.000.000</td><td>Pagamento em 2 parcelas (informativo).</td></tr>
+  </tbody>
+</table>
+
+<h3>Cobertura por fonte (candidatos, nunca prova)</h3>
+<p class="legenda">Rodada automática de 06/12/2026 com os critérios revistos (só candidatos fortes e médios; fracos ficam ocultos). TCE-PI consultado manualmente nos murais públicos.</p>
+<table>
+  <thead><tr><th style="width:12%">Emenda</th><th style="width:25%">Obrasgov</th><th style="width:28%">PNCP</th><th>TCE-PI (murais públicos)</th></tr></thead>
+  <tbody>
+    <tr><td>Cocal</td><td>2 médios: pavimentação de vias rurais (R$ 669,5 mil, 06/2026; R$ 1,17 mi, 11/2026). Origem desconhecida.</td><td>Consulta incompleta (falhas de rede), 0 candidatos: <em>sem dados</em>, não “não encontrado”.</td><td>34 licitações com “estrada”, quase todas de Cocal de Telha (o filtro é por prefixo) ou projetos de convênio de 2026. Nada ligável.</td></tr>
+    <tr><td>Miguel Alves</td><td>1 médio: pavimentação de estradas (R$ 478,7 mil, 06/2026).</td><td>Consulta falhou (0 itens lidos): <em>sem dados</em>.</td><td>Concorrência 012/2025, abertura 17/10/2025, R$ 9,77 mi (registro de preço), fonte “001 · FPM, ISS, …, Transferências Especiais e demais recursos próprios”. Contrato CW-000258/26 com Alfa Construções (CNPJ 42.872.980/0001-62), encerrado.</td></tr>
+    <tr><td>Paes Landim</td><td>3 médios: pavimentação (R$ 1,43 mi, 09/2026), construção de estradas (R$ 1,8 mi, 04/2026), passagem molhada (R$ 382 mil, 12/2025).</td><td>Incompleta. 1 médio de valor atípico (projeto de engenharia, R$ 10,6 mil).</td><td>Licitações de estrada de 2025 citam convênios 950939/2023 e 938971/2022 (origem diferente). Nenhuma de estrada após out/2025. Marca de emenda federal só numa licitação de água (2026).</td></tr>
+    <tr><td>Pedro II</td><td>Nenhum (21 projetos da prefeitura, nenhum relacionado).</td><td>Incompleta. 3 médios genéricos (creche remanescente, topografia, transporte escolar); fracos de origem FNDE/PAC.</td><td>Escolas e creche de FNDE e quadra do PAC. Nenhuma licitação de escola identificável como transferência especial.</td></tr>
+    <tr><td>Itaueira</td><td>Nenhum (praça esportiva descartada).</td><td>Incompleta. 1 médio (material de manutenção de água, 2026). Numa rodada anterior apareceu a licitação de perfuração de poços.</td><td>Pregão 006/2025, perfuração de poços, abertura 13/02/2025, R$ 209.900. Compatível com o objeto; fonte não verificada.</td></tr>
+    <tr><td>Piracuruca</td><td>1 fraco (espaço esportivo do Novo PAC, origem divergente).</td><td>Completa. 1 forte: “construção de uma quadra no povoado Cruz” (31/03/2025), por localidade e objeto.</td><td>Concorrência 001/2025, previsto R$ 1,40 mi, homologada 21/05/2025, fonte “500 · EMENDA PARLAMENTAR”, elemento 44.90.51. Contrato 051/2025 com JK Empreendimentos (CNPJ 26.804.092/0001-56): R$ 1,33 mi inicial, R$ 1,41 mi atualizado, assinado 26/05/2025, vigência até 31/12/2026.</td></tr>
+    <tr><td>Várzea Grande</td><td>Nenhum.</td><td>Incompleta. 1 médio: contrato de recuperação de estradas vicinais, R$ 4,93 mi (11/06/2025).</td><td>CEL 002/2025, recuperação de estradas vicinais, abertura 14/05/2025: o mesmo processo do contrato do PNCP.</td></tr>
+  </tbody>
+</table>
+
+<h3>Leitura do resultado</h3>
+<ul>
+  <li><span class="tag fato">fato</span> Obrasgov respondeu sempre (1 a 2 s), mas os projetos que encontra são de convênio ou de valor diferente. Para transferência especial ele serve mais para descartar do que para confirmar.</li>
+  <li><span class="tag fato">fato</span> PNCP completou a consulta em 1 de 7 emendas nesta rodada. A mesma consulta devolve resultados diferentes entre rodadas.</li>
+  <li><span class="tag fato">fato</span> O TCE-PI foi a única fonte que mostrou, num mesmo processo, fonte do recurso, contrato, CNPJ da contratada e vigência (Piracuruca). Também corrobora os candidatos de Itaueira e Várzea Grande e ajuda a descartar licitações de convênio pelo número citado no objeto.</li>
+  <li><span class="tag hip">hipótese</span> Piracuruca: o contrato 051/2025 executa a quadra da emenda. Valor acima de R$ 1 mi pode indicar complemento com outra fonte (o contrato cita fontes 700 e 721). Exige confirmação humana.</li>
+  <li><span class="tag hip">hipótese</span> Miguel Alves: a Concorrência 012/2025 (aberta no dia do empenho) pode ser o veículo da emenda, mas é registro de preço de R$ 9,8 mi com fonte agregada. Indício fraco.</li>
+  <li><span class="tag hip">hipótese</span> Várzea Grande: contrato de R$ 4,9 mi pode somar a emenda a outras fontes. Itaueira: o pregão de poços pode cobrir parte do objeto (sem os equipamentos).</li>
+  <li><span class="tag hip">hipótese</span> Paes Landim: a ausência de licitação de estrada após o empenho é coerente com “sem execução informada”, mas não prova inércia: a licitação pode estar em mural não pesquisado ou com outro objeto.</li>
+</ul>
+
+<h2 class="novo">10. O que cada fonte entrega</h2>
+<h3>Transferegov Especiais</h3>
+<p><span class="tag fato">fato</span> API PostgREST pública (<code>api.transferegov.gestao.gov.br/transferenciasespeciais</code>). Cadeia completa: plano de ação, executor, plano de trabalho, empenho, documento hábil, ordem de pagamento, relatório de gestão, metas e histórico. É a espinha da ficha. Limite: a execução depende do relatório preenchido pelo município.</p>
+<h3>Obrasgov.br</h3>
+<p><span class="tag fato">fato</span> Base <code>https://api-publica.obrasgov.gestao.gov.br/obras</code>, especificação em <code>/obras/openapi.json</code>. Endpoints: <code>/projeto-investimento</code>, <code>/empenho</code>, <code>/execucao-fisica</code>, <code>/contrato</code>, <code>/geometria</code>, <code>/historico-situacao-cancelada-paralisada</code>, <code>/estudo-viabilidade</code>, <code>/data-atualizacao</code>. Estável e rápida.</p>
+<ul>
+  <li>Busca usada: <code>/projeto-investimento?uf_principal=PI&amp;desc_nome=&lt;município&gt;</code>, filtrando executor pelo CNPJ da prefeitura. O filtro de nome diferencia acento (usamos a lista oficial de municípios do PI).</li>
+  <li>Busca por empenho (<code>nr_empenho</code>) e por autor (<code>codigo_autor_emenda</code>) não retornou nada para as 7 emendas: os empenhos vêm de convênios, não de transferências especiais.</li>
+</ul>
+<h3>PNCP</h3>
+<ul>
+  <li><span class="tag fato">fato</span> Usamos a busca <code>pncp.gov.br/api/search/?q=&lt;CNPJ&gt;&amp;tipos_documento=contrato|edital</code>, filtrando pelo órgão da prefeitura. A API de consulta oficial exige janelas de data e modalidade, o que multiplica chamadas.</li>
+  <li><span class="tag fato">fato</span> Instável: falhas de conexão e reinícios frequentes. Mesmo com retentativas, 6 de 7 consultas terminaram incompletas nesta rodada.</li>
+  <li><span class="tag fato">fato</span> Editais costumam vir sem valor; a origem do recurso quase nunca está preenchida; a busca textual traz itens de outros órgãos que citam o CNPJ.</li>
+  <li>Consequência no sistema: consulta incompleta sem candidatos aparece como <em>sem dados</em>, nunca como “não encontrado”.</li>
+</ul>
+<h3>TCE-PI</h3>
+<table>
+  <thead><tr><th style="width:24%">Sistema</th><th style="width:18%">Acesso</th><th>O que expõe</th></tr></thead>
+  <tbody>
+    <tr><td>Obras Web, Contratos Web, Licitações Web, Sagres (<code>portal.tce.pi.gov.br</code>)</td><td>Login de jurisdicionado (HTTP 401)</td><td>Não acessados. Não houve tentativa de contornar a autenticação.</td></tr>
+    <tr><td>API Portal da Cidadania (<code>sistemas.tce.pi.gov.br/api/portaldacidadania</code>)</td><td>Pública</td><td>Prefeituras, licitações (só próximas aberturas), credores (totais por credor, sem objeto nem fonte), despesas, documentos. Sem obras e sem contratos.</td></tr>
+    <tr><td>Mural de Licitações (<code>sistemas.tce.pi.gov.br/muralic</code>)</td><td>Pública, sem API</td><td>Histórico completo por município; filtros por objeto, data, “recursos de emenda”, fonte e elemento; exportação para Excel. Detalhe com fonte do recurso, homologação e contratos originados.</td></tr>
+    <tr><td>Mural de Contratos (<code>sistemas.tce.pi.gov.br/muralcon</code>)</td><td>Pública, sem API</td><td>Contratada e CNPJ, valor inicial e atualizado, vigência, fontes, PDFs.</td></tr>
+    <tr><td>Mural de Obras</td><td>—</td><td><span class="tag pend">pendência</span> Endereço público não localizado.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><span class="tag fato">fato</span> O filtro “recursos de emenda” é autodeclarado e pouco usado: nenhuma marcação em 3 dos 7 municípios, e mistura convênios com transferências especiais.</li>
+  <li><span class="tag fato">fato</span> Os códigos de fonte não são uniformes entre municípios (“500 · EMENDA PARLAMENTAR” em Piracuruca; “001 · … Transferências Especiais e demais recursos próprios” em Miguel Alves).</li>
+  <li><span class="tag hip">hipótese</span> Integração automática exigiria ler páginas JSF com estado de sessão, que é frágil. Antes disso, vale pedir ao TCE-PI uma API ou exportação dos murais e conferir os termos de uso. Nenhuma integração foi feita.</li>
+</ul>
+
+<h2 class="novo">11. Arquitetura implementada no Cockpit</h2>
+<h3>Persistência (Supabase)</h3>
+<p>Migração <code>database/create-emendas-acompanhamento.sql</code>: idempotente, sem <code>DROP</code> nem alteração de tabelas existentes. RLS ativo em todas as tabelas; leitura só para quem é administrador ou tem permissão na página Emendas.</p>
+<table>
+  <thead><tr><th style="width:24%">Tabela</th><th>Conteúdo</th></tr></thead>
+  <tbody>
+    <tr><td><code>emendas_destinacoes</code></td><td>Uma linha por emenda × <code>id_plano_acao</code>: ligação automática (critério, ambiguidade) e decisão humana separada (pendente, confirmada, rejeitada), com responsável, data, justificativa e evidência.</td></tr>
+    <tr><td><code>emendas_consultas</code></td><td>Cache por fonte e chave: último resultado completo e último parcial guardados à parte, falhas seguidas, próxima tentativa e trava de execução.</td></tr>
+    <tr><td><code>emendas_candidatos</code></td><td>Candidatos de PNCP e Obrasgov por plano, com pontuação, critérios e decisão humana. Candidato que sai da fonte é desativado, não apagado.</td></tr>
+    <tr><td><code>emendas_vinculos</code></td><td>Vínculos confirmados (plano ↔ contrato ou obra), criados apenas pela revisão humana.</td></tr>
+    <tr><td><code>emendas_revisoes</code></td><td>Histórico imutável de confirmações, rejeições e desfazimentos: quem, quando, justificativa, evidência, estado anterior e novo.</td></tr>
+    <tr><td><code>emendas_sincronizacoes</code></td><td>Cada execução (agendada ou manual): origem, escopo, status (completo, parcial, falha), contagens e log.</td></tr>
+  </tbody>
+</table>
+<p>Escrita do usuário só pelas funções <code>emendas_revisar_candidato</code> e <code>emendas_revisar_destinacao</code>, executadas com a sessão do próprio usuário (sem chave de serviço no navegador). A sincronização roda no servidor e nunca escreve nas colunas de decisão.</p>
+<h3>Sincronização e cache</h3>
+<ul>
+  <li>Abrir a página não chama APIs externas: tudo vem do banco.</li>
+  <li>Agendada: rota <code>/api/cron/sync-emendas-acompanhamento</code> (protegida por <code>CRON_SECRET</code>), processa em lote os planos com consulta mais antiga. Manual: botão “Sincronizar fontes” e “Atualizar esta emenda”.</li>
+  <li>Validade do cache: lista de planos 6 h, plano 12 h, PNCP e Obrasgov 24 h. Depois de falha, nova tentativa com espera crescente (30 min, 1 h, 2 h…, limitada à validade da fonte).</li>
+  <li>Concorrência: trava por consulta (3 min) e recusa de lote se outro estiver rodando. Tempo máximo por fonte (PNCP 45 s, Obrasgov 20 s) e retentativas com espera.</li>
+  <li>Falha nunca apaga o último resultado completo: a tela mostra o completo anterior e avisa que a tentativa mais recente falhou.</li>
+</ul>
+<h3>Estados de cada sinal</h3>
+<table>
+  <thead><tr><th style="width:18%">Estado</th><th>Quando aparece</th></tr></thead>
+  <tbody>
+    <tr><td>Confirmado</td><td>Só quando uma pessoa confirmou o candidato.</td></tr>
+    <tr><td>Candidatos</td><td>Há candidatos fortes ou médios pendentes de revisão.</td></tr>
+    <tr><td>Não encontrado</td><td>A fonte respondeu por completo e nenhum candidato passou nos critérios.</td></tr>
+    <tr><td>Sem dados</td><td>A fonte falhou ou respondeu só em parte. Indisponibilidade não é ausência.</td></tr>
+    <tr><td>Não testado</td><td>A fonte ainda não foi consultada para este plano.</td></tr>
+  </tbody>
+</table>
+
+<h2 class="novo">12. Regras de correspondência e confirmação</h2>
+<ul>
+  <li>Critérios avaliados: identificador ou origem do recurso citada (outro convênio ou programa conta contra), natureza do objeto (estrada, escola, quadra, poço…), ação (obra ou aquisição), município e localidade, CNPJ do executor, compatibilidade temporal e compatibilidade financeira.</li>
+  <li>Valor é só indicador: valor maior que a emenda é plausível (contrato com várias fontes); valor muito menor é “atípico”; valor ausente não reprova.</li>
+  <li>Descartes automáticos para reduzir falsos positivos: tema excludente (ex.: show, combustível), natureza incompatível, ações sem relação (aquisição contra obra), coincidência só em natureza genérica (“equipamento”).</li>
+  <li>“Forte” exige pontuação alta, natureza específica em comum, tempo não incompatível e um sinal além do tema (localidade, origem compatível ou valor exato/próximo). Mesmo forte, nunca confirma sozinho.</li>
+  <li>Confirmar, rejeitar e desfazer exigem justificativa (mínimo 5 caracteres) e aceitam evidência (link ou documento). Tudo fica no histórico.</li>
+  <li>Sincronizações posteriores não alteram decisões humanas. Candidato rejeitado continua rejeitado mesmo que a fonte o devolva de novo.</li>
+  <li>Alerta crítico de prazo informa que é o prazo declarado no plano, e que “sem execução informada” não prova obra parada.</li>
+</ul>
+
+<h2 class="novo">13. Pendências e incertezas</h2>
+<ul>
+  <li><span class="tag fato">fato</span> Migração aplicada no Supabase e página validada em 06/12/2026 com um usuário administrador: carga, sincronização em lote e por emenda, falha parcial (“sem dados”), ausência de candidatos (“não encontrado”), confirmar, rejeitar, desfazer, persistência após ressincronização e recarga, e recusa de sincronização simultânea.</li>
+  <li><span class="tag pend">pendência</span> Repetir a revisão com um segundo usuário (não administrador, com permissão em Emendas) para conferir permissões e histórico entre usuários.</li>
+  <li><span class="tag pend">pendência</span> Agendar o cron (ex.: de hora em hora) no provedor de hospedagem, com <code>CRON_SECRET</code> configurado.</li>
+  <li><span class="tag pend">pendência</span> Medir a taxa de acerto dos candidatos depois das primeiras revisões humanas e recalibrar pesos.</li>
+  <li><span class="tag pend">pendência</span> TCE-PI: localizar o Mural de Obras, pedir API ou exportação dos murais e confirmar o significado dos códigos de fonte por município.</li>
+  <li><span class="tag pend">pendência</span> Paes Landim: confirmar em campo ou com a prefeitura se a obra começou; o alerta é de relatório e prazo declarado, não de obra parada.</li>
+  <li><span class="tag pend">pendência</span> Piracuruca: conferir o PDF do contrato 051/2025 para ver se cita a emenda ou o plano 74754.</li>
+  <li>Quem aprova o plano de trabalho nas transferências especiais após a decisão do STF e as portarias de 2026; conferir a portaria conjunta vigente.</li>
+  <li>Competência de fiscalização no Piauí (TCE-PI): o que é público está mapeado na seção 10; os sistemas restritos seguem fora de alcance.</li>
+  <li>Regras eleitorais para 2028: validar com advogado eleitoral.</li>
+  <li>Trilha de triagem legislativa (API da Câmara + modelo de avanço): ainda sem plano de testes próprio.</li>
+</ul>
+
+<h2>14. Fontes consultadas</h2>
+<ul style="font-size:8.3pt">
+  <li>Câmara dos Deputados, tramitação das proposições: www2.camara.leg.br/comunicacao/assessoria-de-imprensa/guia-para-jornalistas/tramitacao-das-proposicoes</li>
+  <li>Câmara, Dados Abertos: www2.camara.leg.br/transparencia/dados-abertos/dados-abertos-legislativo</li>
+  <li>Lei Complementar 210/2024: planalto.gov.br/ccivil_03/leis/lcp/Lcp210.htm</li>
+  <li>Portaria Conjunta 2/2025 (Transferegov): gov.br/transferegov/pt-br/legislacao/portarias/portaria-conjunta-mpo-mf-mgi-sri-pr-no-2-de-23-de-abril-de-2025</li>
+  <li>Portaria 115/2024, plano de trabalho prévio: lex.com.br/portaria-conjunta-mf-e-mpo-e-mgi-sri-pr-no-115-de-10-de-dezembro-de-2024</li>
+  <li>TCU, controle local das transferências especiais: portal.tcu.gov.br/imprensa/noticias/tribunais-de-contas-locais-devem-fiscalizar-a-aplicacao-de-transferencias-especiais</li>
+  <li>IN-TCU 93/2024 e condicionantes: gov.br/transferegov (apresentações do ciclo de webinars 2024 e Fórum BA 2024)</li>
+  <li class="novo">API Transferegov Especiais: api.transferegov.gestao.gov.br/transferenciasespeciais</li>
+  <li>API Obrasgov.br: gov.br/obrasgov/pt-br/ferramentas-de-gestao-e-transparencia/api-de-dados-abertos-obrasgov-br_novo <span class="novo">· especificação: api-publica.obrasgov.gestao.gov.br/obras/openapi.json</span></li>
+  <li>PNCP, manual de consultas: gov.br/pncp/pt-br/acesso-a-informacao/manuais/ManualPNCPAPIConsultasVerso1.0.pdf</li>
+  <li class="novo">TCE-PI: sistemas.tce.pi.gov.br/muralic, sistemas.tce.pi.gov.br/muralcon, sistemas.tce.pi.gov.br/api/portaldacidadania/docs</li>
+  <li>TCU, obras paralisadas e Obrasgov: portal.tcu.gov.br/imprensa/noticias/tcu-fiscaliza-obras-paralisadas-no-pais</li>
+  <li>Enap, prestação de contas de transferências voluntárias: bibliotecadigital.enap.gov.br (Módulo V, aula 1)</li>
+  <li>TSE, Res. 23.610 e temas selecionados (atuação parlamentar, condutas vedadas): temasselecionados.tse.jus.br</li>
+  <li>TRE-RN e outdoor de emendas: agorarn.com.br/?p=1008950</li>
+</ul>
+
+</body>
+</html>

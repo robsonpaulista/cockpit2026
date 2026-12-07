@@ -1,0 +1,199 @@
+{
+ "plano": {
+  "ok": true,
+  "dados": [
+   {
+    "id_plano_acao": 85044,
+    "codigo_plano_acao": "09032025-085044",
+    "ano_plano_acao": 2025,
+    "modalidade_plano_acao": "Especial",
+    "situacao_plano_acao": "CIENTE",
+    "cnpj_beneficiario_plano_acao": "06553663000110",
+    "nome_beneficiario_plano_acao": "MUNICIPIO DE PAES LANDIM",
+    "uf_beneficiario_plano_acao": "PI",
+    "codigo_banco_plano_acao": "104",
+    "codigo_situacao_dado_bancario_plano_acao": 4,
+    "nome_banco_plano_acao": "Caixa Econômica Federal",
+    "numero_agencia_plano_acao": 1383,
+    "dv_agencia_plano_acao": "8",
+    "numero_conta_plano_acao": 574330377,
+    "dv_conta_plano_acao": "7",
+    "nome_parlamentar_emenda_plano_acao": "Jadyel Alencar",
+    "ano_emenda_parlamentar_plano_acao": "2025",
+    "codigo_parlamentar_emenda_plano_acao": "4398",
+    "sequencial_emenda_parlamentar_plano_acao": 7,
+    "numero_emenda_parlamentar_plano_acao": "202543980007",
+    "codigo_emenda_parlamentar_formatado_plano_acao": "202543980007-JADYEL ALENCAR",
+    "codigo_descricao_areas_politicas_publicas_plano_acao": "20-Agricultura / 608-Promoção da Produção Agropecuária",
+    "descricao_programacao_orcamentaria_plano_acao": null,
+    "motivo_impedimento_plano_acao": null,
+    "valor_custeio_plano_acao": 0.0,
+    "valor_investimento_plano_acao": 990000.0,
+    "id_programa": 23
+   }
+  ]
+ },
+ "executores": {
+  "ok": true,
+  "dados": [
+   {
+    "id_plano_acao": 85044,
+    "id_executor": 38018,
+    "cnpj_executor": "06553663000110",
+    "nome_executor": "MUNICIPIO DE PAES LANDIM",
+    "objeto_executor": "MANUTENÇÃO DE ESTRADAS VICINAIS/SERVIÇO DE TERRAPLANAGEM E CASCALHAMENTO NO MUNICÍPIO DE PAES LANDIM-PI, NO TRECHO LOCALIDADE LAGOA DO MUQUEM A LOCALIDADE HUMBURANA, PASSANDO NA LOCALIDADE MOSQUITO, COM EXTENSÃO DE 17 KM.",
+    "vl_custeio_executor": 0.0,
+    "vl_investimento_executor": 990000.0,
+    "ind_recursos_gerenciados_conta_especifica_executor": "Não",
+    "codigo_banco_executor": "104",
+    "nome_banco_executor": "Caixa Econômica Federal",
+    "numero_agencia_executor": 1383,
+    "dv_agencia_executor": "8",
+    "nome_agencia_executor": "OEIRAS",
+    "numero_conta_executor": 574330377,
+    "dv_conta_executor": "7",
+    "codigo_situacao_dado_bancario_executor": 4,
+    "descricao_situacao_dado_bancario_executor": "Conta Ativa"
+   }
+  ]
+ },
+ "metas": {
+  "ok": true,
+  "dados": [
+   {
+    "id_executor": 38018,
+    "id_meta": 83686,
+    "sequencial_meta": 1,
+    "nome_meta": "Meta 1",
+    "desc_meta": "MANUTENÇÃO DE ESTRADAS VICINAIS/SERVIÇO DE TERRAPLANAGEM E CASCALHAMENTO NO MUNICÍPIO DE PAES LANDIM-PI, NO TRECHO LOCALIDADE LAGOA DO MUQUEM A LOCALIDADE HUMBURANA, PASSANDO NA LOCALIDADE MOSQUITO, COM EXTENSÃO DE 17 KM.",
+    "un_medida_meta": "KM",
+    "qt_uniade_meta": 17.0,
+    "vl_custeio_emenda_especial_meta": 0.0,
+    "vl_investimento_emenda_especial_meta": 990000.0,
+    "vl_custeio_recursos_proprios_meta": 0.0,
+    "vl_investimento_recursos_proprios_meta": 0.0,
+    "vl_custeio_rendimento_meta": 0.0,
+    "vl_investimento_rendimento_meta": 0.0,
+    "vl_custeio_doacao_meta": 0.0,
+    "vl_investimento_doacao_meta": 0.0,
+    "qt_meses_meta": 6
+   }
+  ]
+ },
+ "planosTrabalho": {
+  "ok": true,
+  "dados": [
+   {
+    "id_plano_trabalho": 35271,
+    "situacao_plano_trabalho": "APROVADO",
+    "ind_orcamento_proprio_plano_trabalho": "Sim",
+    "data_inicio_execucao_plano_trabalho": "2025-10-22T00:00:00",
+    "data_fim_execucao_plano_trabalho": "2026-04-22T00:00:00",
+    "prazo_execucao_meses_plano_trabalho": 6,
+    "id_plano_acao": 85044,
+    "classificacao_orcamentaria_pt": "Programa de trabalho: 17.512.0419.1018.0000\nElemento:490-51\nFonte é 706",
+    "ind_justificativa_prorrogacao_atraso_pt": false,
+    "ind_justificativa_prorrogacao_paralizacao_pt": false,
+    "justificativa_prorrogacao_pt": ""
+   }
+  ]
+ },
+ "empenhos": {
+  "ok": true,
+  "dados": [
+   {
+    "id_empenho": 55285,
+    "id_minuta_empenho": "2025NME000056191",
+    "numero_empenho": "2025NE006504",
+    "situacao_empenho": 4,
+    "descricao_situacao_empenho": "Enviado",
+    "tipo_documento_empenho": 1,
+    "descricao_tipo_documento_empenho": "Empenho Original",
+    "status_processamento_empenho": "ENVIADA",
+    "ug_responsavel_empenho": 170860,
+    "ug_emitente_empenho": 170860,
+    "descricao_ug_emitente_empenho": "COORD. ANALISE E INF TRANS FIN INTERGOV/STN",
+    "fonte_recurso_empenho": "1000000000",
+    "plano_interno_empenho": "T.ESPECIAIS",
+    "ptres_empenho": 253098,
+    "grupo_natureza_despesa_empenho": "4",
+    "natureza_despesa_empenho": "444041",
+    "subitem_empenho": "33",
+    "categoria_despesa_empenho": "INVESTIMENTO",
+    "modalidade_despesa_empenho": 40,
+    "cnpj_beneficiario_empenho": "06553663000110",
+    "nome_beneficiario_empenho": "MUNICIPIO DE PAES LANDIM",
+    "uf_beneficiario_empenho": "PI",
+    "numero_ro_empenho": "2025RO006586",
+    "data_emissao_empenho": "2025-10-17",
+    "prioridade_desbloqueio_empenho": 26,
+    "valor_empenho": 990000.0,
+    "id_plano_acao": 85044
+   }
+  ]
+ },
+ "documentosHabeis": {
+  "ok": true,
+  "dados": [
+   {
+    "id_dh": 67272,
+    "id_minuta_documento_habil": "2025MDH00006696",
+    "numero_documento_habil": "2025TF006324",
+    "situacao_dh": 3,
+    "descricao_situacao_dh": "Enviado com Sucesso",
+    "tipo_documento_dh": "TF",
+    "ug_emitente_dh": 170860,
+    "descricao_ug_emitente_dh": "COORD. ANALISE E INF TRANS FIN INTERGOV/STN",
+    "data_vencimento_dh": "2025-10-20",
+    "data_emissao_dh": "2025-10-20",
+    "ug_pagadora_dh": 170860,
+    "descricao_ug_pagadora_dh": "COORD. ANALISE E INF TRANS FIN INTERGOV/STN",
+    "variacao_patrimonial_diminuta_dh": "352450300",
+    "passivo_transferencia_constitucional_legal_dh": "215250000",
+    "centro_custo_empenho": "STNTRCON",
+    "codigo_siorg_empenho": 105930,
+    "mes_referencia_empenho": "06",
+    "ano_referencia_empenho": 2025,
+    "ug_beneficiada_dh": 170860,
+    "descricao_ug_beneficiada_dh": "COORD. ANALISE E INF TRANS FIN INTERGOV/STN",
+    "valor_dh": 990000.0,
+    "valor_rateio_dh": 990000.0,
+    "id_empenho": 55285
+   }
+  ]
+ },
+ "ordensBancarias": {
+  "ok": true,
+  "dados": [
+   {
+    "id_op_ob": 45755,
+    "data_emissao_op": "2025-10-21",
+    "numero_ordem_pagamento": "2025OP007004",
+    "vinculacao_op": 405,
+    "situacao_op": 5,
+    "descricao_situacao_op": "OB Enviada à instituição bancária para pagamento",
+    "data_situacao_op": "2025-10-22",
+    "data_emissao_ob": "2025-10-22",
+    "numero_ordem_bancaria": "2025OB007006",
+    "numero_ordem_lancamento": "2025NS025324",
+    "data_assinatura_ordenador_despesa_ob": "2025-10-21",
+    "data_assinatura_gestor_financeiro_ob": "2025-10-21",
+    "id_dh": 67272
+   }
+  ]
+ },
+ "relatoriosGestao": {
+  "ok": true,
+  "dados": [
+   {
+    "id_relatorio_gestao_novo": 25133,
+    "data_e_hora_relatorio_gestao_novo": "2026-06-30T22:37:08.190459",
+    "tipo_relatorio_gestao_novo": "Parcial",
+    "valor_executado_relatorio_gestao_novo": 0.0,
+    "valor_pendente_relatorio_gestao_novo": 990000.0,
+    "situacao_relatorio_gestao_novo": "DISPONIBILIZADO",
+    "id_plano_acao": 85044
+   }
+  ]
+ }
+}

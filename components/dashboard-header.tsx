@@ -42,6 +42,7 @@ const pathToTitle: Record<string, string> = {
   '/dashboard/operacao': 'Operação & Equipe',
   '/dashboard/juridico': 'Jurídico',
   '/dashboard/emendas': 'Emendas',
+  '/dashboard/emendas/acompanhamento': 'Emendas · Acompanhamento',
   '/dashboard/obras': 'Obras',
   '/dashboard/proposicoes': 'Proposições',
   '/dashboard/usuarios': 'Gestão de Usuários',

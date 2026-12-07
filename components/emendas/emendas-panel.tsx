@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Banknote,
@@ -9,6 +10,7 @@ import {
   Copy,
   FileSpreadsheet,
   FileText,
+  ListChecks,
   Loader2,
   Pencil,
   Plus,
@@ -421,6 +423,12 @@ export function EmendasPanel({ variant = 'page' }: { variant?: EmendasPanelVaria
           </button>
         ) : null}
         <div className="ml-auto flex items-center gap-1">
+          {variant === 'page' ? (
+            <Link href="/dashboard/emendas/acompanhamento" className={cn(tseBotaoCinzaClass, 'mr-1')}>
+              <ListChecks className={tseBotaoIconeClass} aria-hidden />
+              Acompanhamento
+            </Link>
+          ) : null}
           <button
             type="button"
             onClick={() => void carregar()}

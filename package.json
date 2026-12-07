@@ -9,6 +9,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "tsx --test lib/*/__tests__/*.test.ts",
     "obras:import": "node scripts/xlsx-to-json-obras.mjs",
     "federal2018:json": "node scripts/xlsx-to-json-federal2018.mjs",
     "federal2018:import": "node scripts/import-federal2018-to-supabase.mjs",
@@ -85,6 +87,7 @@
     "eslint-config-next": "14.2.35",
     "postcss": "^8.4.33",
     "tailwindcss": "^3.4.1",
+    "tsx": "^4.23.15",
     "typescript": "^5.3.3"
   }
 }
