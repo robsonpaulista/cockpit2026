@@ -1,19 +1,25 @@
+import {
+  calcularPrazos,
+  diasAte,
+  objetoConcluido,
+  SITUACAO_LEGADO_ADPF_854,
+  VIGENCIA_PORTARIA_7562,
+} from '@/lib/transferegov-especiais/prazos'
 import type {
   Alerta,
   FichaBruta,
   FichaEmenda,
   Fonte,
+  PrazosAdministrativos,
   RelatorioGestaoEspecial,
   Sinal,
 } from '@/lib/transferegov-especiais/types'
 
 const MS_DIA = 86_400_000
-/** Referência do briefing: teto de 36 meses para execução. Confirmar na norma aplicável a cada caso. */
-const TETO_MESES_REFERENCIA = 36
+/** Antecedências de aviso: configuração interna do Cockpit, não prazo normativo. */
 const DIAS_ALERTA_PRAZO = 90
-const DIAS_ALERTA_TETO = 180
-const DIAS_RELATORIO_DEFASADO = 90
-const DIAS_SEM_RELATORIO = 180
+const DIAS_ALERTA_PRAZO_LEGAL = 180
+const AUSENCIA_NAO_PROVA = 'Ausência na fonte não comprova descumprimento: confirmar com o ente.'
 
 /** Data (AAAA-MM-DD) a partir de string ISO, sem efeito de fuso. */
 function paraData(iso: string | null | undefined): Date | null {
@@ -34,25 +40,15 @@ export function formatarBrl(valor: number | null | undefined): string {
   return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
-function somarMeses(data: Date, meses: number): Date {
-  const d = new Date(data.getTime())
-  d.setUTCMonth(d.getUTCMonth() + meses)
-  return d
-}
-
 function diasEntre(de: Date, ate: Date): number {
   return Math.floor((ate.getTime() - de.getTime()) / MS_DIA)
 }
 
 function textoSituacao(s: string | null | undefined): string {
   if (!s) return '—'
-  if (s.toUpperCase() === 'CONCLUIDO_NT_TCU') return 'Concluído (NT TCU)'
+  if (s.toUpperCase() === SITUACAO_LEGADO_ADPF_854) return 'Legado ADPF 854 / NT-TCU (análise prévia dispensada)'
   const t = s.replace(/_/g, ' ').toLowerCase()
   return t.charAt(0).toUpperCase() + t.slice(1)
-}
-
-function ehConcluido(situacao: string | null | undefined): boolean {
-  return (situacao ?? '').toUpperCase().startsWith('CONCLUIDO')
 }
 
 function erroDe<T>(f: Fonte<T>): string | null {
@@ -166,10 +162,9 @@ export function montarFicha(bruta: FichaBruta, idPlanoAcao: number, hoje: Date =
 
   /* Sinal 2: plano de trabalho */
   const errPt = erroDe(bruta.planosTrabalho)
-  const inicio = paraData(planoTrabalho?.data_inicio_execucao_plano_trabalho)
   const fimDeclarado = paraData(planoTrabalho?.data_fim_execucao_plano_trabalho)
   const mesesDeclarados = planoTrabalho?.prazo_execucao_meses_plano_trabalho ?? null
-  const concluido = ehConcluido(planoTrabalho?.situacao_plano_trabalho)
+  const concluido = objetoConcluido(bruta)
   if (errPt) {
     sinais.push({
       id: 'plano_trabalho',
@@ -207,37 +202,62 @@ export function montarFicha(bruta: FichaBruta, idPlanoAcao: number, hoje: Date =
 
   /* Sinal 3: relatório de gestão */
   const errRel = erroDe(bruta.relatoriosGestao)
+  const fonteAntigos = bruta.relatoriosGestaoAntigos
+  const errAntigos = fonteAntigos ? erroDe(fonteAntigos) : null
+  const antigos = fonteAntigos?.ok ? fonteAntigos.dados : []
+  const detalhesAntigos = antigos.map(
+    (r) => `Modelo antigo nº ${r.id_relatorio_gestao} (${textoSituacao(r.situacao_relatorio_gestao)}), sem data e sem valores na fonte`,
+  )
   const ultimo = ultimoRelatorio(relatorios)
   const dataUltimo = paraData(ultimo?.data_e_hora_relatorio_gestao_novo)
+  const sinalRelatorio = { id: 'relatorio_gestao', rotulo: 'Relatório de gestão', fonte: 'Transferegov' } as const
   if (errRel) {
     sinais.push({
-      id: 'relatorio_gestao',
-      rotulo: 'Relatório de gestão',
-      fonte: 'Transferegov',
+      ...sinalRelatorio,
       estado: 'sem_dados',
       resumo: 'A fonte falhou; não dá para afirmar nada sobre relatórios.',
       detalhes: [errRel],
     })
-  } else if (!ultimo) {
+  } else if (ultimo) {
     sinais.push({
-      id: 'relatorio_gestao',
-      rotulo: 'Relatório de gestão',
-      fonte: 'Transferegov',
-      estado: 'nao_encontrado',
-      resumo: 'Nenhum relatório de gestão localizado.',
+      ...sinalRelatorio,
+      estado: 'confirmado',
+      resumo: `Último: ${ultimo.tipo_relatorio_gestao_novo ?? '—'} em ${formatarData(ultimo.data_e_hora_relatorio_gestao_novo)} · executado ${formatarBrl(ultimo.valor_executado_relatorio_gestao_novo)}, pendente ${formatarBrl(ultimo.valor_pendente_relatorio_gestao_novo)}`,
+      detalhes: [
+        ...relatorios.map(
+          (r) =>
+            `${r.tipo_relatorio_gestao_novo ?? '—'} em ${formatarData(r.data_e_hora_relatorio_gestao_novo)} (${textoSituacao(r.situacao_relatorio_gestao_novo)}): executado ${formatarBrl(r.valor_executado_relatorio_gestao_novo)}`,
+        ),
+        ...detalhesAntigos,
+      ],
+    })
+  } else if (antigos.length > 0) {
+    sinais.push({
+      ...sinalRelatorio,
+      estado: 'confirmado',
+      resumo: `${plural(antigos.length, 'relatório', 'relatórios')} no modelo antigo (${antigos.map((r) => textoSituacao(r.situacao_relatorio_gestao)).join(', ')}). A fonte não informa data nem valores.`,
+      detalhes: detalhesAntigos,
+    })
+  } else if (errAntigos) {
+    sinais.push({
+      ...sinalRelatorio,
+      estado: 'sem_dados',
+      resumo: 'Nenhum relatório no modelo atual, e a consulta ao modelo antigo falhou; não dá para afirmar ausência.',
+      detalhes: [errAntigos],
+    })
+  } else if (!fonteAntigos) {
+    sinais.push({
+      ...sinalRelatorio,
+      estado: 'sem_dados',
+      resumo: 'Nenhum relatório no modelo atual; o modelo antigo ainda não foi consultado nesta cópia. Atualize a emenda.',
       detalhes: [],
     })
   } else {
     sinais.push({
-      id: 'relatorio_gestao',
-      rotulo: 'Relatório de gestão',
-      fonte: 'Transferegov',
-      estado: 'confirmado',
-      resumo: `Último: ${ultimo.tipo_relatorio_gestao_novo ?? '—'} em ${formatarData(ultimo.data_e_hora_relatorio_gestao_novo)} · executado ${formatarBrl(ultimo.valor_executado_relatorio_gestao_novo)}, pendente ${formatarBrl(ultimo.valor_pendente_relatorio_gestao_novo)}`,
-      detalhes: relatorios.map(
-        (r) =>
-          `${r.tipo_relatorio_gestao_novo ?? '—'} em ${formatarData(r.data_e_hora_relatorio_gestao_novo)} (${textoSituacao(r.situacao_relatorio_gestao_novo)}): executado ${formatarBrl(r.valor_executado_relatorio_gestao_novo)}`,
-      ),
+      ...sinalRelatorio,
+      estado: 'nao_encontrado',
+      resumo: 'Nenhum relatório de gestão localizado (modelos atual e antigo).',
+      detalhes: [],
     })
   }
 
@@ -272,7 +292,8 @@ export function montarFicha(bruta: FichaBruta, idPlanoAcao: number, hoje: Date =
   /* Alertas de prazo e execução */
   const executadoZero =
     ultimo != null && (ultimo.valor_executado_relatorio_gestao_novo ?? 0) === 0 && (ultimo.valor_pendente_relatorio_gestao_novo ?? 0) > 0
-  const idadeRelatorioDias = dataUltimo ? diasEntre(dataUltimo, hoje) : null
+  const prazos = calcularPrazos(bruta, hoje)
+  const dia = hoje.toISOString().slice(0, 10)
 
   if (planoTrabalho && fimDeclarado && !concluido) {
     const diasParaFim = diasEntre(hoje, fimDeclarado)
@@ -293,50 +314,26 @@ export function montarFicha(bruta: FichaBruta, idPlanoAcao: number, hoje: Date =
     }
   }
 
-  if (inicio && !concluido) {
-    const teto = somarMeses(inicio, TETO_MESES_REFERENCIA)
-    const diasParaTeto = diasEntre(hoje, teto)
-    const igualAoDeclarado = mesesDeclarados === TETO_MESES_REFERENCIA
-    if (!igualAoDeclarado && diasParaTeto <= DIAS_ALERTA_TETO) {
-      alertas.push({
-        id: 'teto-referencia',
-        severidade: diasParaTeto < 0 ? 'critico' : 'atencao',
-        titulo: `Teto de referência de ${TETO_MESES_REFERENCIA} meses`,
-        texto:
-          diasParaTeto < 0
-            ? `O teto de ${TETO_MESES_REFERENCIA} meses contados do início (${formatarData(inicio.toISOString())}) venceu em ${formatarData(teto.toISOString())}. Confirmar a norma aplicável.`
-            : `O teto de ${TETO_MESES_REFERENCIA} meses contados do início vence em ${formatarData(teto.toISOString())}. Confirmar a norma aplicável.`,
-      })
-    }
-    /* Quando o prazo declarado já é o teto, o alerta de prazo declarado cobre o caso. */
-  }
+  alertas.push(...alertasDePrazo(prazos, dia, fonteAntigos != null))
 
   if (ultimo) {
     if (executadoZero) {
-      const defasado = idadeRelatorioDias != null && idadeRelatorioDias > DIAS_RELATORIO_DEFASADO
+      const marcoRecente = `${hoje.getUTCFullYear() - (dia < `${hoje.getUTCFullYear()}-06-30` ? 1 : 0)}-06-30`
+      const defasado = dataUltimo != null && dataUltimo.toISOString().slice(0, 10) < marcoRecente
       alertas.push({
         id: 'sem-execucao-informada',
         severidade: 'atencao',
         titulo: 'Sem execução informada no último relatório',
-        texto: `O último relatório (${formatarData(ultimo.data_e_hora_relatorio_gestao_novo)}, ${ultimo.tipo_relatorio_gestao_novo ?? 'tipo não informado'}) não informa valor executado${defasado && idadeRelatorioDias != null ? `. Ele tem ${mesesAprox(idadeRelatorioDias)} e pode estar defasado` : ''}. Isso não prova que a obra esteja parada.`,
+        texto: `O último relatório (${formatarData(ultimo.data_e_hora_relatorio_gestao_novo)}, ${ultimo.tipo_relatorio_gestao_novo ?? 'tipo não informado'}) não informa valor executado${defasado ? `. Depois dele já passou o marco anual de ${formatarData(marcoRecente)}, então pode estar defasado` : ''}. Isso não prova que a obra esteja parada.`,
       })
       if (concluido && (ultimo.tipo_relatorio_gestao_novo ?? '').toLowerCase() === 'final') {
         alertas.push({
           id: 'concluido-sem-execucao',
           severidade: 'atencao',
-          titulo: 'Plano concluído com relatório final sem execução',
-          texto: 'O plano consta como concluído, mas o relatório final informa valor executado zerado. Vale checar o dado com a prefeitura.',
+          titulo: 'Relatório final sem execução informada',
+          texto: 'O ente enviou o relatório de gestão final, mas ele informa valor executado zerado. Vale checar o dado com a prefeitura.',
         })
       }
-    }
-  } else if (!errRel && planoTrabalho && !concluido && dataPrimeiraOb) {
-    if (diasEntre(dataPrimeiraOb, hoje) > DIAS_SEM_RELATORIO) {
-      alertas.push({
-        id: 'sem-relatorio',
-        severidade: 'atencao',
-        titulo: 'Nenhum relatório de gestão localizado',
-        texto: `Pagamento há ${mesesAprox(diasEntre(dataPrimeiraOb, hoje))} e nenhum relatório de gestão consta na fonte.`,
-      })
     }
   }
 
@@ -368,6 +365,126 @@ export function montarFicha(bruta: FichaBruta, idPlanoAcao: number, hoje: Date =
     valorPago: obs.length > 0 ? valorPago : null,
     sinais,
     alertas,
+    prazos,
     geradoEm: hoje.toISOString(),
   }
+}
+
+export function textoProrrogacao(p: { atraso: boolean; paralisacao: boolean; justificativa: string | null }): string {
+  const motivos = [p.atraso ? 'atraso na liberação' : '', p.paralisacao ? 'paralisação' : ''].filter(Boolean).join(' e ')
+  return [motivos, p.justificativa ? `“${p.justificativa}”` : ''].filter(Boolean).join(': ') || 'sem motivo informado'
+}
+
+/** Alertas do prazo legal (IN TCU 93/2024), da programação e dos relatórios de gestão. */
+function alertasDePrazo(p: PrazosAdministrativos, hoje: string, antigosConsultados: boolean): Alerta[] {
+  const alertas: Alerta[] = []
+  const notaAntigos = antigosConsultados ? '' : ' O modelo antigo de relatório não foi consultado nesta cópia; atualize a emenda.'
+
+  if (p.legal.estado === 'calculado' && !p.concluido) {
+    const l = p.legal
+    const dias = diasAte(hoje, l.fim)
+    const notas = [
+      l.transicao
+        ? `Recebimento anterior à IN TCU 93/2024: contagem a partir de ${formatarData(l.inicioContagem)} (art. 8º, parágrafo único).`
+        : '',
+      l.recebimentoEmAnosDiferentes ? 'Há pagamentos em anos diferentes: a contagem usa a primeira OB e precisa de confirmação.' : '',
+      l.baseValor === 'plano' ? 'Faixa calculada pelo valor do plano (valor recebido não informado).' : '',
+      l.prorrogacao ? `O plano de trabalho registra justificativa de prorrogação (${textoProrrogacao(l.prorrogacao)}).` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+    const base = `Recebimento em ${formatarData(l.recebimentoEm)}, ${formatarBrl(l.valorBase)} (${l.faixa}): ${l.meses} meses a partir de ${formatarData(l.inicioContagem)} (IN TCU 93/2024, art. 4º).`
+    if (dias < 0) {
+      alertas.push({
+        id: 'prazo-legal',
+        severidade: l.prorrogacao ? 'atencao' : 'critico',
+        titulo: 'Prazo legal de execução encerrado',
+        texto: `${base} O prazo terminou em ${formatarData(l.fim)} e o plano não consta como concluído. Pode haver prorrogação (art. 5º: atraso na liberação ou paralisação por ordem judicial, órgão de controle ou caso fortuito) não registrada na fonte. ${notas}`.trim(),
+      })
+    } else if (dias <= DIAS_ALERTA_PRAZO_LEGAL) {
+      alertas.push({
+        id: 'prazo-legal',
+        severidade: 'atencao',
+        titulo: 'Prazo legal de execução próximo do fim',
+        texto: `${base} O prazo termina em ${formatarData(l.fim)} (${plural(dias, 'dia', 'dias')}; aviso interno com ${DIAS_ALERTA_PRAZO_LEGAL} dias de antecedência). ${notas}`.trim(),
+      })
+    } else if (notas) {
+      alertas.push({ id: 'prazo-legal-nota', severidade: 'info', titulo: 'Contagem do prazo legal', texto: `${base} Fim em ${formatarData(l.fim)}. ${notas}` })
+    }
+    if (p.declarado.estado === 'informado' && p.declarado.fim && p.declarado.fim > l.fim) {
+      alertas.push({
+        id: 'prazo-declarado-excede-legal',
+        severidade: 'atencao',
+        titulo: 'Prazo declarado ultrapassa o prazo legal',
+        texto: `O plano de trabalho declara fim em ${formatarData(p.declarado.fim)}, depois do prazo legal de ${formatarData(l.fim)}. Só se justifica com prorrogação (art. 5º).`,
+      })
+    }
+  }
+
+  if (p.programacao.estado === 'nao_localizada' && p.programacao.vencida) {
+    alertas.push({
+      id: 'programacao-ausente',
+      severidade: 'atencao',
+      titulo: 'Plano de trabalho não localizado',
+      texto: `A programação finalística deveria ser inserida em até 60 dias do recebimento, até ${formatarData(p.programacao.devidaAte)} (IN TCU 93/2024, art. 2º, §6º). Nenhum plano de trabalho consta no Transferegov. ${AUSENCIA_NAO_PROVA}`,
+    })
+  }
+
+  if (p.relatorios.estado !== 'avaliado') return alertas
+  const { ciclos, final } = p.relatorios
+
+  const ciclo = ciclos[ciclos.length - 1]
+  if (ciclo && !p.concluido) {
+    const marco = formatarData(ciclo.marco)
+    if (ciclo.situacao === 'nao_localizado') {
+      alertas.push({
+        id: 'relatorio-anual',
+        severidade: antigosConsultados ? 'atencao' : 'info',
+        titulo: `Relatório de gestão de ${marco} não localizado na fonte`,
+        texto: `O relatório anual deve ser inserido até ${marco} (IN TCU 93/2024, art. 3º, §1º). Nenhum relatório desse ciclo consta no Transferegov. ${AUSENCIA_NAO_PROVA}${notaAntigos}`,
+      })
+    } else if (ciclo.situacao === 'em_elaboracao') {
+      alertas.push({
+        id: 'relatorio-anual',
+        severidade: 'atencao',
+        titulo: `Relatório de gestão de ${marco} em elaboração`,
+        texto: `Há relatório iniciado em ${formatarData(ciclo.relatorioEm)}, ainda não disponibilizado no Transferegov (prazo: ${marco}).`,
+      })
+    } else if (ciclo.situacao === 'localizado_apos_marco') {
+      alertas.push({
+        id: 'relatorio-anual',
+        severidade: 'info',
+        titulo: `Relatório de gestão inserido após ${marco}`,
+        texto: `O relatório consta com data de ${formatarData(ciclo.relatorioEm)}, depois do marco de ${marco} (IN TCU 93/2024, art. 3º, §1º).`,
+      })
+    } else if (ciclo.situacao === 'modelo_antigo_sem_data') {
+      alertas.push({
+        id: 'relatorio-anual',
+        severidade: 'info',
+        titulo: 'Relatório só no modelo antigo',
+        texto: `Há relatório no modelo antigo, mas a fonte não informa a data: não dá para verificar o ciclo de ${marco}.`,
+      })
+    }
+  }
+
+  if (final && final.situacao !== 'localizado' && final.situacao !== 'ainda_nao_devido') {
+    const quando = final.devidoAte
+      ? `O relatório final seria devido até ${formatarData(final.devidoAte)}: 60 dias do fim do prazo declarado ou da conclusão, o que ocorrer primeiro (Portaria MGI 7.562/2026, art. 3º, §1º).`
+      : 'O plano não informa o fim do prazo declarado: a data-limite do relatório final não é calculável (Portaria MGI 7.562/2026, art. 3º, §1º).'
+    const aplicabilidade = final.aplicabilidadeAConfirmar
+      ? ` Esse prazo de 60 dias passou a valer com a publicação da Portaria em ${formatarData(VIGENCIA_PORTARIA_7562)}; para datas anteriores, aplicabilidade a confirmar.`
+      : ''
+    const situacao = {
+      nao_localizado: { titulo: 'Relatório de gestão final não localizado', texto: `Nenhum relatório final consta no Transferegov. ${AUSENCIA_NAO_PROVA}${notaAntigos}` },
+      em_elaboracao: { titulo: 'Relatório de gestão final em elaboração', texto: `Há relatório final iniciado em ${formatarData(final.relatorioEm)}, ainda não disponibilizado.` },
+      modelo_antigo_sem_data: { titulo: 'Relatório final: só há relatório no modelo antigo', texto: 'Há relatório no modelo antigo (sem data e sem tipo na fonte); não dá para saber se é o final.' },
+    }[final.situacao]
+    const severidade =
+      final.situacao === 'modelo_antigo_sem_data' || final.aplicabilidadeAConfirmar || (final.situacao === 'nao_localizado' && !antigosConsultados)
+        ? 'info'
+        : 'atencao'
+    alertas.push({ id: 'relatorio-final', severidade, titulo: situacao.titulo, texto: `${quando} ${situacao.texto}${aplicabilidade}` })
+  }
+
+  return alertas
 }

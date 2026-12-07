@@ -1,0 +1,200 @@
+{
+  "metas": {
+    "ok": true,
+    "dados": [
+      {
+        "id_meta": 4800,
+        "desc_meta": "Construção de sede da prefeitura municipal e Construção da Secretaria Municipal de Agricultura.  ",
+        "nome_meta": "Meta 1",
+        "id_executor": 3400,
+        "qt_meses_meta": 36,
+        "qt_uniade_meta": 1,
+        "un_medida_meta": "UN",
+        "sequencial_meta": 1,
+        "vl_custeio_doacao_meta": 0,
+        "vl_custeio_rendimento_meta": 0,
+        "vl_investimento_doacao_meta": 0,
+        "vl_custeio_emenda_especial_meta": 0,
+        "vl_investimento_rendimento_meta": 0,
+        "vl_custeio_recursos_proprios_meta": 0,
+        "vl_investimento_emenda_especial_meta": 2285792,
+        "vl_investimento_recursos_proprios_meta": 0
+      }
+    ]
+  },
+  "plano": {
+    "ok": true,
+    "dados": [
+      {
+        "id_programa": 21,
+        "id_plano_acao": 74751,
+        "ano_plano_acao": 2024,
+        "codigo_plano_acao": "09032024-074751",
+        "dv_conta_plano_acao": "0",
+        "situacao_plano_acao": "CIENTE",
+        "dv_agencia_plano_acao": "6",
+        "modalidade_plano_acao": "Especial",
+        "nome_banco_plano_acao": "Caixa Econômica Federal",
+        "codigo_banco_plano_acao": "104",
+        "numero_conta_plano_acao": 575855284,
+        "valor_custeio_plano_acao": 0,
+        "numero_agencia_plano_acao": 3832,
+        "uf_beneficiario_plano_acao": "PI",
+        "cnpj_beneficiario_plano_acao": "01612612000106",
+        "nome_beneficiario_plano_acao": "WALL FERRAZ",
+        "motivo_impedimento_plano_acao": null,
+        "valor_investimento_plano_acao": 2285792,
+        "ano_emenda_parlamentar_plano_acao": "2024",
+        "nome_parlamentar_emenda_plano_acao": "Jadyel Alencar",
+        "codigo_parlamentar_emenda_plano_acao": "4398",
+        "numero_emenda_parlamentar_plano_acao": "202443980001",
+        "codigo_situacao_dado_bancario_plano_acao": 4,
+        "sequencial_emenda_parlamentar_plano_acao": 1,
+        "descricao_programacao_orcamentaria_plano_acao": null,
+        "codigo_emenda_parlamentar_formatado_plano_acao": "202443980001-Jadyel Alencar",
+        "codigo_descricao_areas_politicas_publicas_plano_acao": "15-Urbanismo / 452-Serviços Urbanos"
+      }
+    ]
+  },
+  "empenhos": {
+    "ok": true,
+    "dados": [
+      {
+        "id_empenho": 44991,
+        "id_plano_acao": 74751,
+        "ptres_empenho": 240385,
+        "valor_empenho": 2285792,
+        "numero_empenho": "2024NE007350",
+        "subitem_empenho": "33",
+        "situacao_empenho": 4,
+        "id_minuta_empenho": "2024NME000043312",
+        "numero_ro_empenho": "2024RO007381",
+        "ug_emitente_empenho": 170860,
+        "data_emissao_empenho": "2024-06-26",
+        "fonte_recurso_empenho": "1000000000",
+        "plano_interno_empenho": "T.ESPECIAIS",
+        "tipo_documento_empenho": 1,
+        "ug_responsavel_empenho": 170860,
+        "uf_beneficiario_empenho": "PI",
+        "natureza_despesa_empenho": "444041",
+        "categoria_despesa_empenho": "INVESTIMENTO",
+        "cnpj_beneficiario_empenho": "01612612000106",
+        "nome_beneficiario_empenho": "WALL FERRAZ",
+        "descricao_situacao_empenho": "Enviado",
+        "modalidade_despesa_empenho": 40,
+        "status_processamento_empenho": "ENVIADA",
+        "descricao_ug_emitente_empenho": "COORD. ANALISE E INF TRANS FIN INTERGOV/STN",
+        "grupo_natureza_despesa_empenho": "4",
+        "prioridade_desbloqueio_empenho": 9,
+        "descricao_tipo_documento_empenho": "Empenho Original"
+      }
+    ]
+  },
+  "executores": {
+    "ok": true,
+    "dados": [
+      {
+        "id_executor": 3400,
+        "cnpj_executor": "01612612000106",
+        "id_plano_acao": 74751,
+        "nome_executor": "MUNICIPIO DE WALL FERRAZ",
+        "objeto_executor": "Construção de sede da prefeitura municipal e Construção da Secretaria Municipal de Agricultura.  Classificação orçamentária 449051",
+        "dv_conta_executor": "0",
+        "dv_agencia_executor": "6",
+        "nome_banco_executor": "Caixa Econômica Federal",
+        "vl_custeio_executor": 0,
+        "codigo_banco_executor": "104",
+        "nome_agencia_executor": "TERRA DO MEL",
+        "numero_conta_executor": 575855284,
+        "numero_agencia_executor": 3832,
+        "vl_investimento_executor": 2285792,
+        "codigo_situacao_dado_bancario_executor": 4,
+        "descricao_situacao_dado_bancario_executor": "Conta Ativa",
+        "ind_recursos_gerenciados_conta_especifica_executor": "Não"
+      }
+    ]
+  },
+  "planosTrabalho": {
+    "ok": true,
+    "dados": [
+      {
+        "id_plano_acao": 74751,
+        "id_plano_trabalho": 3336,
+        "situacao_plano_trabalho": "CONCLUIDO_NT_TCU",
+        "justificativa_prorrogacao_pt": "",
+        "classificacao_orcamentaria_pt": "04.122.0007.1010.0000 - AMPLIAÇÃO E REFORMA DE PREDIOS E OBRAS PUBLIC.  \nConstrução de sede da prefeitura municipal e Construção da Secretaria Municipal de Agricultura -  \nOBRAS E INSTALAÇÕES - 449051",
+        "data_fim_execucao_plano_trabalho": "2027-07-03T00:00:00",
+        "data_inicio_execucao_plano_trabalho": "2024-07-03T00:00:00",
+        "prazo_execucao_meses_plano_trabalho": 36,
+        "ind_orcamento_proprio_plano_trabalho": "Sim",
+        "ind_justificativa_prorrogacao_atraso_pt": false,
+        "ind_justificativa_prorrogacao_paralizacao_pt": false
+      }
+    ]
+  },
+  "ordensBancarias": {
+    "ok": true,
+    "dados": [
+      {
+        "id_dh": 55589,
+        "id_op_ob": 31881,
+        "situacao_op": 5,
+        "vinculacao_op": 405,
+        "data_emissao_ob": "2024-07-03",
+        "data_emissao_op": "2024-07-02",
+        "data_situacao_op": "2024-07-04",
+        "descricao_situacao_op": "OB Enviada à instituição bancária para pagamento",
+        "numero_ordem_bancaria": "2024OB004602",
+        "numero_ordem_pagamento": "2024OP004603",
+        "numero_ordem_lancamento": "2024NS017262",
+        "data_assinatura_gestor_financeiro_ob": "2024-07-03",
+        "data_assinatura_ordenador_despesa_ob": "2024-07-03"
+      }
+    ]
+  },
+  "documentosHabeis": {
+    "ok": true,
+    "dados": [
+      {
+        "id_dh": 55589,
+        "valor_dh": 2285792,
+        "id_empenho": 44991,
+        "situacao_dh": 3,
+        "ug_emitente_dh": 170860,
+        "ug_pagadora_dh": 170860,
+        "data_emissao_dh": "2024-06-28",
+        "valor_rateio_dh": 2285792,
+        "tipo_documento_dh": "TF",
+        "ug_beneficiada_dh": 170860,
+        "data_vencimento_dh": "2024-06-28",
+        "centro_custo_empenho": "STNTRCON",
+        "codigo_siorg_empenho": 105930,
+        "descricao_situacao_dh": "Enviado com Sucesso",
+        "ano_referencia_empenho": 2025,
+        "mes_referencia_empenho": "06",
+        "numero_documento_habil": "2024TF003943",
+        "descricao_ug_emitente_dh": "COORD. ANALISE E INF TRANS FIN INTERGOV/STN",
+        "descricao_ug_pagadora_dh": "COORD. ANALISE E INF TRANS FIN INTERGOV/STN",
+        "id_minuta_documento_habil": "2024MDH00007208",
+        "descricao_ug_beneficiada_dh": "COORD. ANALISE E INF TRANS FIN INTERGOV/STN",
+        "variacao_patrimonial_diminuta_dh": "352450300",
+        "passivo_transferencia_constitucional_legal_dh": "215250000"
+      }
+    ]
+  },
+  "relatoriosGestao": {
+    "ok": true,
+    "dados": []
+  },
+  "relatoriosGestaoAntigos": {
+    "ok": true,
+    "dados": [
+      {
+        "id_relatorio_gestao": 15582,
+        "situacao_relatorio_gestao": "DISPONIBILIZADO",
+        "parecer_relatorio_gestao": "Construção da Prefeitura Municipal e Secretaria de Meio Ambiente do município de Wall Ferraz - PI.",
+        "id_plano_acao": 74751
+      }
+    ]
+  }
+}

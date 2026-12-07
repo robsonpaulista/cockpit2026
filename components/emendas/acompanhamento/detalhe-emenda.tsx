@@ -17,6 +17,7 @@ import { sinalDeCandidatos } from '@/lib/transferegov-especiais/sinais'
 import type { Ligacao, Sinal } from '@/lib/transferegov-especiais/types'
 import { TseCard, TseDado, TseDados, TseStatus, tseBotaoCinzaClass, tseBotaoIconeClass, tseLinkAcaoClass } from '@/components/tse/tse-ui'
 import type { PedidoRevisao } from '@/components/emendas/acompanhamento/revisao-modal'
+import { PrazosCard } from '@/components/emendas/acompanhamento/prazos-card'
 import {
   COR_ALERTA,
   COR_LINHA,
@@ -222,32 +223,35 @@ function PlanoDetalhe({
           </p>
         )}
       </div>
-      <TseCard
-        titulo="Alertas"
-        subtitulo="Medem o prazo declarado no plano de trabalho e lacunas nos relatórios. “Sem execução informada” não prova obra parada."
-      >
-        {persistida ? (
-          persistida.ficha.alertas.length > 0 ? (
-            <ul className="mt-3 space-y-3">
-              {persistida.ficha.alertas.map((a) => (
-                <li key={a.id} className="flex gap-2.5">
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: COR_ALERTA[a.severidade] }} aria-hidden />
-                  <div>
-                    <p className="text-[13px] font-bold">
-                      {a.titulo} <span className="font-normal text-[var(--tse-muted)]">· {ROTULO_ALERTA[a.severidade]}</span>
-                    </p>
-                    <p className="text-[12.5px]">{a.texto}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+      <div className="space-y-4">
+        <TseCard
+          titulo="Alertas"
+          subtitulo="Prazo declarado, prazo legal (IN TCU 93/2024) e relatórios de gestão. Ausência na fonte e “sem execução informada” não provam descumprimento nem obra parada."
+        >
+          {persistida ? (
+            persistida.ficha.alertas.length > 0 ? (
+              <ul className="mt-3 space-y-3">
+                {persistida.ficha.alertas.map((a) => (
+                  <li key={a.id} className="flex gap-2.5">
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: COR_ALERTA[a.severidade] }} aria-hidden />
+                    <div>
+                      <p className="text-[13px] font-bold">
+                        {a.titulo} <span className="font-normal text-[var(--tse-muted)]">· {ROTULO_ALERTA[a.severidade]}</span>
+                      </p>
+                      <p className="text-[12.5px]">{a.texto}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-[12.5px] text-[var(--tse-muted)]">Nenhum alerta com os dados do Transferegov.</p>
+            )
           ) : (
-            <p className="mt-3 text-[12.5px] text-[var(--tse-muted)]">Nenhum alerta com os dados do Transferegov.</p>
-          )
-        ) : (
-          <p className="mt-3 text-[12.5px] text-[var(--tse-muted)]">Disponível após a sincronização com o Transferegov.</p>
-        )}
-      </TseCard>
+            <p className="mt-3 text-[12.5px] text-[var(--tse-muted)]">Disponível após a sincronização com o Transferegov.</p>
+          )}
+        </TseCard>
+        {persistida ? <PrazosCard prazos={persistida.ficha.prazos} /> : null}
+      </div>
     </div>
   )
 }

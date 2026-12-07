@@ -2,7 +2,6 @@
  * Tipos do acompanhamento de emendas via Transferegov (Transferências Especiais).
  * Campos conforme a API aberta `api.transferegov.gestao.gov.br/transferenciasespeciais`.
  */
-
 /** Parlamentar usado para listar os planos de ação no Transferegov. */
 export const PARLAMENTAR_FILTRO = 'JADYEL'
 
@@ -47,6 +46,9 @@ export type PlanoTrabalhoEspecial = {
   data_inicio_execucao_plano_trabalho: string | null
   data_fim_execucao_plano_trabalho: string | null
   prazo_execucao_meses_plano_trabalho: number | null
+  justificativa_prorrogacao_pt?: string | null
+  ind_justificativa_prorrogacao_atraso_pt?: boolean | null
+  ind_justificativa_prorrogacao_paralizacao_pt?: boolean | null
 }
 
 export type EmpenhoEspecial = {
@@ -83,6 +85,14 @@ export type RelatorioGestaoEspecial = {
   situacao_relatorio_gestao_novo: string | null
 }
 
+/** Relatório do modelo antigo (`relatorio_gestao_especial`): a fonte não traz data nem valores. */
+export type RelatorioGestaoAntigoEspecial = {
+  id_relatorio_gestao: number
+  id_plano_acao: number
+  situacao_relatorio_gestao: string | null
+  parecer_relatorio_gestao: string | null
+}
+
 /**
  * Resultado de uma consulta a uma fonte.
  * `ok: true` com lista vazia = consultei e não achei; `ok: false` = a fonte falhou.
@@ -98,6 +108,8 @@ export type FichaBruta = {
   documentosHabeis: Fonte<DocumentoHabilEspecial>
   ordensBancarias: Fonte<OrdemBancariaEspecial>
   relatoriosGestao: Fonte<RelatorioGestaoEspecial>
+  /** Ausente em fichas salvas antes desta consulta existir: tratar como "não consultado". */
+  relatoriosGestaoAntigos?: Fonte<RelatorioGestaoAntigoEspecial>
 }
 
 /**
@@ -130,6 +142,71 @@ export type Alerta = {
   texto: string
 }
 
+/* ---------- Prazos administrativos (regras em prazos.ts) ---------- */
+
+export type NormaRef = { norma: string; dispositivo: string; url: string }
+
+export type PrazoDeclarado =
+  | { estado: 'informado'; inicio: string | null; fim: string | null; meses: number | null; situacao: string | null }
+  | { estado: 'nao_informado' | 'sem_dados'; motivo: string }
+
+export type PrazoLegal =
+  | {
+      estado: 'calculado'
+      meses: 36 | 48 | 60
+      faixa: string
+      valorBase: number
+      baseValor: 'recebido' | 'plano'
+      recebimentoEm: string
+      inicioContagem: string
+      fim: string
+      transicao: boolean
+      recebimentoEmAnosDiferentes: boolean
+      /** Justificativa de prorrogação registrada no plano de trabalho (hipóteses do art. 5º). */
+      prorrogacao: { atraso: boolean; paralisacao: boolean; justificativa: string | null } | null
+      normas: NormaRef[]
+    }
+  | { estado: 'nao_calculavel' | 'sem_dados'; motivo: string; normas: NormaRef[] }
+
+export type SituacaoCiclo =
+  | 'localizado'
+  | 'localizado_apos_marco'
+  | 'em_elaboracao'
+  | 'nao_localizado'
+  | 'modelo_antigo_sem_data'
+
+export type CicloRelatorio = { marco: string; situacao: SituacaoCiclo; relatorioEm: string | null }
+
+export type RelatorioFinal = {
+  devidoAte: string | null
+  situacao: 'localizado' | 'em_elaboracao' | 'nao_localizado' | 'modelo_antigo_sem_data' | 'ainda_nao_devido'
+  relatorioEm: string | null
+  aplicabilidadeAConfirmar: boolean
+}
+
+export type RelatoriosPrazos =
+  | {
+      estado: 'avaliado'
+      ciclos: CicloRelatorio[]
+      final: RelatorioFinal | null
+      antigos: { consultado: boolean; quantidade: number; situacoes: string[] }
+      normas: NormaRef[]
+    }
+  | { estado: 'sem_dados' | 'nao_calculavel'; motivo: string; normas: NormaRef[] }
+
+export type ProgramacaoPrazo =
+  | { estado: 'informada' }
+  | { estado: 'nao_localizada'; devidaAte: string; vencida: boolean }
+  | { estado: 'nao_calculavel' | 'sem_dados'; motivo: string }
+
+export type PrazosAdministrativos = {
+  concluido: boolean
+  declarado: PrazoDeclarado
+  legal: PrazoLegal
+  programacao: ProgramacaoPrazo
+  relatorios: RelatoriosPrazos
+}
+
 export type FichaEmenda = {
   idPlanoAcao: number
   codigoEmenda: string | null
@@ -139,6 +216,7 @@ export type FichaEmenda = {
   valorPago: number | null
   sinais: Sinal[]
   alertas: Alerta[]
+  prazos: PrazosAdministrativos
   geradoEm: string
 }
 

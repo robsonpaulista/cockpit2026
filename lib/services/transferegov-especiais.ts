@@ -10,6 +10,7 @@ import {
   type PlanoAcaoEspecial,
   type PlanoResumo,
   type PlanoTrabalhoEspecial,
+  type RelatorioGestaoAntigoEspecial,
   type RelatorioGestaoEspecial,
 } from '@/lib/transferegov-especiais/types'
 import { getJsonComRetry, loggerConsole, type Logger } from '@/lib/services/http-retry'
@@ -63,12 +64,13 @@ export async function listarPlanosParlamentar(log: Logger = loggerConsole): Prom
 /** Coleta, por ID do plano, toda a cadeia: executor, metas, plano de trabalho, empenho, DH, OB e relatórios. */
 export async function coletarFichaBruta(idPlano: number, log: Logger = loggerConsole): Promise<FichaBruta> {
   const idFiltro = { id_plano_acao: `eq.${idPlano}` }
-  const [plano, executores, planosTrabalho, empenhos, relatoriosGestao] = await Promise.all([
+  const [plano, executores, planosTrabalho, empenhos, relatoriosGestao, relatoriosGestaoAntigos] = await Promise.all([
     consultar<PlanoAcaoEspecial>('plano_acao_especial', idFiltro, log),
     consultar<ExecutorEspecial>('executor_especial', idFiltro, log),
     consultar<PlanoTrabalhoEspecial>('plano_trabalho_especial', idFiltro, log),
     consultar<EmpenhoEspecial>('empenho_especial', idFiltro, log),
     consultar<RelatorioGestaoEspecial>('relatorio_gestao_novo_especial', idFiltro, log),
+    consultar<RelatorioGestaoAntigoEspecial>('relatorio_gestao_especial', idFiltro, log),
   ])
 
   const metasPromessa: Promise<Fonte<MetaEspecial>> = executores.ok
@@ -95,5 +97,15 @@ export async function coletarFichaBruta(idPlano: number, log: Logger = loggerCon
       : { ok: true, dados: [] }
     : (dependenteFalhou<OrdemBancariaEspecial>(documentosHabeis, 'ordem_bancaria') as Fonte<OrdemBancariaEspecial>)
 
-  return { plano, executores, metas, planosTrabalho, empenhos, documentosHabeis, ordensBancarias, relatoriosGestao }
+  return {
+    plano,
+    executores,
+    metas,
+    planosTrabalho,
+    empenhos,
+    documentosHabeis,
+    ordensBancarias,
+    relatoriosGestao,
+    relatoriosGestaoAntigos,
+  }
 }
