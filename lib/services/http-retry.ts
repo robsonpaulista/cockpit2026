@@ -20,6 +20,8 @@ export type OpcoesRetry = {
   /** Prazo total (incluindo esperas); a próxima tentativa só começa se couber. */
   prazoTotalMs?: number
   backoffBaseMs?: number
+  /** Headers extras (ex.: chave-api-dados do Portal da Transparência). */
+  headers?: Record<string, string>
 }
 
 /**
@@ -44,7 +46,7 @@ export async function getJsonComRetry(
     }
     try {
       const res = await fetch(url, {
-        headers: { Accept: 'application/json', 'User-Agent': 'cockpit-x/1.0' },
+        headers: { Accept: 'application/json', 'User-Agent': 'cockpit-x/1.0', ...opcoes.headers },
         cache: 'no-store',
         signal: AbortSignal.timeout(Math.min(timeoutMs, restante)),
       })

@@ -78,6 +78,8 @@ test('ficha: pagamento confirmado; contrato/obra continuam não testados na fich
   const f = montarFicha(bruta, 85044, new Date('2026-12-06T12:00:00Z'))
   assert.equal(f.sinais.find((s) => s.id === 'pagamento')?.estado, 'confirmado')
   assert.equal(f.sinais.find((s) => s.id === 'contrato')?.estado, 'nao_testado')
+  assert.ok((f.documentosPagamento?.length ?? 0) > 0, 'documentos de pagamento estruturados')
+  assert.ok(f.documentosPagamento?.some((d) => d.tipo === 'empenho'))
 })
 
 test('ficha: tabela que falhou vira "sem dados", não "não encontrado"', () => {

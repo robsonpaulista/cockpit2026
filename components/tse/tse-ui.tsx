@@ -318,10 +318,10 @@ export function TseRank({ posicao }: { posicao: number }) {
 export function TseStatus({ cor, children }: { cor: string; children: ReactNode }) {
   return (
     <span
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--tse-bar)] px-2.5 py-0.5 text-[11px] font-bold"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--tse-bar)] px-2 py-0.5 text-[11px] font-bold leading-none"
       style={{ boxShadow: `inset 0 0 0 1px ${cor}` }}
     >
-      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cor }} aria-hidden />
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: cor }} aria-hidden />
       {children}
     </span>
   )

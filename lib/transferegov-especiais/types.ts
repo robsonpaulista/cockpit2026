@@ -207,6 +207,14 @@ export type PrazosAdministrativos = {
   relatorios: RelatoriosPrazos
 }
 
+/** Documento financeiro da escada de pagamento (empenho / DH / OB). */
+export type DocumentoPagamento = {
+  tipo: 'empenho' | 'documento_habil' | 'ordem_bancaria'
+  identificacao: string
+  data: string | null
+  valor: number | null
+}
+
 export type FichaEmenda = {
   idPlanoAcao: number
   codigoEmenda: string | null
@@ -217,6 +225,8 @@ export type FichaEmenda = {
   sinais: Sinal[]
   alertas: Alerta[]
   prazos: PrazosAdministrativos
+  /** Ausente em fichas salvas antes desta versão. */
+  documentosPagamento?: DocumentoPagamento[]
   geradoEm: string
 }
 

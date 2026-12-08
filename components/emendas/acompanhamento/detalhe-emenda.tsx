@@ -18,6 +18,7 @@ import type { Ligacao, Sinal } from '@/lib/transferegov-especiais/types'
 import { TseCard, TseDado, TseDados, TseStatus, tseBotaoCinzaClass, tseBotaoIconeClass, tseLinkAcaoClass } from '@/components/tse/tse-ui'
 import type { PedidoRevisao } from '@/components/emendas/acompanhamento/revisao-modal'
 import { PrazosCard } from '@/components/emendas/acompanhamento/prazos-card'
+import { planosAtivos } from '@/components/emendas/acompanhamento/planos-ativos'
 import {
   COR_ALERTA,
   COR_LINHA,
@@ -31,6 +32,8 @@ import {
   formatarDataHora,
   type EstadoLinha,
 } from '@/components/emendas/acompanhamento/rotulos'
+
+export { planosAtivos }
 
 const FONTE_DO_SINAL: Partial<Record<Sinal['id'], FonteCandidato>> = { contrato: 'pncp', obra_fisica: 'obrasgov' }
 
@@ -253,13 +256,6 @@ function PlanoDetalhe({
         {persistida ? <PrazosCard prazos={persistida.ficha.prazos} /> : null}
       </div>
     </div>
-  )
-}
-
-/** Planos que entram na escada: ligados automaticamente ou confirmados, nunca rejeitados ou ambíguos pendentes. */
-export function planosAtivos(destinacoes: DestinacaoRow[]): DestinacaoRow[] {
-  return destinacoes.filter(
-    (d) => d.decisao === 'confirmada' || (d.decisao === 'pendente' && d.estado_ligacao !== 'ambigua'),
   )
 }
 

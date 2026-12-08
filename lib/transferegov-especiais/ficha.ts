@@ -7,6 +7,7 @@ import {
 } from '@/lib/transferegov-especiais/prazos'
 import type {
   Alerta,
+  DocumentoPagamento,
   FichaBruta,
   FichaEmenda,
   Fonte,
@@ -356,6 +357,35 @@ export function montarFicha(bruta: FichaBruta, idPlanoAcao: number, hoje: Date =
   const peso: Record<Alerta['severidade'], number> = { critico: 0, atencao: 1, info: 2 }
   alertas.sort((a, b) => peso[a.severidade] - peso[b.severidade])
 
+  const documentosPagamento: DocumentoPagamento[] = []
+  if (!errPag) {
+    for (const e of empenhos) {
+      documentosPagamento.push({
+        tipo: 'empenho',
+        identificacao: e.numero_empenho ?? String(e.id_empenho),
+        data: e.data_emissao_empenho,
+        valor: e.valor_empenho,
+      })
+    }
+    for (const d of dhs) {
+      documentosPagamento.push({
+        tipo: 'documento_habil',
+        identificacao: d.numero_documento_habil ?? String(d.id_dh),
+        data: d.data_emissao_dh,
+        valor: d.valor_dh,
+      })
+    }
+    for (const o of obs) {
+      const dh = dhs.find((d) => d.id_dh === o.id_dh)
+      documentosPagamento.push({
+        tipo: 'ordem_bancaria',
+        identificacao: o.numero_ordem_bancaria ?? String(o.id_op_ob),
+        data: o.data_emissao_ob,
+        valor: dh?.valor_dh ?? null,
+      })
+    }
+  }
+
   return {
     idPlanoAcao,
     codigoEmenda: plano?.codigo_emenda_parlamentar_formatado_plano_acao ?? null,
@@ -366,6 +396,7 @@ export function montarFicha(bruta: FichaBruta, idPlanoAcao: number, hoje: Date =
     sinais,
     alertas,
     prazos,
+    documentosPagamento,
     geradoEm: hoje.toISOString(),
   }
 }

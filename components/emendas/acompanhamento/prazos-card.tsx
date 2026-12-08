@@ -1,27 +1,12 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { formatarBrl, formatarData, textoProrrogacao } from '@/lib/transferegov-especiais/ficha'
+import { formatarData, textoProrrogacao } from '@/lib/transferegov-especiais/ficha'
 import { NORMA_LEGADO_ADPF_854, SITUACAO_LEGADO_ADPF_854 } from '@/lib/transferegov-especiais/prazos'
-import type { CicloRelatorio, NormaRef, PrazosAdministrativos, RelatorioFinal } from '@/lib/transferegov-especiais/types'
-import { TseCard, TseDado, TseDados, TseStatus, tseLinkAcaoClass } from '@/components/tse/tse-ui'
+import type { NormaRef, PrazosAdministrativos } from '@/lib/transferegov-especiais/types'
+import { TseStatus, tseCardClass, tseLinkAcaoClass } from '@/components/tse/tse-ui'
 import { COR_ALERTA, COR_SINAL } from '@/components/emendas/acompanhamento/rotulos'
-
-const SITUACAO_CICLO: Record<CicloRelatorio['situacao'], { rotulo: string; cor: string }> = {
-  localizado: { rotulo: 'Localizado', cor: COR_SINAL.confirmado },
-  localizado_apos_marco: { rotulo: 'Inserido depois', cor: COR_ALERTA.info },
-  em_elaboracao: { rotulo: 'Em elaboração', cor: COR_ALERTA.atencao },
-  nao_localizado: { rotulo: 'Não localizado na fonte', cor: COR_ALERTA.atencao },
-  modelo_antigo_sem_data: { rotulo: 'Modelo antigo (sem data)', cor: COR_ALERTA.info },
-}
-
-const SITUACAO_FINAL: Record<RelatorioFinal['situacao'], { rotulo: string; cor: string }> = {
-  localizado: SITUACAO_CICLO.localizado,
-  em_elaboracao: SITUACAO_CICLO.em_elaboracao,
-  nao_localizado: SITUACAO_CICLO.nao_localizado,
-  modelo_antigo_sem_data: SITUACAO_CICLO.modelo_antigo_sem_data,
-  ainda_nao_devido: { rotulo: 'Ainda não devido', cor: COR_SINAL.nao_testado },
-}
+import { cn } from '@/lib/utils'
 
 function Normas({ normas }: { normas: NormaRef[] }) {
   return (
@@ -41,9 +26,32 @@ function Normas({ normas }: { normas: NormaRef[] }) {
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="border-t border-[#F2F2EE] pt-3 first:border-t-0 first:pt-0">
-      <h4 className="text-[12px] font-bold uppercase tracking-wide text-[var(--tse-muted)]">{titulo}</h4>
+      <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--tse-muted)]">{titulo}</h4>
       {children}
     </section>
+  )
+}
+
+function formatarDataLonga(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!m) return formatarData(iso)
+  const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+  return `${Number(m[3])} ${meses[Number(m[2]) - 1]} ${m[1]}`
+}
+
+function TimelineLegal({ inicioContagem, fim }: { inicioContagem: string; fim: string }) {
+  return (
+    <div className="mt-3">
+      <div className="relative h-2 overflow-hidden rounded-full bg-[var(--tse-zero)]">
+        <div className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-[var(--tse-olive)]" />
+        <div className="absolute inset-y-0 left-1/3 w-1/3 bg-[color-mix(in_srgb,var(--tse-yellow)_55%,white)]" />
+      </div>
+      <div className="mt-1.5 flex justify-between text-[10.5px] font-semibold tabular-nums text-[var(--tse-muted)]">
+        <span>{formatarData(inicioContagem)}</span>
+        <span>{formatarData(fim)}</span>
+      </div>
+    </div>
   )
 }
 
@@ -51,22 +59,30 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
 export function PrazosCard({ prazos }: { prazos: PrazosAdministrativos }) {
   const { declarado, legal, programacao, relatorios } = prazos
   return (
-    <TseCard
-      titulo="Prazos"
-      subtitulo="O prazo declarado vem do plano de trabalho; o prazo legal é calculado pela norma. Ausência de dado na fonte não comprova descumprimento."
-    >
-      <div className="mt-3 space-y-3 text-[12.5px]">
-        <Secao titulo="Declarado no plano de trabalho">
+    <section className={cn(tseCardClass)}>
+      <h3 className="text-[15px] font-bold">Controle de prazos</h3>
+      <p className="mt-0.5 text-[12px] text-[var(--tse-muted)]">
+        Prazo declarado no plano × prazo legal da IN TCU 93/2024. Ausência na fonte não prova descumprimento.
+      </p>
+
+      <div className="mt-4 space-y-3 text-[12.5px]">
+        <Secao titulo="Prazo declarado (plano de trabalho)">
           {declarado.estado === 'informado' ? (
             <>
-              <TseDados className="mt-2 space-y-1.5 text-[12.5px]">
-                <TseDado rotulo="Execução" valor={`${formatarData(declarado.inicio)} a ${formatarData(declarado.fim)}`} />
-                <TseDado rotulo="Meses declarados" valor={declarado.meses ?? '—'} />
-              </TseDados>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <div>
+                  <div className="text-[10px] font-bold uppercase text-[var(--tse-muted)]">Início</div>
+                  <div className="font-semibold tabular-nums">{formatarData(declarado.inicio)}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold uppercase text-[var(--tse-muted)]">Fim</div>
+                  <div className="font-semibold tabular-nums">{formatarData(declarado.fim)}</div>
+                </div>
+              </div>
               {declarado.situacao?.toUpperCase() === SITUACAO_LEGADO_ADPF_854 ? (
                 <>
                   <p className="mt-1 text-[11.5px] text-[var(--tse-muted)]">
-                    Situação “Legado ADPF 854 / NT-TCU”: o plano foi dispensado de análise prévia. Não indica obra concluída.
+                    Situação “Legado ADPF 854 / NT-TCU”: análise prévia dispensada. Não indica obra concluída.
                   </p>
                   <Normas normas={[NORMA_LEGADO_ADPF_854]} />
                 </>
@@ -80,27 +96,22 @@ export function PrazosCard({ prazos }: { prazos: PrazosAdministrativos }) {
         <Secao titulo="Prazo legal de execução">
           {legal.estado === 'calculado' ? (
             <>
-              <TseDados className="mt-2 space-y-1.5 text-[12.5px]">
-                <TseDado rotulo="Recebimento (1ª OB)" valor={formatarData(legal.recebimentoEm)} />
-                <TseDado
-                  rotulo={legal.baseValor === 'recebido' ? 'Valor recebido' : 'Valor do plano'}
-                  valor={formatarBrl(legal.valorBase)}
-                  sufixo={`(${legal.faixa})`}
-                />
-                <TseDado rotulo="Prazo" valor={`${legal.meses} meses`} sufixo={`a partir de ${formatarData(legal.inicioContagem)}`} />
-                <TseDado rotulo="Fim do prazo legal" valor={formatarData(legal.fim)} />
-              </TseDados>
-              {legal.transicao ? (
-                <p className="mt-1 text-[11.5px] text-[var(--tse-muted)]">Recebido antes da IN TCU 93/2024: contagem pela regra de transição.</p>
-              ) : null}
-              {legal.recebimentoEmAnosDiferentes ? (
-                <p className="mt-1 text-[11.5px] text-[var(--tse-muted)]">Pagamentos em anos diferentes: contagem pela primeira OB, a confirmar.</p>
-              ) : null}
-              <p className="mt-1 text-[11.5px] text-[var(--tse-muted)]">
-                {legal.prorrogacao
-                  ? `Justificativa de prorrogação no plano de trabalho: ${textoProrrogacao(legal.prorrogacao)}. O novo prazo não é informado pela fonte.`
-                  : 'Nenhuma justificativa de prorrogação registrada no plano de trabalho.'}
+              <div className="mt-1 text-[22px] font-extrabold leading-none tracking-tight tabular-nums">
+                {formatarDataLonga(legal.fim)}
+              </div>
+              <p className="mt-1 text-[12px] text-[var(--tse-muted)]">
+                {legal.meses} meses · faixa {legal.faixa}
               </p>
+              <TimelineLegal inicioContagem={legal.inicioContagem} fim={legal.fim} />
+              <div className="mt-2 text-[12px]">
+                <span className="text-[var(--tse-muted)]">Recebimento (1ª OB): </span>
+                <span className="font-semibold tabular-nums">{formatarData(legal.recebimentoEm)}</span>
+              </div>
+              {legal.prorrogacao ? (
+                <p className="mt-1 text-[11.5px] text-[var(--tse-muted)]">
+                  Justificativa de prorrogação: {textoProrrogacao(legal.prorrogacao)}.
+                </p>
+              ) : null}
             </>
           ) : (
             <p className="mt-1 text-[var(--tse-muted)]">{legal.motivo}</p>
@@ -109,59 +120,49 @@ export function PrazosCard({ prazos }: { prazos: PrazosAdministrativos }) {
         </Secao>
 
         {programacao.estado === 'nao_localizada' ? (
-          <Secao titulo="Plano de trabalho (programação)">
+          <Secao titulo="Programação do plano">
             <p className="mt-1">
-              Não localizado na fonte. Prazo de 60 dias do recebimento: {formatarData(programacao.devidaAte)}
+              Não localizado. Prazo de 60 dias: {formatarData(programacao.devidaAte)}
               {programacao.vencida ? ' (vencido)' : ''}.
             </p>
           </Secao>
         ) : null}
 
-        <Secao titulo="Relatórios de gestão">
-          {relatorios.estado === 'avaliado' ? (
-            <>
-              {prazos.concluido ? <p className="mt-1 font-semibold">Conclusão informada pelo ente (relatório final disponibilizado).</p> : null}
-              {relatorios.ciclos.length > 0 ? (
-                <ul className="mt-2 space-y-1.5">
-                  {relatorios.ciclos.map((c) => (
-                    <li key={c.marco} className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold tabular-nums">{formatarData(c.marco)}</span>
-                      <TseStatus cor={SITUACAO_CICLO[c.situacao].cor}>
-                        {c.situacao === 'nao_localizado' && !relatorios.antigos.consultado
-                          ? 'Não localizado no modelo atual'
-                          : SITUACAO_CICLO[c.situacao].rotulo}
-                      </TseStatus>
-                      {c.relatorioEm ? <span className="text-[var(--tse-muted)]">relatório de {formatarData(c.relatorioEm)}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1 text-[var(--tse-muted)]">Nenhum marco anual de 30/06 vencido até hoje.</p>
-              )}
-              {relatorios.final ? (
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">Final</span>
-                  <TseStatus cor={SITUACAO_FINAL[relatorios.final.situacao].cor}>{SITUACAO_FINAL[relatorios.final.situacao].rotulo}</TseStatus>
-                  <span className="text-[var(--tse-muted)]">
-                    {relatorios.final.devidoAte ? `até ${formatarData(relatorios.final.devidoAte)}` : 'data-limite não calculável'}
-                    {relatorios.final.aplicabilidadeAConfirmar ? ' · aplicabilidade a confirmar' : ''}
-                  </span>
-                </div>
-              ) : null}
-              <p className="mt-2 text-[11.5px] text-[var(--tse-muted)]">
-                {relatorios.antigos.consultado
-                  ? relatorios.antigos.quantidade > 0
-                    ? `Modelo antigo: ${relatorios.antigos.quantidade} relatório(s) (${relatorios.antigos.situacoes.join(', ')}), sem data na fonte.`
-                    : 'Modelo antigo consultado: nenhum relatório.'
-                  : 'Modelo antigo ainda não consultado nesta cópia. Atualize a emenda.'}
-              </p>
-            </>
+        <Secao titulo="Relatório de gestão">
+          {relatorios.estado === 'avaliado' && relatorios.final ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span>
+                Relatório final:{' '}
+                <span className="font-semibold tabular-nums">
+                  {relatorios.final.devidoAte ? formatarData(relatorios.final.devidoAte) : 'data-limite não calculável'}
+                </span>
+              </span>
+              <TseStatus
+                cor={
+                  relatorios.final.situacao === 'ainda_nao_devido'
+                    ? COR_SINAL.nao_testado
+                    : relatorios.final.situacao === 'localizado'
+                      ? COR_SINAL.confirmado
+                      : COR_ALERTA.atencao
+                }
+              >
+                {relatorios.final.situacao === 'ainda_nao_devido'
+                  ? 'Ainda não devido'
+                  : relatorios.final.situacao === 'localizado'
+                    ? 'Localizado'
+                    : relatorios.final.situacao === 'em_elaboracao'
+                      ? 'Em elaboração'
+                      : 'Não localizado'}
+              </TseStatus>
+            </div>
+          ) : relatorios.estado === 'avaliado' ? (
+            <p className="mt-1 text-[var(--tse-muted)]">Sem marco de relatório final calculado.</p>
           ) : (
             <p className="mt-1 text-[var(--tse-muted)]">{relatorios.motivo}</p>
           )}
           <Normas normas={relatorios.normas} />
         </Secao>
       </div>
-    </TseCard>
+    </section>
   )
 }

@@ -11,6 +11,7 @@ import type {
   VinculoRow,
 } from '@/lib/transferegov-especiais/persistencia'
 import type { ResultadoCandidatos } from '@/lib/transferegov-especiais/candidatos'
+import type { ResultadoPortalEmenda } from '@/lib/services/portal-transparencia-emendas'
 import type { FichaBruta, Ligacao } from '@/lib/transferegov-especiais/types'
 
 export class TabelasAusentesError extends Error {}
@@ -34,7 +35,7 @@ export async function carregarPainel(db: SupabaseClient, admin: SupabaseClient |
     db
       .from('emendas_consultas')
       .select('*')
-      .in('fonte', ['ligacao', 'transferegov_plano', 'pncp', 'obrasgov']),
+      .in('fonte', ['ligacao', 'transferegov_plano', 'pncp', 'obrasgov', 'portal_transparencia']),
     db.from('emendas_candidatos').select('*').or('ativo.eq.true,decisao.neq.pendente').order('pontuacao', { ascending: false }),
     db.from('emendas_vinculos').select('*').eq('ativo', true),
     db.from('emendas_revisoes').select('*').order('criado_em', { ascending: false }).limit(500),
@@ -48,12 +49,14 @@ export async function carregarPainel(db: SupabaseClient, admin: SupabaseClient |
   falhou(sinc.error, 'emendas_sincronizacoes')
 
   const ligacoes: Record<string, ConsultaRow<Ligacao>> = {}
+  const portal: Record<string, ConsultaRow<ResultadoPortalEmenda>> = {}
   const consultasTransferegov: Record<string, ConsultaRow<FichaBruta>> = {}
   const consultasCandidatos: Record<string, ConsultaRow<ResultadoCandidatos>> = {}
   const fichas: Record<string, FichaPersistida> = {}
 
   for (const row of (cons.data ?? []) as ConsultaRow[]) {
     if (row.fonte === 'ligacao') ligacoes[row.chave] = row as ConsultaRow<Ligacao>
+    else if (row.fonte === 'portal_transparencia') portal[row.chave] = row as ConsultaRow<ResultadoPortalEmenda>
     else if (row.fonte === 'transferegov_plano') {
       const r = row as ConsultaRow<FichaBruta>
       // Os dados brutos ficam no servidor; o cliente recebe a ficha já montada.
@@ -94,5 +97,17 @@ export async function carregarPainel(db: SupabaseClient, admin: SupabaseClient |
     }
   }
 
-  return { destinacoes, ligacoes, fichas, consultasTransferegov, consultasCandidatos, candidatos, vinculos, revisoes, sincronizacoes, nomesUsuarios }
+  return {
+    destinacoes,
+    ligacoes,
+    portal,
+    fichas,
+    consultasTransferegov,
+    consultasCandidatos,
+    candidatos,
+    vinculos,
+    revisoes,
+    sincronizacoes,
+    nomesUsuarios,
+  }
 }

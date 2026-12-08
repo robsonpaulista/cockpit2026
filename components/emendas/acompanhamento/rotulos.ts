@@ -1,4 +1,8 @@
 import type { CriterioFinanceiro, CriterioOrigem, CriterioTemporal } from '@/lib/transferegov-especiais/candidatos'
+import {
+  ROTULO_SITUACAO_FIXO,
+  type SituacaoAcompanhamento,
+} from '@/lib/transferegov-especiais/classificacao-modalidade'
 import type { Alerta, EstadoSinal, SeveridadeAlerta } from '@/lib/transferegov-especiais/types'
 
 export const COR_SINAL: Record<EstadoSinal, string> = {
@@ -44,13 +48,56 @@ export const COR_LINHA: Record<EstadoLinha, string> = {
 
 export const ROTULO_LINHA: Record<EstadoLinha, string> = {
   nao_sincronizada: 'Ainda não sincronizada',
-  nao_encontrada: 'Não encontrada no Transferegov',
+  nao_encontrada: 'Não encontrada no Transferegov Especial',
   ligada: 'Ligada (código + município + valor)',
   provavel: 'Provável (revisar)',
   ambigua: 'Ambígua (revisar)',
   confirmada: 'Confirmada na revisão',
   rejeitada: 'Rejeitada na revisão',
 }
+
+/** Rótulos curtos para badges da tabela e do dossiê. */
+export const ROTULO_LINHA_CURTO: Record<EstadoLinha, string> = {
+  nao_sincronizada: 'Não sincronizada',
+  nao_encontrada: 'Não encontrada no Especial',
+  ligada: 'Ligada',
+  provavel: 'Ligação provável',
+  ambigua: 'Ligação ambígua',
+  confirmada: 'Ligação confirmada',
+  rejeitada: 'Rejeitada',
+}
+
+/** Situação exibida (coletor + resultado). */
+export const COR_SITUACAO: Record<SituacaoAcompanhamento, string> = {
+  fora_do_escopo: '#717171',
+  modalidade_nao_identificada: '#C9C9C0',
+  coletor_nao_implementado: '#717171',
+  portal_encontrada: '#005B8F',
+  portal_nao_encontrada: '#E2B41B',
+  sem_dados: '#C9C9C0',
+  nao_encontrada: '#E2B41B',
+  ligada: '#6A8421',
+  provavel: '#E2B41B',
+  ambigua: '#E2B41B',
+  confirmada: '#6A8421',
+  rejeitada: '#717171',
+}
+
+export const ROTULO_SITUACAO: Record<SituacaoAcompanhamento, string> = { ...ROTULO_SITUACAO_FIXO }
+
+export const ROTULO_SINAL_CURTO: Record<EstadoSinal, string> = {
+  confirmado: 'Confirmado',
+  candidatos: 'Candidatos',
+  nao_encontrado: 'Não encontrado',
+  sem_dados: 'Fonte falhou',
+  nao_testado: 'Não testado',
+}
+
+export const ROTULO_DOCUMENTO_PAGAMENTO = {
+  empenho: 'Empenho',
+  documento_habil: 'Documento hábil',
+  ordem_bancaria: 'Ordem bancária',
+} as const
 
 export const ROTULO_FINANCEIRO: Record<CriterioFinanceiro, string> = {
   exato: 'Valor igual ao da emenda',

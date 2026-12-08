@@ -1,9 +1,18 @@
 import type { Candidato, FonteCandidato, ResultadoCandidatos } from '@/lib/transferegov-especiais/candidatos'
+import type { ResultadoPortalEmenda } from '@/lib/services/portal-transparencia-emendas'
 import type { FichaBruta, FichaEmenda, Ligacao } from '@/lib/transferegov-especiais/types'
 
 /** Linhas das tabelas emendas_* (ver database/create-emendas-acompanhamento.sql). */
 
-export type FonteConsulta = 'transferegov_planos' | 'transferegov_plano' | 'ligacao' | 'pncp' | 'obrasgov' | 'tce_pi'
+export type FonteConsulta =
+  | 'transferegov_planos'
+  | 'transferegov_plano'
+  | 'ligacao'
+  | 'pncp'
+  | 'obrasgov'
+  | 'tce_pi'
+  | 'portal_transparencia'
+  | 'portal_transparencia_ano'
 export type StatusConsulta = 'completo' | 'parcial' | 'falha'
 
 export type ConsultaRow<T = unknown> = {
@@ -131,6 +140,8 @@ export type FichaPersistida = {
 export type PainelAcompanhamento = {
   destinacoes: DestinacaoRow[]
   ligacoes: Record<string, ConsultaRow<Ligacao>>
+  /** Resultado Portal CGU por emenda_id (após migration propose-emendas-portal-transparencia.sql). */
+  portal: Record<string, ConsultaRow<ResultadoPortalEmenda>>
   fichas: Record<string, FichaPersistida>
   consultasTransferegov: Record<string, ConsultaRow<FichaBruta>>
   consultasCandidatos: Record<string, ConsultaRow<ResultadoCandidatos>>

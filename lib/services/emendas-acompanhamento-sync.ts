@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { coletarFichaBruta, listarPlanosParlamentar } from '@/lib/services/transferegov-especiais'
 import { consultarCandidatosObrasgov, consultarCandidatosPncp } from '@/lib/services/candidatos-externos'
+import { enriquecerComDocumentos, type ResultadoPortalEmenda } from '@/lib/services/portal-transparencia-emendas'
+import { loadEmendasPortalLinhas, resultadoPortalDoZip } from '@/lib/services/emendas-portal-zip'
 import {
   adquirirLock,
   gravarCandidatos,
@@ -10,6 +12,7 @@ import {
 } from '@/lib/services/emendas-acompanhamento-repo'
 import { loggerConsole, type Logger, type NivelLog } from '@/lib/services/http-retry'
 import { referenciaDaFichaBruta, type FonteCandidato, type ReferenciaEmenda } from '@/lib/transferegov-especiais/candidatos'
+import { familiaUsaTransferegovEspecial, roteamentoFontes } from '@/lib/transferegov-especiais/classificacao-modalidade'
 import { ligarEmenda, type EmendaParaLigacao } from '@/lib/transferegov-especiais/ligacao'
 import {
   chaveConsultaCandidatos,
@@ -149,27 +152,60 @@ async function obterPlanos(ctx: Contexto): Promise<PlanoResumo[] | null> {
   return novos ?? salvo?.ultimo_completo ?? null
 }
 
-type EmendaDb = EmendaParaLigacao & { id: string }
+type EmendaDb = EmendaParaLigacao & {
+  id: string
+  bloco?: string | null
+  objeto?: string | null
+  funcional?: string | null
+  gnd?: string | null
+}
 
+async function carregarEmendasPagas(ctx: Contexto): Promise<EmendaDb[]> {
+  const { data, error } = await ctx.db
+    .from('emendas')
+    .select(
+      'id, emenda, exercicio, municipio_beneficiario, valor_indicado, valor_empenhado, valor_pago, bloco, objeto, funcional, gnd',
+    )
+    .gt('valor_pago', 0)
+  if (error) throw new Error(`emendas: ${error.message}`)
+  return (data ?? []) as EmendaDb[]
+}
+
+/**
+ * Liga só emendas RP6 TE aos planos do Transferegov Especial.
+ * Demais famílias não geram destinacão/ligação TE (evita falso "não encontrada").
+ */
 async function sincronizarLigacoes(ctx: Contexto): Promise<void> {
   const planos = await obterPlanos(ctx)
   if (!planos) {
-    ctx.log('erro', 'sem lista de planos (nem salva); ligações não atualizadas')
+    ctx.log('erro', 'sem lista de planos (nem salva); ligações TE não atualizadas')
     return
   }
-  const { data, error } = await ctx.db
-    .from('emendas')
-    .select('id, emenda, exercicio, municipio_beneficiario, valor_indicado, valor_empenhado, valor_pago')
-    .gt('valor_pago', 0)
-  if (error) throw new Error(`emendas: ${error.message}`)
-  const emendas = (data ?? []) as EmendaDb[]
+  const emendas = await carregarEmendasPagas(ctx)
   const agora = new Date().toISOString()
 
   const destinacoes = new Map<string, Record<string, unknown>>()
   const ligacoes: Array<{ chave: string; dados: Ligacao }> = []
+  let foraTe = 0
   for (const e of emendas) {
+    const rota = roteamentoFontes({
+      bloco: e.bloco,
+      emenda: e.emenda,
+      objeto: e.objeto,
+      funcional: e.funcional,
+      gnd: e.gnd,
+    })
+    if (!familiaUsaTransferegovEspecial(rota.familia)) {
+      foraTe++
+      continue
+    }
     const lig = ligarEmenda(e, planos)
-    const escolhidos = lig.estado === 'ambigua' ? lig.candidatos : lig.planoId != null ? lig.candidatos.filter((c) => c.idPlanoAcao === lig.planoId) : []
+    const escolhidos =
+      lig.estado === 'ambigua'
+        ? lig.candidatos
+        : lig.planoId != null
+          ? lig.candidatos.filter((c) => c.idPlanoAcao === lig.planoId)
+          : []
     for (const p of escolhidos) {
       destinacoes.set(`${e.id}:${p.idPlanoAcao}`, {
         emenda_id: e.id,
@@ -185,19 +221,98 @@ async function sincronizarLigacoes(ctx: Contexto): Promise<void> {
         atualizado_em: agora,
       })
     }
-    // Resultado da ligação (inclusive "não encontrada") fica salvo por emenda.
     ligacoes.push({ chave: e.id, dados: lig })
   }
 
-  // Upsert sem colunas de decisão: confirmação/rejeição humana é preservada.
   const linhas = Array.from(destinacoes.values())
   for (let i = 0; i < linhas.length; i += 200) {
-    const up = await ctx.db.from('emendas_destinacoes').upsert(linhas.slice(i, i + 200), { onConflict: 'emenda_id,fonte,id_plano_acao' })
+    const up = await ctx.db
+      .from('emendas_destinacoes')
+      .upsert(linhas.slice(i, i + 200), { onConflict: 'emenda_id,fonte,id_plano_acao' })
     if (up.error) throw new Error(`emendas_destinacoes: ${up.error.message}`)
   }
   await gravarResultadosCompletos(ctx.db, 'ligacao', ligacoes)
   somar(ctx, 'destinacoes_gravadas', linhas.length)
-  somar(ctx, 'emendas_avaliadas', emendas.length)
+  somar(ctx, 'emendas_avaliadas_te', ligacoes.length)
+  somar(ctx, 'emendas_fora_te_puladas', foraTe)
+  ctx.log('info', `ligações TE: ${ligacoes.length} avaliadas · ${foraTe} fora do coletor Especial`)
+}
+
+/**
+ * Cruza TODAS as emendas pagas do cadastro com as linhas do ZIP do Portal
+ * (data/emendas-portal-linhas.json — script sync-emendas-portal-linhas.mjs).
+ * Sem API key. Persistência exige migration propose-emendas-portal-transparencia.sql.
+ */
+async function sincronizarPortal(ctx: Contexto): Promise<void> {
+  if (restante(ctx) < 3_000) {
+    somar(ctx, 'portal_adiado_por_tempo')
+    return
+  }
+
+  let payload
+  try {
+    payload = await loadEmendasPortalLinhas()
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    ctx.log(
+      'aviso',
+      `portal: dados ausentes ou inválidos (${msg}). Rode: node scripts/sync-emendas-portal-linhas.mjs`,
+    )
+    somar(ctx, 'portal_zip_ausente')
+    return
+  }
+
+  const emendas = await carregarEmendasPagas(ctx)
+  somar(ctx, 'portal_zip_linhas', payload.qtd)
+  ctx.log('info', `portal: ${payload.qtd} linhas (${payload.autorFiltro}), gerado ${payload.geradoEm}`)
+
+  // Detalhe da ficha do Portal (município × valor nos documentos) — só com chave API.
+  let linhas = payload.linhas
+  if (restante(ctx) > 15_000 && process.env.PORTAL_TRANSPARENCIA_API_KEY?.trim()) {
+    const antes = linhas.length
+    linhas = await enriquecerComDocumentos(linhas, ctx.log)
+    somar(ctx, 'portal_documentos_linhas', Math.max(0, linhas.length - antes))
+  }
+
+  const resultados: Array<{ chave: string; dados: ResultadoPortalEmenda }> = []
+  for (const e of emendas) {
+    const dados = resultadoPortalDoZip(
+      {
+        ...e,
+        textoCodigo: [e.bloco, e.objeto, e.emenda].filter(Boolean).join(' '),
+      },
+      linhas,
+      {
+        geradoEm: payload.geradoEm,
+        fonte: payload.fonte,
+      },
+    )
+    resultados.push({ chave: e.id, dados })
+    if (dados.estado === 'encontrada') somar(ctx, 'portal_encontradas')
+    else somar(ctx, 'portal_sem_vinculo')
+  }
+
+  try {
+    await gravarResultadosCompletos(ctx.db, 'portal_transparencia', resultados)
+    somar(ctx, 'portal_emendas_gravadas', resultados.length)
+    ctx.log(
+      'info',
+      `portal: ${ctx.totais.portal_encontradas ?? 0} achou · ${ctx.totais.portal_sem_vinculo ?? 0} sem casamento`,
+    )
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    if (/portal_transparencia|check|constraint|23514/i.test(msg)) {
+      ctx.log(
+        'aviso',
+        'portal: migration propose-emendas-portal-transparencia.sql ainda não aplicada; resultados não persistidos',
+      )
+      somar(ctx, 'portal_migration_pendente', resultados.length)
+      // Mesmo sem persistir, o total de match já está nos totais do log da sync.
+      return
+    }
+    ctx.erros.push(`portal gravar: ${msg}`)
+    throw e
+  }
 }
 
 /* ------------------- etapa 2: dados por plano ------------------ */
@@ -379,7 +494,10 @@ export async function sincronizarAcompanhamento(db: SupabaseClient, opcoes: Opco
 
   try {
     log('info', `início (${opcoes.origem}${opcoes.idPlano != null ? `, plano ${opcoes.idPlano}` : ', lote'})`)
-    if (opcoes.idPlano == null) await sincronizarLigacoes(ctx)
+    if (opcoes.idPlano == null) {
+      await sincronizarLigacoes(ctx)
+      await sincronizarPortal(ctx)
+    }
     const ids = await ordenarPorAtraso(ctx, await filtrarPendentes(ctx, await planosParaProcessar(ctx, opcoes.idPlano)))
     log('info', `${ids.length} plano(s) na fila`)
     const fila = [...ids]
@@ -398,7 +516,10 @@ export async function sincronizarAcompanhamento(db: SupabaseClient, opcoes: Opco
   const adiados = ctx.totais.adiados_por_tempo ?? 0
   const parciais = Object.entries(ctx.totais).filter(([k]) => k.endsWith('_parcial') || k.endsWith('_falha')).reduce((s, [, v]) => s + v, 0)
   const status: ResultadoSincronizacao['status'] =
-    ctx.erros.length > 0 && !ctx.totais.planos_processados && !ctx.totais.emendas_avaliadas
+    ctx.erros.length > 0 &&
+    !ctx.totais.planos_processados &&
+    !ctx.totais.emendas_avaliadas_te &&
+    !ctx.totais.portal_emendas_gravadas
       ? 'falha'
       : adiados > 0 || parciais > 0 || ctx.erros.length > 0
         ? 'parcial'
