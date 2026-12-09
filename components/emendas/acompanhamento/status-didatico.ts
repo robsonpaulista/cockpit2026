@@ -76,7 +76,7 @@ export function checkPagamentoLocalizado(input: {
 export function checkPlanoTrabalho(input: {
   escopo: EscopoModalidade
   estado: EstadoLinha
-  idPlano: number | string | null | undefined
+  idPlano?: number | string | null
   motivoLigacao?: string | null
 }): CheckPagamento {
   if (input.escopo !== 'contemplada') {
