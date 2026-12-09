@@ -18,10 +18,23 @@ const ResumoEleicoesAtendimentoPanel = dynamic(
   { loading: () => <PanelLoader label="Carregando atendimento…" /> },
 )
 
+const AtendimentoFluxoShell = dynamic(
+  () =>
+    import('@/components/atendimento-fluxo/atendimento-fluxo-shell').then(
+      (mod) => mod.AtendimentoFluxoShell,
+    ),
+  { loading: () => <PanelLoader label="Carregando atendimento…" /> },
+)
+
 export default function AtendimentoPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabLegada = searchParams.get('tab')
+  const fluxoParam = searchParams.get('fluxo')
+  const returnFromPesquisa = searchParams.get('returnFromPesquisa') === '1'
+  // Menu abre o fluxo; deep links / retorno / finalização usam a tela clássica sem alterá-la.
+  const usarTelaClassica =
+    fluxoParam === 'legado' || returnFromPesquisa || fluxoParam === 'painel'
   const redirecionar = isResumoEleicoesHubTab(tabLegada) && tabLegada !== RESUMO_ELEICOES_TAB_ATENDIMENTO
 
   useEffect(() => {
@@ -33,5 +46,7 @@ export default function AtendimentoPage() {
 
   if (redirecionar) return null
 
-  return <ResumoEleicoesAtendimentoPanel />
+  if (usarTelaClassica) return <ResumoEleicoesAtendimentoPanel />
+
+  return <AtendimentoFluxoShell />
 }

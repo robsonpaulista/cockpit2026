@@ -31,6 +31,7 @@ import {
   type EmendaListColumnKey,
 } from '@/lib/emendas-list-export'
 import { excluirEmenda, fetchEmendas, type Emenda } from '@/lib/services/emendas-client'
+import { normalizeMunicipioNome } from '@/lib/piaui-regiao'
 import { EmendaModal, type EmendaModalModo } from '@/components/emendas/emenda-modal'
 import {
   TseBarraRotulo,
@@ -167,7 +168,14 @@ function Moldura({ variant, children }: { variant: EmendasPanelVariant; children
 const botaoAcao = 'rounded-md p-1.5 text-[var(--tse-muted)] hover:bg-[var(--tse-bar)] hover:text-[var(--tse-text)] disabled:opacity-50'
 const checkboxClass = 'h-3.5 w-3.5 shrink-0 cursor-pointer accent-[var(--tse-olive)]'
 
-export function EmendasPanel({ variant = 'page' }: { variant?: EmendasPanelVariant }) {
+export function EmendasPanel({
+  variant = 'page',
+  municipioInicial,
+}: {
+  variant?: EmendasPanelVariant
+  /** Prefill do filtro de município (ex.: fluxo de atendimento). */
+  municipioInicial?: string | null
+}) {
   const router = useRouter()
   const { canAccess, isAdmin, loading: permLoading } = usePermissions()
   const [rows, setRows] = useState<Emenda[]>([])
@@ -187,6 +195,7 @@ export function EmendasPanel({ variant = 'page' }: { variant?: EmendasPanelVaria
   const [sortAsc, setSortAsc] = useState<boolean>(false)
   const [limite, setLimite] = useState<number>(POR_PAGINA)
   const selecionarTodasRef = useRef<HTMLInputElement | null>(null)
+  const municipioInicialAplicado = useRef<string | null>(null)
 
   const carregar = useCallback(async () => {
     setLoading(true)
@@ -227,8 +236,29 @@ export function EmendasPanel({ variant = 'page' }: { variant?: EmendasPanelVaria
   )
 
   useEffect(() => {
-    if (filtroMunicipio && !municipios.includes(filtroMunicipio)) setFiltroMunicipio('')
-  }, [municipios, filtroMunicipio])
+    const alvo = municipioInicial?.trim()
+    if (!alvo) return
+    if (municipioInicialAplicado.current === alvo) return
+    if (loading) return
+    const alvoNorm = normalizeMunicipioNome(alvo)
+    const match =
+      municipios.find((m) => normalizeMunicipioNome(m) === alvoNorm) ??
+      municipios.find((m) => {
+        const n = normalizeMunicipioNome(m)
+        return n.includes(alvoNorm) || alvoNorm.includes(n)
+      })
+    setFiltroMunicipio(match ?? alvo)
+    municipioInicialAplicado.current = alvo
+  }, [municipioInicial, municipios, loading])
+
+  useEffect(() => {
+    if (!filtroMunicipio) return
+    if (municipios.length === 0) return
+    if (municipios.includes(filtroMunicipio)) return
+    const inicial = municipioInicial?.trim()
+    if (inicial && normalizeMunicipioNome(inicial) === normalizeMunicipioNome(filtroMunicipio)) return
+    setFiltroMunicipio('')
+  }, [municipios, filtroMunicipio, municipioInicial])
 
   const filtradas = useMemo(() => {
     const q = busca.trim().toLowerCase()

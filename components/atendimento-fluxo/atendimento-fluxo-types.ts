@@ -1,0 +1,38 @@
+export const ATENDIMENTO_FLUXO_ETAPAS = [
+  { id: 'municipio', rotulo: 'Município', icone: 'map-pin' },
+  { id: 'liderancas', rotulo: 'Lideranças', icone: 'users' },
+  { id: 'boas_vindas', rotulo: 'Boas-vindas', icone: 'heart-handshake' },
+  { id: 'eleitoral', rotulo: 'Eleitoral', icone: 'bar-chart' },
+  { id: 'atendimento', rotulo: 'Atendimento', icone: 'file-text' },
+  { id: 'investimentos', rotulo: 'Investimentos', icone: 'layers' },
+] as const
+
+export type AtendimentoFluxoEtapaId = (typeof ATENDIMENTO_FLUXO_ETAPAS)[number]['id']
+export type AtendimentoFluxoIcone = (typeof ATENDIMENTO_FLUXO_ETAPAS)[number]['icone']
+
+export type LiderancaFluxo = {
+  id: string
+  nome: string
+  cargo: string
+  depEstadual?: string
+  /** Prefeito do município (TSE 2024), mesmo fora da base do deputado. */
+  institucional?: boolean
+}
+
+export type AtendimentoFluxoEstado = {
+  etapa: number
+  municipio: string | null
+  liderancasIds: string[]
+  liderancas: LiderancaFluxo[]
+}
+
+export const ATENDIMENTO_FLUXO_STORAGE_KEY = 'cockpit.atendimento-fluxo.v1'
+
+export function estadoInicialFluxo(): AtendimentoFluxoEstado {
+  return {
+    etapa: 0,
+    municipio: null,
+    liderancasIds: [],
+    liderancas: [],
+  }
+}

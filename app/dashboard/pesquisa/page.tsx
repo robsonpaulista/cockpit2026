@@ -251,8 +251,8 @@ export default function PesquisaPage() {
 
   const cidadeSelecionadaNome = cities.find((c) => c.id === filtroCidade)?.name || searchParams.get('cidade') || ''
   const hrefAtendimento = cidadeSelecionadaNome
-    ? `/dashboard/resumo-eleicoes?cidade=${encodeURIComponent(cidadeSelecionadaNome)}&returnFromPesquisa=1`
-    : '/dashboard/resumo-eleicoes?returnFromPesquisa=1'
+    ? `/dashboard/resumo-eleicoes?fluxo=legado&cidade=${encodeURIComponent(cidadeSelecionadaNome)}&returnFromPesquisa=1`
+    : '/dashboard/resumo-eleicoes?fluxo=legado&returnFromPesquisa=1'
 
   const pollsFiltrados = useMemo(
     () =>

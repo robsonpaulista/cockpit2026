@@ -437,7 +437,7 @@ export function FichaAtendimentoResultadosEleicao({
       }
       acao={
         <Link
-          href={`/dashboard/resumo-eleicoes${municipio ? `?cidade=${encodeURIComponent(municipio)}` : ''}`}
+          href={`/dashboard/resumo-eleicoes?fluxo=legado${municipio ? `&cidade=${encodeURIComponent(municipio)}` : ''}`}
           className={cn(tseLinkAcaoClass, 'inline-flex shrink-0 items-center gap-1')}
         >
           Abrir no Resumo Eleições
