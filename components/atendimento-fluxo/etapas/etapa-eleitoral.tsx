@@ -320,6 +320,7 @@ export function EtapaEleitoral({ municipio }: { municipio: string }) {
         onAbrirTodosMunicipios={() => undefined}
         onAbrirTerritorio={() => undefined}
         ocultarIndicadoresEBusca
+        maisVotadosPorPadrao
       />
       {modalAberto ? (
         <ModalJadyelCidade

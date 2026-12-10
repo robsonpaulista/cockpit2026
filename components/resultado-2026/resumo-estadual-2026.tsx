@@ -254,6 +254,7 @@ export function ResumoEstadual2026({
   onAbrirTodosMunicipios,
   onAbrirTerritorio,
   ocultarIndicadoresEBusca = false,
+  maisVotadosPorPadrao = false,
 }: {
   payload: ResultadoSecao2026Payload
   onAbrirCandidato: (indice: number) => void
@@ -262,6 +263,8 @@ export function ResumoEstadual2026({
   onAbrirTerritorio: () => void
   /** No fluxo de atendimento, os indicadores e a busca estadual não entram. */
   ocultarIndicadoresEBusca?: boolean
+  /** Na aba eleitoral, lista os mais votados mesmo quando não foram eleitos. */
+  maisVotadosPorPadrao?: boolean
 }) {
   const [busca, setBusca] = useState<string>('')
   const [gaveta, setGaveta] = useState<GavetaFiltro | null>(null)
@@ -569,7 +572,12 @@ export function ResumoEstadual2026({
         <CardCasa
           titulo="Presidência"
           meta={metaPresidencia}
-          itens={(destaquePresidentes.length > 0 ? destaquePresidentes : presidentes).slice(0, 5)}
+          itens={(maisVotadosPorPadrao
+            ? presidentes
+            : destaquePresidentes.length > 0
+              ? destaquePresidentes
+              : presidentes
+          ).slice(0, 5)}
           onAbrir={onAbrirCandidato}
           cta="Consultar resultado completo"
           onVerTodos={() =>
@@ -580,7 +588,7 @@ export function ResumoEstadual2026({
                 subtitulo: `${destaquePresidentes.length || presidentes.length} em destaque · ${presidentes.length} candidatos`,
                 cargo: 'presidente',
               },
-              destaquePresidentes.length > 0,
+              maisVotadosPorPadrao ? false : destaquePresidentes.length > 0,
             )
           }
         />
@@ -605,7 +613,12 @@ export function ResumoEstadual2026({
         <CardCasa
           titulo="Senado Federal"
           meta={metaSenado}
-          itens={(eleitosSenadores.length > 0 ? eleitosSenadores : senadores).slice(0, 5)}
+          itens={(maisVotadosPorPadrao
+            ? senadores
+            : eleitosSenadores.length > 0
+              ? eleitosSenadores
+              : senadores
+          ).slice(0, 5)}
           onAbrir={onAbrirCandidato}
           cta="Consultar resultado completo"
           onVerTodos={() =>
@@ -616,7 +629,7 @@ export function ResumoEstadual2026({
                 subtitulo: `${eleitosSenadores.length} eleitos · ${senadores.length} candidatos`,
                 cargo: 'senador',
               },
-              true,
+              !maisVotadosPorPadrao,
             )
           }
         />
@@ -626,7 +639,7 @@ export function ResumoEstadual2026({
         <CardCasa
           titulo="Câmara Federal"
           meta={metaFederal}
-          itens={eleitosFederais.slice(0, 5)}
+          itens={(maisVotadosPorPadrao ? federais : eleitosFederais).slice(0, 5)}
           onAbrir={onAbrirCandidato}
           cta="Ver bancada federal"
           onVerTodos={() =>
@@ -637,14 +650,14 @@ export function ResumoEstadual2026({
                 subtitulo: `${eleitosFederais.length} eleitos · ${federais.length} candidatos`,
                 cargo: 'federal',
               },
-              true,
+              !maisVotadosPorPadrao,
             )
           }
         />
         <CardCasa
           titulo="Assembleia Legislativa"
           meta={metaEstadual}
-          itens={eleitosEstaduais.slice(0, 5)}
+          itens={(maisVotadosPorPadrao ? estaduais : eleitosEstaduais).slice(0, 5)}
           onAbrir={onAbrirCandidato}
           cta="Ver bancada da ALEPI"
           onVerTodos={() =>
@@ -655,7 +668,7 @@ export function ResumoEstadual2026({
                 subtitulo: `${eleitosEstaduais.length} eleitos · ${estaduais.length} candidatos`,
                 cargo: 'estadual',
               },
-              true,
+              !maisVotadosPorPadrao,
             )
           }
         />
