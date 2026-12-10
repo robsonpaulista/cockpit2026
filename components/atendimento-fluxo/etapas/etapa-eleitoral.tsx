@@ -6,7 +6,7 @@ import { TrendingDown, TrendingUp, X } from 'lucide-react'
 import '@/app/resultado-resumo-exec.css'
 import { FotoCandidato } from '@/components/candidatos/foto-candidato'
 import { ResumoEstadual2026 } from '@/components/resultado-2026/resumo-estadual-2026'
-import { TseCarregando } from '@/components/tse/tse-ui'
+import { AvisoCarregando } from '@/components/atendimento-fluxo/aviso-carregando'
 import { fetchResultadoSecao2026 } from '@/lib/services/resultado-secao-2026'
 import type { ResultadoSecao2026Candidato, ResultadoSecao2026Payload } from '@/lib/resultado-secao-2026'
 import {
@@ -296,7 +296,7 @@ export function EtapaEleitoral({ municipio }: { municipio: string }) {
   }, [loading, payloadCidade, votos2022Pronto])
 
   if (loading || !votos2022Pronto) {
-    return <TseCarregando texto="Carregando resultado eleitoral da cidade…" />
+    return <AvisoCarregando texto={`Carregando resultado eleitoral de ${municipio}…`} />
   }
   if (erro) return <p className="text-[13px] text-[#B3261E]">{erro}</p>
   if (!payloadCidade) {

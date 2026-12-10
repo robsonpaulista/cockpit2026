@@ -308,7 +308,11 @@ function labelPartidoCurto(partido?: string | null): string {
   return label || '-'
 }
 
-export function ResumoEleicoesAtendimentoPanel() {
+export function ResumoEleicoesAtendimentoPanel({
+  onCarregandoChange,
+}: {
+  onCarregandoChange?: (carregando: boolean) => void
+} = {}) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const autoBuscaPersistRef = useRef(false)
@@ -321,6 +325,10 @@ export function ResumoEleicoesAtendimentoPanel() {
   const [loadingCidadeFiltro, setLoadingCidadeFiltro] = useState(false)
   const [loadingCidades, setLoadingCidades] = useState(true)
   const [loadingDados, setLoadingDados] = useState(false)
+
+  useEffect(() => {
+    onCarregandoChange?.(loadingCidades || loadingDados || loadingCidadeFiltro)
+  }, [loadingCidades, loadingDados, loadingCidadeFiltro, onCarregandoChange])
   const [savingPresidente, setSavingPresidente] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [buscaIniciada, setBuscaIniciada] = useState(false)

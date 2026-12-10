@@ -256,17 +256,20 @@ export function CityDemandsPanel({
   cidade,
   liderancasFiltro = [],
   className,
+  onCarregandoChange,
 }: {
   cidade: string
   /** Vazio = todas as demandas da cidade. */
   liderancasFiltro?: string[]
   className?: string
+  onCarregandoChange?: (carregando: boolean) => void
 }) {
   const [demands, setDemands] = useState<CityDemand[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sortCol, setSortCol] = useState<DemandSortCol>('status')
   const [sortDir, setSortDir] = useState<DemandSortDir>('asc')
+  const [buscaIniciada, setBuscaIniciada] = useState(false)
 
   const fetchDemands = useCallback(async () => {
     if (!cidade) return
@@ -300,12 +303,17 @@ export function CityDemandsPanel({
       setDemands([])
     } finally {
       setLoading(false)
+      setBuscaIniciada(true)
     }
   }, [cidade])
 
   useEffect(() => {
     void fetchDemands()
   }, [fetchDemands])
+
+  useEffect(() => {
+    onCarregandoChange?.(loading || !buscaIniciada)
+  }, [loading, buscaIniciada, onCarregandoChange])
 
   const demandsFiltradasEOrdenadas = useMemo(() => {
     const filtradas =

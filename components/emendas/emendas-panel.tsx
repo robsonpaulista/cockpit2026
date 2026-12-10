@@ -172,12 +172,14 @@ export function EmendasPanel({
   variant = 'page',
   municipioInicial,
   ocultarMunicipioBeneficiario = false,
+  onCarregandoChange,
 }: {
   variant?: EmendasPanelVariant
   /** Prefill do filtro de município (ex.: fluxo de atendimento). */
   municipioInicial?: string | null
   /** Esconde a coluna Município / Beneficiário, inclusive no menu Colunas. */
   ocultarMunicipioBeneficiario?: boolean
+  onCarregandoChange?: (carregando: boolean) => void
 }) {
   const router = useRouter()
   const { canAccess, isAdmin, loading: permLoading } = usePermissions()
@@ -214,6 +216,10 @@ export function EmendasPanel({
       setLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    onCarregandoChange?.(permLoading || loading)
+  }, [loading, permLoading, onCarregandoChange])
 
   useEffect(() => {
     if (permLoading) return

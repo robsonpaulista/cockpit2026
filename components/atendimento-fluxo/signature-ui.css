@@ -1,0 +1,139 @@
+/* Signature UI — escopo do fluxo de atendimento. Não altera o restante do sistema. */
+
+.signature-ui {
+  --sig-background: #ffffff;
+  --sig-surface: #f7f6f4;
+  --sig-surface-secondary: #f0efec;
+  --sig-surface-hover: #f5f4f1;
+  --sig-text: #171a1c;
+  --sig-text-secondary: #686868;
+  --sig-text-muted: #969696;
+  --sig-brand: #ffc400;
+  --sig-brand-hover: #edb600;
+  --sig-brand-soft: #fff3cf;
+  --sig-border: #e9e8e5;
+  --sig-success: #27834a;
+  --sig-warning: #c78a19;
+  --sig-danger: #c94b4b;
+  --sig-shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.035);
+  --sig-shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.06);
+  --sig-radius-lg: 24px;
+  --sig-radius-md: 16px;
+
+  min-height: 100%;
+  background: var(--sig-background);
+  color: var(--sig-text);
+  font-family: var(--font-sans-fallback), Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.signature-ui h1 {
+  font-weight: 500 !important;
+}
+
+.signature-ui h2 {
+  font-weight: 500 !important;
+}
+
+.signature-ui :focus-visible {
+  outline: 2px solid var(--sig-brand);
+  outline-offset: 2px;
+}
+
+body[data-signature-atendimento],
+body[data-war-room-clean][data-signature-atendimento] {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+
+body[data-signature-atendimento] #cockpit-sidebar,
+body[data-signature-atendimento] #cockpit-topbar,
+body[data-signature-atendimento] #cockpit-sidebar-toggle {
+  display: none !important;
+}
+
+body[data-signature-atendimento] .dashboard-shell,
+body[data-signature-atendimento] .dashboard-shell__column,
+body[data-signature-atendimento] .dashboard-shell__main {
+  background: #ffffff !important;
+}
+
+body[data-signature-atendimento] .dashboard-shell__column {
+  margin-left: 0 !important;
+}
+
+.signature-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 72px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--sig-border);
+}
+
+.signature-flow-nav {
+  position: sticky;
+  top: 72px;
+  z-index: 30;
+  background: #ffffff;
+  padding: 12px 0 8px;
+}
+
+.signature-step-enter {
+  animation: signature-step-in 220ms ease;
+}
+
+@keyframes signature-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.signature-welcome-msg,
+.signature-welcome-title,
+.signature-welcome-indicators {
+  animation: signature-welcome-rise 250ms ease both;
+}
+
+.signature-welcome-photo {
+  animation: signature-welcome-fade 350ms ease both;
+}
+
+.signature-welcome-people {
+  animation: signature-welcome-fade 250ms ease both;
+}
+
+@keyframes signature-welcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes signature-welcome-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-ui *,
+  .signature-step-enter {
+    animation: none !important;
+    transition: none !important;
+  }
+}

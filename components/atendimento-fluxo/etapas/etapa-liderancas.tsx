@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check, FileText, Search, Users } from 'lucide-react'
 import { FichaDaLideranca } from '@/components/atendimento-fluxo/ficha-da-lideranca'
 import { cn } from '@/lib/utils'
-import { TseCarregando, TseVazio } from '@/components/tse/tse-ui'
+import { TseVazio } from '@/components/tse/tse-ui'
+import { AvisoCarregando } from '@/components/atendimento-fluxo/aviso-carregando'
 import type { LiderancaFluxo } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
 import { ATENDIMENTO_FLUXO_ETAPAS } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
 import { EtapaCabecalho } from '@/components/atendimento-fluxo/etapa-cabecalho'
@@ -195,7 +196,7 @@ export function EtapaLiderancas({
           />
         </label>
 
-        {loading ? <TseCarregando texto="Carregando lideranças…" /> : null}
+        {loading ? <AvisoCarregando texto={`Carregando lideranças de ${municipio}…`} /> : null}
         {erro ? <p className="text-[13px] text-[#B3261E]">{erro}</p> : null}
         {!loading && !erro && filtradas.length === 0 ? (
           <TseVazio>Nenhuma liderança cadastrada para este município.</TseVazio>

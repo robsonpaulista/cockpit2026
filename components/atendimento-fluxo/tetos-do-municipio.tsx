@@ -64,15 +64,21 @@ const emptySuasForm = (municipio: string): EmendaSuasForm => ({
 const botaoIconeLinha =
   'rounded-md p-1.5 text-[var(--tse-muted)] hover:bg-[var(--tse-bar)] hover:text-[var(--tse-text)] disabled:opacity-50'
 
-export function TetosDoMunicipio({ municipio }: { municipio: string }) {
+export function TetosDoMunicipio({
+  municipio,
+  onCarregandoChange,
+}: {
+  municipio: string
+  onCarregandoChange?: (carregando: boolean) => void
+}) {
   const [propostasFns, setPropostasFns] = useState<PropostaFns[]>([])
   const [emendasSuas, setEmendasSuas] = useState<EmendaSuas[]>([])
   const [populacaoLista, setPopulacaoLista] = useState<MunicipioPopulacao[]>([])
   const [limitesDb, setLimitesDb] = useState<LimitesMunicipioResponse | null>(null)
   const [exercicioAtivo, setExercicioAtivo] = useState<number | null>(null)
-  const [loadingFns, setLoadingFns] = useState<boolean>(false)
-  const [loadingSuas, setLoadingSuas] = useState<boolean>(false)
-  const [loadingLimites, setLoadingLimites] = useState<boolean>(false)
+  const [loadingFns, setLoadingFns] = useState<boolean>(true)
+  const [loadingSuas, setLoadingSuas] = useState<boolean>(true)
+  const [loadingLimites, setLoadingLimites] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
   const [suasForm, setSuasForm] = useState<EmendaSuasForm | null>(null)
   const [suasSaving, setSuasSaving] = useState<boolean>(false)
@@ -208,6 +214,10 @@ export function TetosDoMunicipio({ municipio }: { municipio: string }) {
   }, [municipio, propostasFns])
 
   const carregando = loadingFns || loadingSuas || loadingLimites
+
+  useEffect(() => {
+    onCarregandoChange?.(carregando)
+  }, [carregando, onCarregandoChange])
 
   const saveSuas = async () => {
     if (!suasForm) return

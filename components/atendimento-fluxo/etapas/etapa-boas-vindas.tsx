@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { MapPin, Users, Vote } from 'lucide-react'
 import type { LiderancaFluxo } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
-import { ATENDIMENTO_FLUXO_ETAPAS } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
+import { MunicipioMapaFallback } from '@/components/atendimento-fluxo/municipio-mapa-fallback'
+import { AvisoCarregando } from '@/components/atendimento-fluxo/aviso-carregando'
 import { cn } from '@/lib/utils'
 import { getEleitoradoByCity } from '@/lib/eleitores'
 import { getDemografiaMunicipio } from '@/lib/demografia-municipio'
@@ -10,13 +12,83 @@ import { getPopulacaoMunicipio, type MunicipioPopulacao } from '@/lib/populacao-
 import { fetchPopulacaoIbge } from '@/lib/services/ficha-atendimento-client'
 import { classificaPorteSuasFromFaixas } from '@/lib/suas-porte'
 
-type ImagemMunicipio = {
-  url: string
-  fonte: string
-  titulo?: string | null
+const NUMERAIS_ROMANOS = new Set(['II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX'])
+
+function nomeDoMunicipio(nome: string): string {
+  return nome
+    .split(/\s+/)
+    .map((parte) => (NUMERAIS_ROMANOS.has(parte.toUpperCase()) ? parte.toUpperCase() : parte))
+    .join(' ')
 }
 
-const FALLBACK_BG = '/images/dashboard/fundo-abstrato.png'
+function desenharFoto(canvas: HTMLCanvasElement, imagem: HTMLImageElement) {
+  if (!imagem.naturalWidth || !imagem.naturalHeight) return
+  const area = canvas.getBoundingClientRect()
+  const densidade = window.devicePixelRatio || 1
+  canvas.width = Math.max(1, Math.round(area.width * densidade))
+  canvas.height = Math.max(1, Math.round(area.height * densidade))
+  const contexto = canvas.getContext('2d')
+  if (!contexto) return
+  const escala = Math.max(canvas.width / imagem.naturalWidth, canvas.height / imagem.naturalHeight)
+  const largura = imagem.naturalWidth * escala
+  const altura = imagem.naturalHeight * escala
+  contexto.drawImage(imagem, (canvas.width - largura) / 2, (canvas.height - altura) / 2, largura, altura)
+}
+
+function FotoDoMunicipio({
+  url,
+  municipio,
+  onErro,
+}: {
+  url: string
+  municipio: string
+  onErro: () => void
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const imagemRef = useRef<HTMLImageElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const imagem = imagemRef.current
+    if (!canvas || !imagem) return
+    const redesenhar = () => desenharFoto(canvas, imagem)
+    if (imagem.complete && imagem.naturalWidth > 0) redesenhar()
+    const observador = new ResizeObserver(redesenhar)
+    observador.observe(canvas)
+    return () => observador.disconnect()
+  }, [url])
+
+  return (
+    <>
+      <canvas
+        ref={canvasRef}
+        className="h-full w-full"
+        role="img"
+        aria-label={`Fotografia de ${nomeDoMunicipio(municipio)}`}
+      />
+      <img
+        ref={imagemRef}
+        src={url}
+        alt=""
+        className="hidden"
+        decoding="async"
+        onLoad={() => {
+          const canvas = canvasRef.current
+          const imagem = imagemRef.current
+          if (canvas && imagem) desenharFoto(canvas, imagem)
+        }}
+        onError={onErro}
+      />
+    </>
+  )
+}
+
+function juntarNomes(nomes: string[]): string {
+  if (nomes.length === 0) return ''
+  if (nomes.length === 1) return nomes[0] ?? ''
+  if (nomes.length === 2) return `${nomes[0]} e ${nomes[1]}`
+  return `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`
+}
 
 export function EtapaBoasVindas({
   municipio,
@@ -25,42 +97,32 @@ export function EtapaBoasVindas({
   municipio: string
   liderancas: LiderancaFluxo[]
 }) {
-  const [imagem, setImagem] = useState<ImagemMunicipio | null>(null)
+  const [url, setUrl] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [falhaImg, setFalhaImg] = useState(false)
   const [populacaoIbge, setPopulacaoIbge] = useState<number | null>(null)
+  const [populacaoPronta, setPopulacaoPronta] = useState(false)
 
   useEffect(() => {
     let cancelado = false
     setCarregando(true)
     setFalhaImg(false)
-    setImagem(null)
+    setUrl(null)
 
-    void (async () => {
-      try {
-        const res = await fetch(
-          `/api/atendimento-fluxo/municipio-imagem?municipio=${encodeURIComponent(municipio)}`,
-          { cache: 'no-store' },
-        )
-        const json = (await res.json().catch(() => null)) as
-          | { encontrada?: boolean; url?: string | null; fonte?: string; titulo?: string | null }
-          | null
+    void fetch(`/api/atendimento-fluxo/municipio-imagem?municipio=${encodeURIComponent(municipio)}`, {
+      cache: 'no-store',
+    })
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((json: { encontrada?: boolean; url?: string | null } | null) => {
         if (cancelado) return
-        if (res.ok && json?.encontrada && json.url) {
-          setImagem({
-            url: json.url,
-            fonte: json.fonte ?? 'google_cidade',
-            titulo: json.titulo,
-          })
-        } else {
-          setImagem(null)
-        }
-      } catch {
-        if (!cancelado) setImagem(null)
-      } finally {
+        setUrl(json?.encontrada && json.url ? json.url : null)
+      })
+      .catch(() => {
+        if (!cancelado) setUrl(null)
+      })
+      .finally(() => {
         if (!cancelado) setCarregando(false)
-      }
-    })()
+      })
 
     return () => {
       cancelado = true
@@ -70,6 +132,7 @@ export function EtapaBoasVindas({
   useEffect(() => {
     let cancelado = false
     setPopulacaoIbge(null)
+    setPopulacaoPronta(false)
     void fetchPopulacaoIbge()
       .then((lista: MunicipioPopulacao[]) => {
         if (cancelado) return
@@ -78,6 +141,9 @@ export function EtapaBoasVindas({
       .catch(() => {
         if (!cancelado) setPopulacaoIbge(null)
       })
+      .finally(() => {
+        if (!cancelado) setPopulacaoPronta(true)
+      })
     return () => {
       cancelado = true
     }
@@ -85,107 +151,109 @@ export function EtapaBoasVindas({
 
   const demografia = useMemo(() => getDemografiaMunicipio(municipio), [municipio])
   const populacao =
-    populacaoIbge ??
-    demografia?.populacao_estimada_ultimo_ano ??
-    demografia?.populacao_censo_2022 ??
-    null
+    populacaoIbge ?? demografia?.populacao_estimada_ultimo_ano ?? demografia?.populacao_censo_2022 ?? null
   const eleitores = useMemo(() => getEleitoradoByCity(municipio), [municipio])
   const porte = populacao != null ? classificaPorteSuasFromFaixas(populacao).porte : null
-
-  const bgUrl = !falhaImg && imagem?.url ? imagem.url : FALLBACK_BG
-  const fonteLabel =
-    imagem?.fonte === 'google_prefeitura'
-      ? 'Fonte: busca oficial / prefeitura'
-      : imagem?.fonte === 'wikipedia'
-        ? 'Fonte: Wikipedia'
-        : imagem?.fonte === 'google_cidade'
-          ? 'Fonte: foto da cidade'
-          : null
+  const nomes = liderancas.map((lideranca) => lideranca.nome.trim()).filter(Boolean)
+  const mostrarFoto = Boolean(url && !falhaImg && !carregando)
+  const contexto = `${municipio}:${nomes.join('|')}`
 
   return (
-    <section className="relative min-h-[min(62vh,560px)] overflow-hidden rounded-2xl border border-[#EAEAE5] bg-[#111] text-white shadow-sm">
-      <img
-        src={bgUrl}
-        alt={imagem?.titulo ? String(imagem.titulo) : `Vista de ${municipio}`}
-        className={cn(
-          'absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500',
-          carregando ? 'opacity-40' : 'opacity-100',
-        )}
-        decoding="async"
-        onError={() => setFalhaImg(true)}
-      />
-      <div
-        className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/20 to-black/10"
-        aria-hidden
-      />
+    <section key={contexto} className="pt-2 sm:pt-4" aria-labelledby="boas-vindas-titulo">
+      {carregando || !populacaoPronta ? (
+        <AvisoCarregando texto={`Carregando informações de ${nomeDoMunicipio(municipio)}…`} />
+      ) : null}
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:gap-12">
+        <div className="min-w-0">
+          <p className="signature-welcome-msg text-[12px] font-medium tracking-[0.08em] text-[var(--sig-text)]">
+            ATENDIMENTO DO MANDATO
+          </p>
+          <h1
+            id="boas-vindas-titulo"
+            className="signature-welcome-title mt-4 text-[36px] font-medium leading-[1.08] tracking-[-0.03em] text-[#171A1C] sm:text-[44px] xl:text-[48px]"
+          >
+            Sejam bem-vindos!
+          </h1>
+          <p className="signature-welcome-msg mt-4 max-w-xl text-[17px] font-normal leading-relaxed text-[var(--sig-text-secondary)] sm:text-[18px]">
+            É uma satisfação receber as lideranças de {nomeDoMunicipio(municipio)} no gabinete do deputado federal Jadyel Alencar.
+          </p>
 
-      <div className="relative min-h-[min(62vh,560px)] p-5 sm:p-7 lg:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <span className="inline-flex items-center rounded-full bg-[var(--tse-yellow)] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-[#1a1a1a]">
-            Etapa 3 de {ATENDIMENTO_FLUXO_ETAPAS.length}
-          </span>
-          {carregando ? (
-            <span className="rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-              Buscando foto da cidade…
-            </span>
-          ) : fonteLabel ? (
-            <span className="rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-semibold text-white/90 backdrop-blur-sm">
-              {fonteLabel}
-            </span>
-          ) : null}
+          <dl className="signature-welcome-indicators mt-8 flex flex-wrap items-stretch gap-y-5">
+            <Indicador
+              rotulo="População"
+              valor={populacao != null ? populacao.toLocaleString('pt-BR') : '—'}
+              icone="populacao"
+            />
+            <Indicador
+              rotulo="Eleitores"
+              valor={eleitores != null ? eleitores.toLocaleString('pt-BR') : '—'}
+              icone="eleitores"
+            />
+            <Indicador
+              rotulo="Porte"
+              valor={porte && porte !== '-' ? porte : '—'}
+              icone="porte"
+              porte
+            />
+          </dl>
+
+          <div className="signature-welcome-people mt-8 flex items-start gap-3 rounded-[20px] bg-[#F7F6F4] px-5 py-5 sm:px-6 sm:py-6">
+            <Users className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sig-text-muted)]" strokeWidth={1.75} aria-hidden />
+            <p className="text-[15px] leading-relaxed text-[var(--sig-text)] sm:text-[16px]">
+              {nomes.length > 0 ? (
+                <>
+                  Participam:{' '}
+                  <span className="font-medium">{juntarNomes(nomes)}.</span>
+                </>
+              ) : (
+                'Nenhuma liderança selecionada para este atendimento.'
+              )}
+            </p>
+          </div>
         </div>
 
-        <div className="absolute inset-0 flex items-center justify-center px-5 sm:px-8">
-          <div
-            className="w-full max-w-2xl space-y-3.5 rounded-2xl border border-white/30 bg-[#8b9098]/25 p-5 text-center shadow-[0_8px_32px_rgba(15,23,42,0.14)] backdrop-blur-xl sm:p-6"
-            style={{ color: '#FFFFFF' }}
-          >
-            <p
-              className="text-[12px] font-extrabold uppercase tracking-[0.14em] sm:text-[13px]"
-              style={{ color: '#F1C300' }}
-            >
-              Boas-vindas ao Gabinete do Deputado Federal Jadyel Alencar
-            </p>
-            <h2
-              className="text-[32px] font-extrabold leading-[1.08] tracking-tight sm:text-[42px]"
-              style={{ color: '#FFFFFF', textShadow: '0 2px 18px rgba(0,0,0,0.55)' }}
-            >
-              Sejam bem-vindos a {municipio}!
-            </h2>
-            <dl className="grid grid-cols-3 gap-2 pt-1">
-              <div className="rounded-xl border border-white/20 bg-white/12 px-2 py-2">
-                <dt className="text-[10px] font-bold uppercase tracking-wide" style={{ color: '#F1C300' }}>
-                  População
-                </dt>
-                <dd className="mt-0.5 text-[15px] font-extrabold tabular-nums sm:text-[17px]" style={{ color: '#FFFFFF' }}>
-                  {populacao != null ? populacao.toLocaleString('pt-BR') : '—'}
-                </dd>
-              </div>
-              <div className="rounded-xl border border-white/20 bg-white/12 px-2 py-2">
-                <dt className="text-[10px] font-bold uppercase tracking-wide" style={{ color: '#F1C300' }}>
-                  Eleitores
-                </dt>
-                <dd className="mt-0.5 text-[15px] font-extrabold tabular-nums sm:text-[17px]" style={{ color: '#FFFFFF' }}>
-                  {eleitores != null ? eleitores.toLocaleString('pt-BR') : '—'}
-                </dd>
-              </div>
-              <div className="rounded-xl border border-white/20 bg-white/12 px-2 py-2">
-                <dt className="text-[10px] font-bold uppercase tracking-wide" style={{ color: '#F1C300' }}>
-                  Porte
-                </dt>
-                <dd className="mt-0.5 text-[13px] font-extrabold leading-tight sm:text-[15px]" style={{ color: '#FFFFFF' }}>
-                  {porte && porte !== '-' ? porte : '—'}
-                </dd>
-              </div>
-            </dl>
-            {liderancas.length > 0 ? (
-              <p className="text-[14px] font-medium sm:text-[15px]" style={{ color: '#FFE9A3' }}>
-                Participam: {liderancas.map((l) => l.nome).join(', ')}.
-              </p>
-            ) : null}
-          </div>
+        <div className="signature-welcome-photo relative aspect-[16/10] w-full overflow-hidden rounded-[26px] bg-[var(--sig-surface)]">
+          {mostrarFoto && url ? (
+            <FotoDoMunicipio url={url} municipio={municipio} onErro={() => setFalhaImg(true)} />
+          ) : carregando ? (
+            <div className="flex h-full items-center justify-center px-6 text-[14px] text-[var(--sig-text-muted)]">
+              {nomeDoMunicipio(municipio)}
+            </div>
+          ) : (
+            <MunicipioMapaFallback municipio={municipio} />
+          )}
         </div>
       </div>
     </section>
+  )
+}
+
+function Indicador({
+  rotulo,
+  valor,
+  icone,
+  porte = false,
+}: {
+  rotulo: string
+  valor: string
+  icone: 'populacao' | 'eleitores' | 'porte'
+  porte?: boolean
+}) {
+  const Icone = icone === 'populacao' ? Users : icone === 'eleitores' ? Vote : MapPin
+  return (
+    <div className="flex min-w-0 items-start gap-3 border-l border-[var(--sig-border)] px-5 first:border-l-0 first:pl-0 sm:px-6">
+      <Icone className="mt-1 h-4 w-4 shrink-0 text-[var(--sig-text-muted)]" strokeWidth={1.75} aria-hidden />
+      <div className="min-w-0">
+        <dt className="text-[13px] text-[var(--sig-text-muted)]">{rotulo}</dt>
+        <dd
+          className={cn(
+            'mt-1 font-medium leading-tight text-[var(--sig-text)]',
+            porte ? 'text-[20px] sm:text-[22px]' : 'text-[28px] tabular-nums sm:text-[30px]',
+          )}
+        >
+          {valor}
+        </dd>
+      </div>
+    </div>
   )
 }

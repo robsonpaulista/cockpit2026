@@ -1,18 +1,17 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { TseTabs } from '@/components/tse/tse-ui'
+import { AvisoCarregando } from '@/components/atendimento-fluxo/aviso-carregando'
 import type { LiderancaFluxo } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
 import { ATENDIMENTO_FLUXO_ETAPAS } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
 import { EtapaCabecalho } from '@/components/atendimento-fluxo/etapa-cabecalho'
 import { CityDemandsPanel } from '@/components/city-demands-panel'
 import { TetosDoMunicipio } from '@/components/atendimento-fluxo/tetos-do-municipio'
-import { PanelLoader } from '@/components/resumo-eleicoes/panel-loader'
-
 const EmendasPanel = dynamic(
   () => import('@/components/emendas/emendas-panel').then((mod) => mod.EmendasPanel),
-  { loading: () => <PanelLoader label="Carregando emendas…" /> },
+  { loading: () => <AvisoCarregando texto="Carregando emendas…" /> },
 )
 
 type AbaInvestimentos = 'emendas' | 'demandas' | 'tetos'
@@ -41,6 +40,10 @@ export function EtapaInvestimentos({
   liderancas: LiderancaFluxo[]
 }) {
   const [aba, setAba] = useState<AbaInvestimentos>('emendas')
+  const [carregando, setCarregando] = useState(true)
+  const informarCarregamento = useCallback((valor: boolean) => {
+    setCarregando(valor)
+  }, [])
 
   const filtroDemandas = useMemo(() => nomesFiltroDemandas(liderancas), [liderancas])
   const soPrefeito =
@@ -48,7 +51,7 @@ export function EtapaInvestimentos({
     liderancas.every((l) => l.institucional || cargoEhPrefeito(l.cargo))
 
   return (
-    <div className="space-y-4 rounded-[18px] border border-[#ECECE6] bg-white p-5 shadow-sm sm:p-6">
+    <div className="space-y-4">
       <EtapaCabecalho
         etapa={5}
         total={ATENDIMENTO_FLUXO_ETAPAS.length}
@@ -56,9 +59,24 @@ export function EtapaInvestimentos({
         subtitulo="Emendas, demandas e tetos — mesmas fontes da tela clássica e da ficha de atendimento."
       />
 
+      {carregando ? (
+        <AvisoCarregando
+          texto={
+            aba === 'emendas'
+              ? `Carregando emendas de ${municipio}…`
+              : aba === 'demandas'
+                ? `Carregando demandas de ${municipio}…`
+                : `Carregando tetos de ${municipio}…`
+          }
+        />
+      ) : null}
+
       <TseTabs
         ativa={aba}
-        onChange={setAba}
+        onChange={(proxima) => {
+          setCarregando(true)
+          setAba(proxima)
+        }}
         abas={[
           { id: 'emendas', label: 'Emendas' },
           { id: 'demandas', label: 'Demandas' },
@@ -68,10 +86,15 @@ export function EtapaInvestimentos({
 
       {aba === 'emendas' ? (
         <div className="-mx-4 sm:-mx-6 2xl:-mx-8">
-          <EmendasPanel variant="copiloto" municipioInicial={municipio} ocultarMunicipioBeneficiario />
+          <EmendasPanel
+            variant="copiloto"
+            municipioInicial={municipio}
+            ocultarMunicipioBeneficiario
+            onCarregandoChange={informarCarregamento}
+          />
         </div>
       ) : aba === 'tetos' ? (
-        <TetosDoMunicipio municipio={municipio} />
+        <TetosDoMunicipio municipio={municipio} onCarregandoChange={informarCarregamento} />
       ) : (
         <div className="space-y-2">
           {soPrefeito ? (
@@ -79,7 +102,11 @@ export function EtapaInvestimentos({
               Prefeito no atendimento: exibindo todas as demandas de {municipio}.
             </p>
           ) : null}
-          <CityDemandsPanel cidade={municipio} liderancasFiltro={filtroDemandas} />
+          <CityDemandsPanel
+            cidade={municipio}
+            liderancasFiltro={filtroDemandas}
+            onCarregandoChange={informarCarregamento}
+          />
         </div>
       )}
     </div>
