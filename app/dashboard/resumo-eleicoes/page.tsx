@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { PanelLoader } from '@/components/resumo-eleicoes/panel-loader'
+import '@/components/ficha-atendimento/ficha-pdf.css'
 import {
   isResumoEleicoesHubTab,
   RESUMO_ELEICOES_TAB_ATENDIMENTO,

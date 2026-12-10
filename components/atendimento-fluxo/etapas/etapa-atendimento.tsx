@@ -14,7 +14,7 @@ const ResumoEleicoesAtendimentoPanel = dynamic(
   { loading: () => <PanelLoader label="Carregando atendimento…" /> },
 )
 
-/** Etapa 5 = tela clássica de atendimento, com o município do fluxo já aplicado. */
+/** Última etapa = tela clássica de atendimento, com o município do fluxo já aplicado. */
 export function EtapaAtendimento({ municipio }: { municipio: string }) {
   const router = useRouter()
   const searchParams = useSearchParams()

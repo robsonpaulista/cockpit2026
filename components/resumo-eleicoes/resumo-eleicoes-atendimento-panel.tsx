@@ -357,7 +357,6 @@ export function ResumoEleicoesAtendimentoPanel() {
   const [pesquisaCitiesMap, setPesquisaCitiesMap] = useState<PesquisaCitiesMap>({})
   const [candidatoPadraoPesquisa, setCandidatoPadraoPesquisa] = useState<string>('')
   const [cenarioVotos, setCenarioVotos] = useState<CenarioVotos>('legado_anterior')
-  const [expectativaVisivel, setExpectativaVisivel] = useState<boolean>(false)
   const [showSimulacaoModal, setShowSimulacaoModal] = useState(false)
   const [showNoticiasModal, setShowNoticiasModal] = useState(false)
   const [showPesquisaHistoricoModal, setShowPesquisaHistoricoModal] = useState(false)
@@ -2457,12 +2456,7 @@ export function ResumoEleicoesAtendimentoPanel() {
             votos2026={votosJadyel2026}
             rotuloCenario={labelCenarioAtivo}
             votosCenario={votosCenarioAtivo}
-            cenarioOculto={labelCenarioAtivo === 'Expectativa 2026' && !expectativaVisivel}
-            onAlternarCenario={
-              labelCenarioAtivo === 'Expectativa 2026'
-                ? () => setExpectativaVisivel((v) => !v)
-                : undefined
-            }
+            cenarioOculto={labelCenarioAtivo === 'Expectativa 2026'}
             liderancas={resumoCidade.liderancas}
             acoesLiderancas={
               visaoTodasCidades ? (

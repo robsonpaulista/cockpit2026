@@ -22,11 +22,11 @@ export function DemoFluxoBotao() {
         ref={gatilhoRef}
         type="button"
         onClick={() => setAberto(true)}
-        aria-label="Conheça como o sistema funciona"
+        aria-label="Demo: como o sistema funciona"
         className="inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--tse-yellow)] px-5 text-[14px] font-bold text-[var(--tse-text)] shadow-sm transition hover:bg-[var(--tse-yellow-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tse-text)]"
       >
         <Workflow className="h-4 w-4" aria-hidden />
-        Conheça
+        Demo
       </button>
       {aberto ? <DemoFluxoModal canAccess={canAccess} onFechar={fechar} /> : null}
     </>

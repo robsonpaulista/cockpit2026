@@ -253,12 +253,15 @@ export function ResumoEstadual2026({
   onAbrirMunicipio,
   onAbrirTodosMunicipios,
   onAbrirTerritorio,
+  ocultarIndicadoresEBusca = false,
 }: {
   payload: ResultadoSecao2026Payload
   onAbrirCandidato: (indice: number) => void
   onAbrirMunicipio: (codigoMunicipio: string) => void
   onAbrirTodosMunicipios: () => void
   onAbrirTerritorio: () => void
+  /** No fluxo de atendimento, os indicadores e a busca estadual não entram. */
+  ocultarIndicadoresEBusca?: boolean
 }) {
   const [busca, setBusca] = useState<string>('')
   const [gaveta, setGaveta] = useState<GavetaFiltro | null>(null)
@@ -451,6 +454,7 @@ export function ResumoEstadual2026({
 
   return (
     <div data-tse-escopo="" data-resumo-exec="" className="space-y-3.5">
+      {ocultarIndicadoresEBusca ? null : (
       <section className="rx-kpis" aria-label="Indicadores estaduais">
         {kpis.map(({ label, valor, Icone }) => (
           <div key={label} className="rx-kpi">
@@ -464,7 +468,9 @@ export function ResumoEstadual2026({
           </div>
         ))}
       </section>
+      )}
 
+      {ocultarIndicadoresEBusca ? null : (
       <div className="rx-toolbar">
         <div className="rx-search">
           <Search className="rx-search__icon" aria-hidden />
@@ -557,6 +563,7 @@ export function ResumoEstadual2026({
           <ArrowRight aria-hidden />
         </button>
       </div>
+      )}
 
       <div className="rx-grid">
         <CardCasa

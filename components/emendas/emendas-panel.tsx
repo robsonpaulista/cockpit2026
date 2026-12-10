@@ -171,10 +171,13 @@ const checkboxClass = 'h-3.5 w-3.5 shrink-0 cursor-pointer accent-[var(--tse-oli
 export function EmendasPanel({
   variant = 'page',
   municipioInicial,
+  ocultarMunicipioBeneficiario = false,
 }: {
   variant?: EmendasPanelVariant
   /** Prefill do filtro de município (ex.: fluxo de atendimento). */
   municipioInicial?: string | null
+  /** Esconde a coluna Município / Beneficiário, inclusive no menu Colunas. */
+  ocultarMunicipioBeneficiario?: boolean
 }) {
   const router = useRouter()
   const { canAccess, isAdmin, loading: permLoading } = usePermissions()
@@ -188,9 +191,11 @@ export function EmendasPanel({
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatus>('todas')
   const [busca, setBusca] = useState<string>('')
   const [selecionadas, setSelecionadas] = useState<Set<string>>(() => new Set())
-  const [colunasVisiveis, setColunasVisiveis] = useState<Record<EmendaListColumnKey, boolean>>(() =>
-    emendasDefaultVisibleColumnsRecord(),
-  )
+  const [colunasVisiveis, setColunasVisiveis] = useState<Record<EmendaListColumnKey, boolean>>(() => {
+    const iniciais = emendasDefaultVisibleColumnsRecord()
+    if (ocultarMunicipioBeneficiario) iniciais.municipio_beneficiario = false
+    return iniciais
+  })
   const [sortCol, setSortCol] = useState<EmendaListColumnKey>('updated_at')
   const [sortAsc, setSortAsc] = useState<boolean>(false)
   const [limite, setLimite] = useState<number>(POR_PAGINA)
@@ -309,7 +314,13 @@ export function EmendasPanel({
   }, [filtradas])
 
   const filtrosAtivos = Boolean(filtroExercicio || filtroMunicipio || filtroStatus !== 'todas' || busca.trim())
-  const colunasAtivas = useMemo(() => EMENDAS_LIST_COLUMN_KEYS.filter((k) => colunasVisiveis[k]), [colunasVisiveis])
+  const colunasAtivas = useMemo(
+    () =>
+      EMENDAS_LIST_COLUMN_KEYS.filter(
+        (k) => colunasVisiveis[k] && !(ocultarMunicipioBeneficiario && k === 'municipio_beneficiario'),
+      ),
+    [colunasVisiveis, ocultarMunicipioBeneficiario],
+  )
   const todasSelecionadas = filtradas.length > 0 && filtradas.every((r) => selecionadas.has(r.id))
   const algumasSelecionadas = selecionadas.size > 0 && !todasSelecionadas
 
@@ -539,7 +550,9 @@ export function EmendasPanel({
                   Tabela e exportação
                 </p>
                 <div className="max-h-[min(60vh,24rem)] overflow-y-auto pb-1">
-                  {EMENDAS_LIST_COLUMN_KEYS.map((col) => (
+                  {EMENDAS_LIST_COLUMN_KEYS.filter(
+                    (col) => !(ocultarMunicipioBeneficiario && col === 'municipio_beneficiario'),
+                  ).map((col) => (
                     <label
                       key={col}
                       className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-[13px] hover:bg-[var(--tse-yellow-soft)]"

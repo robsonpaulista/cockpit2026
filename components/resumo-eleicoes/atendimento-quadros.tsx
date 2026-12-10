@@ -3,8 +3,6 @@
 import { type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import {
   ArrowDown,
-  ArrowLeft,
-  ArrowRight,
   ArrowUp,
   BarChart3,
   Building2,
@@ -18,7 +16,6 @@ import {
   TrendingUp,
   UserPlus,
   Users,
-  Vote,
   type LucideIcon,
 } from 'lucide-react'
 import { FotoCandidato } from '@/components/candidatos/foto-candidato'
@@ -115,8 +112,6 @@ function CardCandidatura({
   votosBase,
   rotuloBase,
   pct,
-  cenarioOculto,
-  onAlternarCenario,
 }: {
   candidato: string
   eleicao: string
@@ -124,65 +119,38 @@ function CardCandidatura({
   votosBase: number
   rotuloBase: string
   pct: number | null
-  cenarioOculto: boolean
-  onAlternarCenario?: () => void
 }) {
-  const IconeVariacao = pct !== null && pct > 0 ? ArrowUp : pct !== null && pct < 0 ? ArrowDown : null
   const sinal = pct !== null && pct > 0 ? '+' : pct !== null && pct < 0 ? '−' : ''
-  const divisor = 'w-px self-stretch bg-[color-mix(in_srgb,var(--tse-yellow)_35%,white)]'
+  const anoBase = rotuloBase.replace('vs. ', '')
 
   return (
-    <div data-tse-escopo="" className="min-w-0 p-1.5">
-      <div className="flex h-full min-w-0 items-center gap-3 rounded-lg border border-[color-mix(in_srgb,var(--tse-yellow)_40%,white)] border-l-[3px] border-l-[var(--tse-yellow)] bg-[var(--tse-yellow-soft)] py-[5px] pl-2.5 pr-3">
-        <Vote className="h-6 w-6 shrink-0 stroke-[1.5] text-[var(--tse-gold-text)]" aria-hidden />
-        <div className={divisor} aria-hidden />
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="truncate text-[12px] font-extrabold uppercase leading-tight tracking-[0.03em] text-[var(--tse-text)]">
-            {candidato}
+    <div data-tse-escopo="" className="flex min-w-0 items-center px-4 py-2.5">
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
+        <p className="truncate text-[10px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">
+          {candidato} · {eleicao.replace('Eleições ', '')}
+        </p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+          <div className="text-[22px] font-extrabold leading-none tracking-tight tabular-nums text-[var(--tse-text)]">
+            {votos !== null ? fmt(votos) : '—'}
           </div>
-          <div className="truncate text-[11px] leading-tight text-[var(--tse-muted)]">{eleicao}</div>
-          <div className="mt-1 flex items-baseline gap-1 whitespace-nowrap">
-            <div className="text-[22px] font-extrabold leading-none tracking-tight tabular-nums text-[var(--tse-text)]">
-              {votos !== null ? fmt(votos) : '—'}
-            </div>
-            <div className="text-[11px] text-[var(--tse-muted)]">votos</div>
-          </div>
+          <div className="text-[13px] font-medium text-[var(--tse-text)]">votos</div>
         </div>
-
-        <div className={divisor} aria-hidden />
-
-        <div className="flex shrink-0 flex-col items-start text-[10.5px] leading-tight text-[var(--tse-muted)]">
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[11px] leading-tight text-[var(--tse-muted)]">
+          <span className="tabular-nums">
+            {fmt(votosBase)} em {anoBase}
+          </span>
           {pct !== null ? (
-            <div
-              title={`Em relação a ${rotuloBase.replace('vs. ', '')}`}
+            <span
+              title={`Em relação a ${anoBase}`}
               className={cn(
-                'mb-0.5 inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular-nums',
-                pct > 0 && 'bg-[color-mix(in_srgb,var(--tse-olive)_14%,white)] text-[var(--tse-olive)]',
-                pct < 0 && 'bg-red-100 text-red-800',
-                pct === 0 && 'bg-[var(--tse-bar)] text-[var(--tse-muted)]',
+                'font-bold tabular-nums',
+                pct > 0 && 'text-[var(--tse-olive)]',
+                pct < 0 && 'text-red-700',
               )}
             >
-              {IconeVariacao ? <IconeVariacao className="h-3 w-3" aria-hidden /> : null}
               {sinal}
               {fmtPct(Math.abs(pct))}
-            </div>
-          ) : null}
-          <div>{rotuloBase}</div>
-          <div className="flex items-baseline gap-1 whitespace-nowrap">
-            <div className="font-semibold tabular-nums text-[var(--tse-text)]">{fmt(votosBase)}</div>
-            <div>votos</div>
-          </div>
-          {onAlternarCenario ? (
-            <button
-              type="button"
-              onClick={onAlternarCenario}
-              aria-expanded={!cenarioOculto}
-              className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap font-semibold text-[var(--tse-olive)] underline-offset-2 hover:underline"
-            >
-              {cenarioOculto ? 'Ver expectativa' : 'Ocultar expectativa'}
-              {cenarioOculto ? <ArrowRight className="h-3 w-3" aria-hidden /> : <ArrowLeft className="h-3 w-3" aria-hidden />}
-            </button>
+            </span>
           ) : null}
         </div>
       </div>
@@ -207,7 +175,6 @@ export function AtendimentoDadosGerais({
   liderancas,
   acoesLiderancas,
   cenarioOculto = false,
-  onAlternarCenario,
 }: {
   rendaPerCapita?: string | null
   taxaUrbana?: string | null
@@ -218,9 +185,8 @@ export function AtendimentoDadosGerais({
   votosCenario: number
   liderancas: number
   acoesLiderancas?: ReactNode
-  /** Expectativa 2026 começa oculta; o link em Votos 2026 revela ou esconde a coluna. */
+  /** Expectativa 2026 permanece oculta neste quadro. */
   cenarioOculto?: boolean
-  onAlternarCenario?: () => void
 }) {
   const destaque = 'font-semibold text-[var(--tse-text)]'
   const variacao = (atual: number, base: number): number | null => (base > 0 ? ((atual - base) / base) * 100 : null)
@@ -272,8 +238,6 @@ export function AtendimentoDadosGerais({
         votosBase={votos2022}
         rotuloBase="vs. 2022"
         pct={pctVs2022}
-        cenarioOculto={cenarioOculto}
-        onAlternarCenario={onAlternarCenario}
       />
 
       {cenarioOculto ? null : (

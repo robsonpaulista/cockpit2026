@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Search, Users } from 'lucide-react'
+import { Check, FileText, Search, Users } from 'lucide-react'
+import { FichaDaLideranca } from '@/components/atendimento-fluxo/ficha-da-lideranca'
 import { cn } from '@/lib/utils'
-import { tseCampoClass, tseCardClass, TseCarregando, TseVazio } from '@/components/tse/tse-ui'
+import { TseCarregando, TseVazio } from '@/components/tse/tse-ui'
 import type { LiderancaFluxo } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
 import { ATENDIMENTO_FLUXO_ETAPAS } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
 import { EtapaCabecalho } from '@/components/atendimento-fluxo/etapa-cabecalho'
@@ -96,6 +97,7 @@ export function EtapaLiderancas({
   const [lista, setLista] = useState<LiderancaFluxo[]>([])
   const [loading, setLoading] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
+  const [fichaDe, setFichaDe] = useState<LiderancaFluxo | null>(null)
 
   useEffect(() => {
     let cancelado = false
@@ -172,25 +174,24 @@ export function EtapaLiderancas({
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
-      <div className="space-y-4">
+    <div className="space-y-4">
         <EtapaCabecalho
           etapa={2}
           total={ATENDIMENTO_FLUXO_ETAPAS.length}
-          titulo="Quem participa do atendimento?"
-          subtitulo={`Selecione as lideranças de ${municipio}. O prefeito aparece sempre, mesmo fora da base.`}
+          titulo={`Lideranças de ${municipio}`}
+          subtitulo="Selecione quem participa. O prefeito aparece sempre, mesmo fora da base."
         />
 
         <label className="relative block">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tse-muted)]"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a9a94]"
             aria-hidden
           />
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar liderança…"
-            className={cn(tseCampoClass, 'h-11 pl-9')}
+            className="h-12 w-full rounded-xl border border-[#E8E8E2] bg-white pl-10 pr-3 text-[14px] outline-none focus:border-[#E8B923]"
           />
         </label>
 
@@ -200,27 +201,77 @@ export function EtapaLiderancas({
           <TseVazio>Nenhuma liderança cadastrada para este município.</TseVazio>
         ) : null}
 
-        <ul className={cn(tseCardClass, 'divide-y divide-[#F2F2EE] p-0')}>
+        <div className="overflow-hidden rounded-[16px] border border-[#ECECE6] bg-white">
+          <div className="border-b border-[#F2F2EE] px-3 py-2.5">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-[#8A7010]" aria-hidden />
+              <h3 className="text-[13px] font-bold text-[#1a1a1a]">Selecionadas ({selecionadas.length})</h3>
+            </div>
+            {selecionadas.length === 0 ? (
+              <p className="mt-1 text-[12px] text-[var(--tse-muted)]">Nenhuma liderança ainda.</p>
+            ) : (
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {selecionadas.map((l) => (
+                  <li key={l.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#FFF8D6] py-1 pl-2 pr-1">
+                    <button
+                      type="button"
+                      onClick={() => toggle(l)}
+                      className="inline-flex min-w-0 items-center gap-1.5 text-left"
+                      aria-label={`Remover ${l.nome}`}
+                    >
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF4C4] text-[10px] font-extrabold text-[#8A7010]">
+                        {l.nome.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="truncate text-[12px] font-semibold text-[#1a1a1a]">{l.nome}</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-[#8a8a8a]">
+                        {l.institucional ? 'Prefeito' : l.cargo}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFichaDe(l)}
+                      className="inline-flex h-6 items-center gap-1 rounded-full bg-white px-2 text-[10px] font-bold uppercase tracking-wide text-[#8A7010] hover:bg-[#FFF4C4]"
+                      aria-label={`Gerar ficha de atendimento de ${l.nome}`}
+                    >
+                      <FileText className="h-3 w-3" aria-hidden />
+                      Ficha
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        <ul className="divide-y divide-[#F2F2EE]">
           {filtradas.map((l) => {
             const ativo = idsSet.has(l.id)
             return (
               <li key={l.id}>
+                <div
+                  className={cn(
+                    'flex w-full items-center gap-3 border-l-[3px] px-3 py-2.5 text-left transition hover:bg-[#F7F7F5]',
+                    ativo
+                      ? 'border-l-[#EBB402] bg-[#FFF8D6]'
+                      : 'border-l-transparent',
+                  )}
+                >
                 <button
                   type="button"
                   onClick={() => toggle(l)}
-                  className={cn(
-                    'flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-[var(--tse-bar)]',
-                    ativo && 'bg-[var(--tse-yellow-soft)]',
-                  )}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--tse-bar)] text-[12px] font-extrabold text-[var(--tse-muted)]">
+                  <span
+                    className={cn(
+                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold',
+                      ativo ? 'bg-[#FFF4C4] text-[#8A7010]' : 'bg-[var(--tse-bar)] text-[var(--tse-muted)]',
+                    )}
+                  >
                     {l.nome.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span className="truncate text-[13.5px] font-bold">{l.nome}</span>
                       {l.institucional ? (
-                        <span className="rounded-full bg-[var(--tse-yellow-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--tse-text)]">
+                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8A7010]">
                           Prefeito
                         </span>
                       ) : null}
@@ -242,34 +293,25 @@ export function EtapaLiderancas({
                     {ativo ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden /> : null}
                   </span>
                 </button>
+                  {ativo ? (
+                    <button
+                      type="button"
+                      onClick={() => setFichaDe(l)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E6E6E1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1a1a1a] hover:border-[#EBB402]"
+                    >
+                      <FileText className="h-3.5 w-3.5" aria-hidden />
+                      Gerar ficha
+                    </button>
+                  ) : null}
+                </div>
               </li>
             )
           })}
         </ul>
-      </div>
-
-      <aside className={cn(tseCardClass, 'h-fit space-y-2')}>
-        <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-[var(--tse-muted)]" aria-hidden />
-          <h3 className="text-[13px] font-bold">Selecionadas ({selecionadas.length})</h3>
         </div>
-        {selecionadas.length === 0 ? (
-          <p className="text-[12px] text-[var(--tse-muted)]">Nenhuma liderança ainda.</p>
-        ) : (
-          <ul className="space-y-1.5">
-            {selecionadas.map((l) => (
-              <li key={l.id} className="rounded-lg bg-[var(--tse-bar)] px-2.5 py-1.5 text-[12px] font-semibold">
-                {l.nome}
-                {l.institucional ? (
-                  <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-[var(--tse-muted)]">
-                    Prefeito
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </aside>
+        {fichaDe ? (
+          <FichaDaLideranca municipio={municipio} lideranca={fichaDe} onClose={() => setFichaDe(null)} />
+        ) : null}
     </div>
   )
 }
