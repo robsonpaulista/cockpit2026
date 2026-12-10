@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
-import { CockpitHome } from '@/components/home/cockpit-home'
+import { PainelInstitucionalTela } from '@/components/painel-institucional-tela'
 import { useIdleSplash } from '@/contexts/idle-splash-context'
 import { SPLASH_PREVIEW_EVENT } from '@/lib/splash-screen-config'
 
@@ -16,7 +16,7 @@ function isRestScreenDisabled(pathname: string | null): boolean {
 }
 
 /**
- * Host da tela de descanso no dashboard (home amarela Cockpit X):
+ * Host da tela de descanso no dashboard (painel institucional):
  * - botão "Tela de descanso" (evento), em qualquer página do dashboard
  * - inatividade / lock de sessão (idle ativo)
  *
@@ -56,8 +56,8 @@ export function SplashScreenRestHost() {
   if (!visivel) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-[1000] overflow-y-auto" role="dialog" aria-modal aria-label="Tela de descanso">
-      <CockpitHome onEntrar={fechar} />
+    <div className="fixed inset-0 z-[1000]" role="dialog" aria-modal aria-label="Tela de descanso">
+      <PainelInstitucionalTela cobrirTela onContinuar={fechar} rotulo="Fechar tela de descanso" />
     </div>,
     document.body,
   )

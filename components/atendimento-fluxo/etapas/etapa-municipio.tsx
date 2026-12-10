@@ -4,13 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronRight, MapPin, Search, X } from 'lucide-react'
 import municipiosPiaui from '@/lib/municipios-piaui.json'
 import { cn } from '@/lib/utils'
-import {
-  fetchJadyelFederal2022VotosPorMunicipioPI,
-  fetchJadyelFederal2026VotosPorMunicipioPI,
-  obterVotos2022JadyelMunicipio,
-} from '@/lib/jadyel-federal-2022-pi-votos'
 import { normalizeMunicipioNome } from '@/lib/piaui-regiao'
-import { MunicipalityPreview } from '@/components/atendimento-fluxo/municipality-preview'
 import { AvisoCarregando } from '@/components/atendimento-fluxo/aviso-carregando'
 
 const RECENTES_KEY = 'cockpit.atendimento-fluxo.municipios-recentes'
@@ -68,11 +62,7 @@ export function EtapaMunicipio({
   const [busca, setBusca] = useState('')
   const [recentes, setRecentes] = useState<string[]>([])
   const [resumos, setResumos] = useState<Record<string, ResumoCidadeApi>>({})
-  const [votos2026, setVotos2026] = useState<number | null>(null)
-  const [votos2022, setVotos2022] = useState<number | null>(null)
-  const [carregandoPreview, setCarregandoPreview] = useState(false)
   const [carregandoResumos, setCarregandoResumos] = useState(true)
-  const [carregandoFoto, setCarregandoFoto] = useState(false)
   const [indiceAtivo, setIndiceAtivo] = useState(0)
   const [listaAberta, setListaAberta] = useState(false)
   const buscaRef = useRef<HTMLInputElement>(null)
@@ -120,31 +110,6 @@ export function EtapaMunicipio({
       cancelado = true
     }
   }, [])
-
-  useEffect(() => {
-    if (!municipio) {
-      setVotos2026(null)
-      setVotos2022(null)
-      return
-    }
-    let cancelado = false
-    setCarregandoPreview(true)
-    void Promise.all([
-      fetchJadyelFederal2026VotosPorMunicipioPI().catch(() => null),
-      fetchJadyelFederal2022VotosPorMunicipioPI().catch(() => null),
-    ])
-      .then(([votos, votos22]) => {
-        if (cancelado) return
-        setVotos2026(votos ? obterVotos2022JadyelMunicipio(votos.mapaNormalizado, municipio) : 0)
-        setVotos2022(votos22 ? obterVotos2022JadyelMunicipio(votos22.mapaNormalizado, municipio) : 0)
-      })
-      .finally(() => {
-        if (!cancelado) setCarregandoPreview(false)
-      })
-    return () => {
-      cancelado = true
-    }
-  }, [municipio])
 
   const liderancasDe = (nome: string): number | null => {
     const key = chaveCidade(nome)
@@ -202,10 +167,8 @@ export function EtapaMunicipio({
   const chips = recentes.slice(0, 6)
   const lista = filtrados
 
-  const carregandoInformacoes = carregandoResumos || Boolean(municipio && (carregandoPreview || carregandoFoto))
-  const textoCarregando = municipio
-    ? `Carregando informações de ${municipio}…`
-    : 'Carregando municípios…'
+  const carregandoInformacoes = carregandoResumos
+  const textoCarregando = 'Carregando municípios…'
 
   return (
     <div className="flex flex-col gap-6">
@@ -328,17 +291,6 @@ export function EtapaMunicipio({
           </button>
         ) : null}
       </div>
-
-      {municipio ? (
-        <MunicipalityPreview
-          municipio={municipio}
-          carregando={carregandoPreview}
-          votos2022={votos2022}
-          votos2026={votos2026}
-          liderancas={liderancasDe(municipio)}
-          onCarregandoFoto={setCarregandoFoto}
-        />
-      ) : null}
     </div>
   )
 }

@@ -22,7 +22,7 @@ const CABECALHOS = [
     descricao: 'Emendas, demandas e tetos do município.',
   },
   {
-    titulo: 'Atendimento do município',
+    titulo: 'Painel Cidade',
     descricao: 'Panorama do atendimento com os dados já usados na tela clássica.',
   },
 ] as const

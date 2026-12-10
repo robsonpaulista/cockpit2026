@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { persistResumoEleicoesCidade } from '@/lib/resumo-eleicoes-hub-persist'
+import { PainelInstitucionalTela } from '@/components/painel-institucional-tela'
 import { SignatureNavigation } from '@/components/atendimento-fluxo/signature-navigation'
 import { AtendimentoFlowHeader } from '@/components/atendimento-fluxo/atendimento-flow-header'
 import { AtendimentoFlowNavigation } from '@/components/atendimento-fluxo/atendimento-flow-navigation'
@@ -57,6 +58,7 @@ export function AtendimentoFluxoShell() {
   const searchParams = useSearchParams()
   const [estado, setEstado] = useState<AtendimentoFluxoEstado>(estadoInicialFluxo)
   const [pronto, setPronto] = useState(false)
+  const [aberturaVista, setAberturaVista] = useState(false)
 
   useEffect(() => {
     const salvo = lerEstadoSalvo()
@@ -119,6 +121,7 @@ export function AtendimentoFluxoShell() {
       const inicial = estadoInicialFluxo()
       gravarEstado(inicial)
       setEstado(inicial)
+      setAberturaVista(false)
       return
     }
     setEstado((s) => ({ ...s, etapa: Math.min(total - 1, s.etapa + 1) }))
@@ -128,6 +131,18 @@ export function AtendimentoFluxoShell() {
     return (
       <div className="signature-ui" data-tse-escopo="">
         <p className="py-16 text-center text-[14px] text-[#686868]">Carregando atendimento…</p>
+      </div>
+    )
+  }
+
+  if (!aberturaVista) {
+    return (
+      <div className="signature-ui" data-tse-escopo="">
+        <SignatureNavigation onTelaClassica={irParaLegado} />
+        <PainelInstitucionalTela
+          onContinuar={() => setAberturaVista(true)}
+          rotulo="Iniciar atendimento"
+        />
       </div>
     )
   }

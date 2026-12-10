@@ -4,7 +4,7 @@ export const ATENDIMENTO_FLUXO_ETAPAS = [
   { id: 'boas_vindas', rotulo: 'Boas-vindas', icone: 'heart-handshake' },
   { id: 'eleitoral', rotulo: 'Eleitoral', icone: 'bar-chart' },
   { id: 'investimentos', rotulo: 'Investimentos', icone: 'layers' },
-  { id: 'atendimento', rotulo: 'Atendimento', icone: 'file-text' },
+  { id: 'atendimento', rotulo: 'Painel Cidade', icone: 'file-text' },
 ] as const
 
 export type AtendimentoFluxoEtapaId = (typeof ATENDIMENTO_FLUXO_ETAPAS)[number]['id']
