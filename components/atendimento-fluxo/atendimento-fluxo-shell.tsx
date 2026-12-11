@@ -8,12 +8,20 @@ import { AtendimentoFlowHeader } from '@/components/atendimento-fluxo/atendiment
 import { AtendimentoFlowNavigation } from '@/components/atendimento-fluxo/atendimento-flow-navigation'
 import '@/components/atendimento-fluxo/signature-ui.css'
 import {
+  consumirPularAberturaAtendimento,
+  estadoFromSessaoRemota,
+  lerSessaoAplicadaUpdatedAt,
+  marcarSessaoAplicada,
+  type AtendimentoFluxoSessaoRemota,
+} from '@/components/atendimento-fluxo/atendimento-fluxo-bootstrap'
+import {
   ATENDIMENTO_FLUXO_ETAPAS,
   ATENDIMENTO_FLUXO_STORAGE_KEY,
   estadoInicialFluxo,
   type AtendimentoFluxoEstado,
   type LiderancaFluxo,
 } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
+import { persistResumoEleicoesCidade } from '@/lib/resumo-eleicoes-hub-persist'
 import { EtapaMunicipio } from '@/components/atendimento-fluxo/etapas/etapa-municipio'
 import { EtapaLiderancas } from '@/components/atendimento-fluxo/etapas/etapa-liderancas'
 import { EtapaBoasVindas } from '@/components/atendimento-fluxo/etapas/etapa-boas-vindas'
@@ -64,6 +72,9 @@ export function AtendimentoFluxoShell() {
     } else {
       setEstado(salvo)
     }
+    if (consumirPularAberturaAtendimento()) {
+      setAberturaVista(true)
+    }
     setPronto(true)
   }, [searchParams])
 
@@ -71,6 +82,54 @@ export function AtendimentoFluxoShell() {
     if (!pronto) return
     gravarEstado(estado)
   }, [estado, pronto])
+
+  /** Sincroniza início de atendimento publicado por qualquer usuário (ex.: Agenda). */
+  useEffect(() => {
+    if (!pronto) return
+    let cancelado = false
+    let aplicado = lerSessaoAplicadaUpdatedAt()
+
+    const aplicarSessao = (sessao: AtendimentoFluxoSessaoRemota) => {
+      if (!sessao.updatedAt || sessao.updatedAt === aplicado) return
+      if (!sessao.municipio?.trim() || !Array.isArray(sessao.liderancas) || sessao.liderancas.length === 0) {
+        return
+      }
+      aplicado = sessao.updatedAt
+      marcarSessaoAplicada(sessao.updatedAt)
+      const proximo = estadoFromSessaoRemota(sessao)
+      setEstado(proximo)
+      gravarEstado(proximo)
+      persistResumoEleicoesCidade(proximo.municipio, { buscaIniciada: true })
+      setAberturaVista(true)
+    }
+
+    const sincronizar = async () => {
+      if (cancelado || document.visibilityState === 'hidden') return
+      try {
+        const res = await fetch('/api/atendimento-fluxo/sessao', { cache: 'no-store' })
+        if (!res.ok || cancelado) return
+        const json = (await res.json()) as { sessao?: AtendimentoFluxoSessaoRemota | null }
+        if (json.sessao) aplicarSessao(json.sessao)
+      } catch {
+        /* ignore — tenta de novo no próximo ciclo */
+      }
+    }
+
+    void sincronizar()
+    const timer = window.setInterval(() => {
+      void sincronizar()
+    }, 2500)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void sincronizar()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+
+    return () => {
+      cancelado = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [pronto])
 
   const total = ATENDIMENTO_FLUXO_ETAPAS.length
   const ultima = estado.etapa >= total - 1

@@ -3,6 +3,7 @@
 import { Fragment, type MouseEvent } from 'react'
 import { Loader2, MapPin, UserCheck, Users } from 'lucide-react'
 import { ArrivalTimer } from '@/components/arrival-timer'
+import { AgendaIniciarAtendimentoButton } from '@/components/agenda/agenda-iniciar-atendimento-button'
 import { AgendaToCampoButton } from '@/components/agenda/agenda-to-campo-button'
 import { TseChevronCelula, TseStatus, tseTabela } from '@/components/tse/tse-ui'
 import type { AgendaGoogle } from '@/hooks/use-agenda-google'
@@ -121,6 +122,7 @@ export function AgendaEventosTabela({ eventos, totalPorDia, abertos, onAlternar,
                             valor={presenca?.attended ?? null}
                             onChange={(v) => void agenda.marcarAtendimento(evento.id, v)}
                           />
+                          <AgendaIniciarAtendimentoButton event={evento} />
                           {presenca?.arrival_time ? null : (
                             <button
                               type="button"
