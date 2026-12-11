@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS public.territorio_liderancas (
   votacao_final_2022 NUMERIC,
   expectativa_votos_2026 NUMERIC,
   total_expectativa_votos_2026 NUMERIC,
+  previsto_2026 NUMERIC DEFAULT 0,
+  previsao_2030 NUMERIC DEFAULT 0,
   diferenca_final_votos_jadyel_2020 NUMERIC,
   pct_acerto_final_votos_jadyel_2020 NUMERIC,
   url_imagem TEXT,

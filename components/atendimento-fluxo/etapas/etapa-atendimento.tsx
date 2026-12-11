@@ -45,7 +45,7 @@ export function EtapaAtendimento({ municipio }: { municipio: string }) {
   }
 
   return (
-    <div className="-mx-4 -mt-1 sm:-mx-6 2xl:-mx-8">
+    <div className="-mt-1">
       {carregando ? <AvisoCarregando texto={`Carregando informações de ${municipio}…`} /> : null}
       <ResumoEleicoesAtendimentoPanel onCarregandoChange={informarCarregamento} />
     </div>

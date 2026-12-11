@@ -1,15 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
-import { persistResumoEleicoesCidade } from '@/lib/resumo-eleicoes-hub-persist'
 import { PainelInstitucionalTela } from '@/components/painel-institucional-tela'
-import { SignatureNavigation } from '@/components/atendimento-fluxo/signature-navigation'
 import { AtendimentoFlowHeader } from '@/components/atendimento-fluxo/atendimento-flow-header'
 import { AtendimentoFlowNavigation } from '@/components/atendimento-fluxo/atendimento-flow-navigation'
 import '@/components/atendimento-fluxo/signature-ui.css'
-import { resumoEleicoesHref } from '@/lib/resumo-eleicoes-hub-route'
 import {
   ATENDIMENTO_FLUXO_ETAPAS,
   ATENDIMENTO_FLUXO_STORAGE_KEY,
@@ -54,7 +51,6 @@ function gravarEstado(estado: AtendimentoFluxoEstado) {
 }
 
 export function AtendimentoFluxoShell() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const [estado, setEstado] = useState<AtendimentoFluxoEstado>(estadoInicialFluxo)
   const [pronto, setPronto] = useState(false)
@@ -103,16 +99,6 @@ export function AtendimentoFluxoShell() {
     setEstado((s) => ({ ...s, liderancas, liderancasIds: ids }))
   }, [])
 
-  const irParaLegado = useCallback(() => {
-    if (estado.municipio) persistResumoEleicoesCidade(estado.municipio, { buscaIniciada: true })
-    router.push(
-      resumoEleicoesHref('atendimento', {
-        cidade: estado.municipio ?? undefined,
-        fluxo: 'legado',
-      }),
-    )
-  }, [estado.municipio, router])
-
   const anterior = () => setEstado((s) => ({ ...s, etapa: Math.max(0, s.etapa - 1) }))
 
   const continuar = useCallback(() => {
@@ -125,7 +111,7 @@ export function AtendimentoFluxoShell() {
       return
     }
     setEstado((s) => ({ ...s, etapa: Math.min(total - 1, s.etapa + 1) }))
-  }, [irParaLegado, podeAvancar, total, ultima])
+  }, [podeAvancar, total, ultima])
 
   if (!pronto) {
     return (
@@ -138,7 +124,6 @@ export function AtendimentoFluxoShell() {
   if (!aberturaVista) {
     return (
       <div className="signature-ui" data-tse-escopo="">
-        <SignatureNavigation onTelaClassica={irParaLegado} />
         <PainelInstitucionalTela
           onContinuar={() => setAberturaVista(true)}
           rotulo="Iniciar atendimento"
@@ -147,10 +132,16 @@ export function AtendimentoFluxoShell() {
     )
   }
 
+  const painelCidade = estado.etapa === 5
+
   return (
     <div className="signature-ui" data-tse-escopo="">
-      <SignatureNavigation onTelaClassica={irParaLegado} />
-      <div className="mx-auto w-full max-w-[1440px] px-4 pb-16 sm:px-8 lg:px-12">
+      <div
+        className={cn(
+          'mx-auto w-full pb-16',
+          painelCidade ? 'max-w-none px-3 sm:px-4 lg:px-5' : 'max-w-[1440px] px-4 sm:px-8 lg:px-12',
+        )}
+      >
         {estado.etapa === 2 ? null : (
           <AtendimentoFlowHeader etapa={estado.etapa} municipio={estado.municipio} />
         )}
@@ -163,29 +154,29 @@ export function AtendimentoFluxoShell() {
           onIrPara={(indice) => setEstado((s) => ({ ...s, etapa: indice }))}
         />
 
-      <div key={estado.etapa} className={cn('signature-step-enter min-h-[46vh] pt-6')}>
-        {estado.etapa === 0 ? (
-          <EtapaMunicipio municipio={estado.municipio} onSelecionar={setMunicipio} />
-        ) : null}
-        {estado.etapa === 1 && estado.municipio ? (
-          <EtapaLiderancas
-            municipio={estado.municipio}
-            selecionadasIds={estado.liderancasIds}
-            selecionadas={estado.liderancas}
-            onChange={setLiderancas}
-          />
-        ) : null}
-        {estado.etapa === 2 && estado.municipio ? (
-          <EtapaBoasVindas municipio={estado.municipio} liderancas={estado.liderancas} />
-        ) : null}
-        {estado.etapa === 3 && estado.municipio ? <EtapaEleitoral municipio={estado.municipio} /> : null}
-        {estado.etapa === 4 && estado.municipio ? (
-          <EtapaInvestimentos municipio={estado.municipio} liderancas={estado.liderancas} />
-        ) : null}
-        {estado.etapa === 5 && estado.municipio ? (
-          <EtapaAtendimento municipio={estado.municipio} />
-        ) : null}
-      </div>
+        <div key={estado.etapa} className={cn('signature-step-enter min-h-[46vh] pt-6')}>
+          {estado.etapa === 0 ? (
+            <EtapaMunicipio municipio={estado.municipio} onSelecionar={setMunicipio} />
+          ) : null}
+          {estado.etapa === 1 && estado.municipio ? (
+            <EtapaLiderancas
+              municipio={estado.municipio}
+              selecionadasIds={estado.liderancasIds}
+              selecionadas={estado.liderancas}
+              onChange={setLiderancas}
+            />
+          ) : null}
+          {estado.etapa === 2 && estado.municipio ? (
+            <EtapaBoasVindas municipio={estado.municipio} liderancas={estado.liderancas} />
+          ) : null}
+          {estado.etapa === 3 && estado.municipio ? <EtapaEleitoral municipio={estado.municipio} /> : null}
+          {estado.etapa === 4 && estado.municipio ? (
+            <EtapaInvestimentos municipio={estado.municipio} liderancas={estado.liderancas} />
+          ) : null}
+          {estado.etapa === 5 && estado.municipio ? (
+            <EtapaAtendimento municipio={estado.municipio} />
+          ) : null}
+        </div>
       </div>
     </div>
   )

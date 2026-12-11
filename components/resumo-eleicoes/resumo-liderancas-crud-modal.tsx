@@ -10,9 +10,9 @@ import {
   TseModal,
   TsePill,
   TseVazio,
+  tseBotaoAmareloClass,
   tseBotaoCinzaClass,
   tseBotaoIconeClass,
-  tseBotaoPrimarioClass,
   tseCampoClass,
   tseRotuloCampoClass,
   tseTabela,
@@ -37,6 +37,7 @@ export type LiderancaCrudRow = {
   expectativaAferida: number
   promessa: number
   previsto?: number
+  previsao2030?: number
   votos2024?: number
   votacaoFinal2022: number
 }
@@ -51,6 +52,7 @@ type FormState = {
   expectativaAferida: string
   promessa: string
   previsto: string
+  previsao2030: string
 }
 
 export type LiderancaFormPrefill = {
@@ -63,6 +65,7 @@ export type LiderancaFormPrefill = {
   expectativaAferida?: number
   promessa?: number
   previsto?: number
+  previsao2030?: number
 }
 
 const EMPTY_FORM: FormState = {
@@ -76,6 +79,7 @@ const EMPTY_FORM: FormState = {
   expectativaAferida: '0',
   promessa: '0',
   previsto: '0',
+  previsao2030: '0',
 }
 
 function formFromPrefill(prefill: LiderancaFormPrefill): FormState {
@@ -89,6 +93,7 @@ function formFromPrefill(prefill: LiderancaFormPrefill): FormState {
     expectativaAferida: String(prefill.expectativaAferida ?? 0),
     promessa: String(prefill.promessa ?? 0),
     previsto: String(prefill.previsto ?? 0),
+    previsao2030: String(prefill.previsao2030 ?? 0),
   }
 }
 
@@ -197,6 +202,7 @@ export function ResumoLiderancasCrudModal({
         expectativaAferida: String(row.expectativaAferida || 0),
         promessa: String(row.promessa || 0),
         previsto: String(row.previsto || 0),
+        previsao2030: String(row.previsao2030 || 0),
       })
       return
     }
@@ -220,6 +226,10 @@ export function ResumoLiderancasCrudModal({
     () => ordenadas.reduce((acc, row) => acc + valorCenario(row, cenarioVotos), 0),
     [ordenadas, cenarioVotos],
   )
+  const totalPrevisao2030 = useMemo(
+    () => ordenadas.reduce((acc, row) => acc + (row.previsao2030 ?? 0), 0),
+    [ordenadas],
+  )
 
   const iniciarCriacao = () => {
     setCreating(true)
@@ -241,6 +251,7 @@ export function ResumoLiderancasCrudModal({
       expectativaAferida: String(row.expectativaAferida || 0),
       promessa: String(row.promessa || 0),
       previsto: String(row.previsto || 0),
+      previsao2030: String(row.previsao2030 || 0),
     })
     setError(null)
   }
@@ -271,6 +282,7 @@ export function ResumoLiderancasCrudModal({
       expectativa_jadyel_2026: parseNum(form.expectativaAferida),
       promessa_lideranca_2026: parseNum(form.promessa),
       previsto_2026: parseNum(form.previsto),
+      previsao_2030: parseNum(form.previsao2030),
     }
 
     try {
@@ -354,7 +366,7 @@ export function ResumoLiderancasCrudModal({
           type="button"
           onClick={iniciarCriacao}
           disabled={saving || loading}
-          className={tseBotaoPrimarioClass}
+          className={tseBotaoAmareloClass}
         >
           <Plus className={tseBotaoIconeClass} aria-hidden />
           Nova
@@ -435,6 +447,14 @@ export function ResumoLiderancasCrudModal({
                 className={tseCampoClass}
               />
             </label>
+            <label>
+              <span className={tseRotuloCampoClass}>Previsão 2030</span>
+              <input
+                value={form.previsao2030}
+                onChange={(e) => setForm((prev) => ({ ...prev, previsao2030: e.target.value }))}
+                className={tseCampoClass}
+              />
+            </label>
             <label className="md:col-span-2 lg:col-span-3">
               <span className={tseRotuloCampoClass}>Liderança atual</span>
               <select
@@ -462,7 +482,7 @@ export function ResumoLiderancasCrudModal({
               type="button"
               onClick={() => void salvar()}
               disabled={saving}
-              className={tseBotaoPrimarioClass}
+              className={tseBotaoAmareloClass}
             >
               {saving ? (
                 <Loader2 className={cn(tseBotaoIconeClass, 'animate-spin')} aria-hidden />
@@ -485,6 +505,7 @@ export function ResumoLiderancasCrudModal({
                 <th className={thCompacta}>Nome</th>
                 <th className={thCompacta}>Cargo</th>
                 <th className={cn(thCompacta, 'text-right')}>{labelCenario(cenarioVotos)}</th>
+                <th className={cn(thCompacta, 'text-right')}>Previsão 2030</th>
                 {onAbrirDemandas ? (
                   <th className={cn(thCompacta, 'text-center')}>Demandas</th>
                 ) : null}
@@ -512,6 +533,9 @@ export function ResumoLiderancasCrudModal({
                     <td className={tdCompacta}>{lideranca.cargo || '-'}</td>
                     <td className={cn(tdCompacta, 'text-right tabular-nums')}>
                       {valorCenario(lideranca, cenarioVotos).toLocaleString('pt-BR')}
+                    </td>
+                    <td className={cn(tdCompacta, 'text-right tabular-nums')}>
+                      {(lideranca.previsao2030 ?? 0).toLocaleString('pt-BR')}
                     </td>
                     {onAbrirDemandas ? (
                       <td className={cn(tdCompacta, 'text-center')}>
@@ -572,6 +596,9 @@ export function ResumoLiderancasCrudModal({
                 </td>
                 <td className={cn(tdCompacta, 'text-right tabular-nums')}>
                   {totalExpectativa.toLocaleString('pt-BR')}
+                </td>
+                <td className={cn(tdCompacta, 'text-right tabular-nums')}>
+                  {totalPrevisao2030.toLocaleString('pt-BR')}
                 </td>
                 {onAbrirDemandas ? <td className={tdCompacta} aria-hidden /> : null}
                 <td className={tdCompacta} aria-hidden />

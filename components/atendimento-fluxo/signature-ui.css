@@ -1,5 +1,6 @@
-/* Signature UI — escopo do fluxo de atendimento. Não altera o restante do sistema. */
+/* Signature UI — chrome horizontal do dashboard e escopo do fluxo de atendimento. */
 
+body[data-signature-chrome],
 .signature-ui {
   --sig-background: #ffffff;
   --sig-surface: #f7f6f4;
@@ -19,7 +20,9 @@
   --sig-shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.06);
   --sig-radius-lg: 24px;
   --sig-radius-md: 16px;
+}
 
+.signature-ui {
   min-height: 100%;
   background: var(--sig-background);
   color: var(--sig-text);
@@ -41,6 +44,18 @@
   outline-offset: 2px;
 }
 
+/* Chrome global: esconde sidebar e topbar TSE em todas as páginas do dashboard. */
+body[data-signature-chrome] #cockpit-sidebar,
+body[data-signature-chrome] #cockpit-topbar,
+body[data-signature-chrome] #cockpit-sidebar-toggle {
+  display: none !important;
+}
+
+body[data-signature-chrome] .dashboard-shell__column {
+  margin-left: 0 !important;
+}
+
+/* Fluxo de atendimento: canvas branco. */
 body[data-signature-atendimento],
 body[data-war-room-clean][data-signature-atendimento] {
   background: #ffffff !important;
@@ -48,20 +63,10 @@ body[data-war-room-clean][data-signature-atendimento] {
   background-image: none !important;
 }
 
-body[data-signature-atendimento] #cockpit-sidebar,
-body[data-signature-atendimento] #cockpit-topbar,
-body[data-signature-atendimento] #cockpit-sidebar-toggle {
-  display: none !important;
-}
-
 body[data-signature-atendimento] .dashboard-shell,
 body[data-signature-atendimento] .dashboard-shell__column,
 body[data-signature-atendimento] .dashboard-shell__main {
   background: #ffffff !important;
-}
-
-body[data-signature-atendimento] .dashboard-shell__column {
-  margin-left: 0 !important;
 }
 
 .signature-nav {
@@ -71,6 +76,8 @@ body[data-signature-atendimento] .dashboard-shell__column {
   height: 72px;
   background: #ffffff;
   border-bottom: 1px solid var(--sig-border);
+  color: var(--sig-text);
+  font-family: var(--font-sans-fallback), Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
 .signature-flow-nav {
@@ -93,6 +100,35 @@ body[data-signature-atendimento] .dashboard-shell__column {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Marcador de avanço: chama atenção quando a etapa seguinte está liberada */
+.signature-flow-next--ready {
+  animation: signature-flow-next-pulse 2.4s ease-in-out infinite;
+}
+
+.signature-flow-next__icon {
+  animation: signature-flow-next-nudge 1.4s ease-in-out infinite;
+}
+
+@keyframes signature-flow-next-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 196, 0, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 196, 0, 0);
+  }
+}
+
+@keyframes signature-flow-next-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(3px);
   }
 }
 
@@ -132,7 +168,9 @@ body[data-signature-atendimento] .dashboard-shell__column {
 
 @media (prefers-reduced-motion: reduce) {
   .signature-ui *,
-  .signature-step-enter {
+  .signature-step-enter,
+  .signature-flow-next--ready,
+  .signature-flow-next__icon {
     animation: none !important;
     transition: none !important;
   }

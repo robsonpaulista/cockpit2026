@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { Check, FileText, Search, Users } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Check, FileText, Pencil, Plus, Search, Users } from 'lucide-react'
 import { FichaDaLideranca } from '@/components/atendimento-fluxo/ficha-da-lideranca'
 import { cn } from '@/lib/utils'
-import { TseVazio } from '@/components/tse/tse-ui'
+import { TseVazio, tseBotaoAmareloClass, tseBotaoCinzaClass } from '@/components/tse/tse-ui'
 import { AvisoCarregando } from '@/components/atendimento-fluxo/aviso-carregando'
 import type { LiderancaFluxo } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
 import { ATENDIMENTO_FLUXO_ETAPAS } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
@@ -14,6 +14,7 @@ import {
   filtrarPrefeito2024,
   isSituacaoEleito,
 } from '@/lib/resumo-eleicoes-dados'
+import { ResumoLiderancasCrudModal } from '@/components/resumo-eleicoes/resumo-liderancas-crud-modal'
 
 function idDe(nome: string, cargo: string): string {
   return `${nome}::${cargo}`.toLowerCase()
@@ -83,6 +84,10 @@ function mesclarPrefeito(base: LiderancaFluxo[], prefeito: { nome: string; parti
   ]
 }
 
+type CrudModalEstado =
+  | { aberto: false }
+  | { aberto: true; startCreating: boolean; editingId: number | null }
+
 export function EtapaLiderancas({
   municipio,
   selecionadasIds,
@@ -99,54 +104,80 @@ export function EtapaLiderancas({
   const [loading, setLoading] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [fichaDe, setFichaDe] = useState<LiderancaFluxo | null>(null)
+  const [crudModal, setCrudModal] = useState<CrudModalEstado>({ aberto: false })
+  const [idsPorNomeCargo, setIdsPorNomeCargo] = useState<Record<string, number>>({})
+
+  const carregarLista = useCallback(async () => {
+    setLoading(true)
+    setErro(null)
+    try {
+      const [resBase, resultados, resCrud] = await Promise.all([
+        fetch('/api/territorio/expectativa-por-cidade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cidade: municipio }),
+        }),
+        fetchResultadosEleicaoCidade(municipio).catch(() => ({ cidade: municipio, resultados: [] })),
+        fetch(`/api/territorio/liderancas?cidade=${encodeURIComponent(municipio)}`).catch(() => null),
+      ])
+      if (!resBase.ok) throw new Error(`HTTP ${resBase.status}`)
+      const json = (await resBase.json()) as {
+        liderancasDetalhe?: Array<{ nome?: string; cargo?: string; depEstadual?: string }>
+      }
+
+      const mapped: LiderancaFluxo[] = []
+      for (const l of json.liderancasDetalhe ?? []) {
+        const nome = (l.nome ?? '').trim()
+        const cargo = (l.cargo ?? '').trim() || 'Liderança'
+        if (!nome) continue
+        const dep = l.depEstadual?.trim()
+        mapped.push({
+          id: idDe(nome, cargo),
+          nome,
+          cargo,
+          ...(dep ? { depEstadual: dep } : {}),
+        })
+      }
+      mapped.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+
+      const prefeito = obterPrefeitoEleito(resultados.resultados)
+      const proximaLista = mesclarPrefeito(mapped, prefeito)
+      setLista(proximaLista)
+
+      const mapaIds: Record<string, number> = {}
+      if (resCrud?.ok) {
+        const crudJson = (await resCrud.json()) as {
+          rows?: Array<{ id: number; nome?: string; cargo?: string }>
+        }
+        for (const row of crudJson.rows ?? []) {
+          const nome = (row.nome ?? '').trim()
+          const cargo = (row.cargo ?? '').trim() || 'Liderança'
+          if (!nome || !Number.isFinite(row.id)) continue
+          mapaIds[idDe(nome, cargo)] = row.id
+        }
+      }
+      setIdsPorNomeCargo(mapaIds)
+
+      return proximaLista
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Falha ao carregar lideranças')
+      setLista([])
+      setIdsPorNomeCargo({})
+      return [] as LiderancaFluxo[]
+    } finally {
+      setLoading(false)
+    }
+  }, [municipio])
 
   useEffect(() => {
     let cancelado = false
-    setLoading(true)
-    setErro(null)
-    void (async () => {
-      try {
-        const [resBase, resultados] = await Promise.all([
-          fetch('/api/territorio/expectativa-por-cidade', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cidade: municipio }),
-          }),
-          fetchResultadosEleicaoCidade(municipio).catch(() => ({ cidade: municipio, resultados: [] })),
-        ])
-        if (!resBase.ok) throw new Error(`HTTP ${resBase.status}`)
-        const json = (await resBase.json()) as {
-          liderancasDetalhe?: Array<{ nome?: string; cargo?: string; depEstadual?: string }>
-        }
-        if (cancelado) return
-
-        const mapped: LiderancaFluxo[] = []
-        for (const l of json.liderancasDetalhe ?? []) {
-          const nome = (l.nome ?? '').trim()
-          const cargo = (l.cargo ?? '').trim() || 'Liderança'
-          if (!nome) continue
-          const dep = l.depEstadual?.trim()
-          mapped.push({
-            id: idDe(nome, cargo),
-            nome,
-            cargo,
-            ...(dep ? { depEstadual: dep } : {}),
-          })
-        }
-        mapped.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-
-        const prefeito = obterPrefeitoEleito(resultados.resultados)
-        setLista(mesclarPrefeito(mapped, prefeito))
-      } catch (e) {
-        if (!cancelado) setErro(e instanceof Error ? e.message : 'Falha ao carregar lideranças')
-      } finally {
-        if (!cancelado) setLoading(false)
-      }
-    })()
+    void carregarLista().then(() => {
+      if (cancelado) return
+    })
     return () => {
       cancelado = true
     }
-  }, [municipio])
+  }, [carregarLista])
 
   const filtradas = useMemo(() => {
     const t = busca.trim().toLowerCase()
@@ -161,6 +192,40 @@ export function EtapaLiderancas({
 
   const idsSet = useMemo(() => new Set(selecionadasIds), [selecionadasIds])
 
+  const sincronizarSelecionadas = useCallback(
+    (proximaLista: LiderancaFluxo[]) => {
+      if (selecionadasIds.length === 0) return
+      const porId = new Map(proximaLista.map((item) => [item.id, item]))
+      const ids: string[] = []
+      const liderancas: LiderancaFluxo[] = []
+      for (const id of selecionadasIds) {
+        const atual = porId.get(id)
+        if (!atual) continue
+        ids.push(atual.id)
+        liderancas.push(atual)
+      }
+      const mudou =
+        ids.length !== selecionadasIds.length ||
+        ids.some((id, indice) => id !== selecionadasIds[indice]) ||
+        liderancas.some((item, indice) => {
+          const anterior = selecionadas[indice]
+          return (
+            !anterior ||
+            item.nome !== anterior.nome ||
+            item.cargo !== anterior.cargo ||
+            item.depEstadual !== anterior.depEstadual
+          )
+        })
+      if (mudou) onChange(liderancas, ids)
+    },
+    [onChange, selecionadas, selecionadasIds],
+  )
+
+  const aposCrud = useCallback(async () => {
+    const proximaLista = await carregarLista()
+    sincronizarSelecionadas(proximaLista)
+  }, [carregarLista, sincronizarSelecionadas])
+
   const toggle = (item: LiderancaFluxo) => {
     const ja = idsSet.has(item.id)
     if (ja) {
@@ -174,74 +239,98 @@ export function EtapaLiderancas({
     onChange([...selecionadas, item], [...selecionadasIds, item.id])
   }
 
+  const abrirGerenciar = () => setCrudModal({ aberto: true, startCreating: false, editingId: null })
+  const abrirNova = () => setCrudModal({ aberto: true, startCreating: true, editingId: null })
+  const abrirEditar = (item: LiderancaFluxo) => {
+    const editingId = idsPorNomeCargo[item.id] ?? null
+    setCrudModal({ aberto: true, startCreating: editingId == null, editingId })
+  }
+
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <EtapaCabecalho
           etapa={2}
           total={ATENDIMENTO_FLUXO_ETAPAS.length}
           titulo={`Lideranças de ${municipio}`}
-          subtitulo="Selecione quem participa. O prefeito aparece sempre, mesmo fora da base."
+          subtitulo="Selecione quem participa. Inclua, edite ou exclua sem sair do fluxo. O prefeito aparece sempre."
         />
+        <div className="flex shrink-0 items-center gap-2 pt-1">
+          <button type="button" onClick={abrirGerenciar} className={cn(tseBotaoCinzaClass, 'h-9 px-3 text-[12px]')}>
+            Gerenciar
+          </button>
+          <button type="button" onClick={abrirNova} className={cn(tseBotaoAmareloClass, 'h-9 gap-1.5 px-3 text-[12px]')}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Nova liderança
+          </button>
+        </div>
+      </div>
 
-        <label className="relative block">
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a9a94]"
-            aria-hidden
-          />
-          <input
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar liderança…"
-            className="h-12 w-full rounded-xl border border-[#E8E8E2] bg-white pl-10 pr-3 text-[14px] outline-none focus:border-[#E8B923]"
-          />
-        </label>
+      <label className="relative block">
+        <Search
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a9a94]"
+          aria-hidden
+        />
+        <input
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Buscar liderança…"
+          className="h-12 w-full rounded-xl border border-[#E8E8E2] bg-white pl-10 pr-3 text-[14px] outline-none focus:border-[#E8B923]"
+        />
+      </label>
 
-        {loading ? <AvisoCarregando texto={`Carregando lideranças de ${municipio}…`} /> : null}
-        {erro ? <p className="text-[13px] text-[#B3261E]">{erro}</p> : null}
-        {!loading && !erro && filtradas.length === 0 ? (
-          <TseVazio>Nenhuma liderança cadastrada para este município.</TseVazio>
-        ) : null}
+      {loading ? <AvisoCarregando texto={`Carregando lideranças de ${municipio}…`} /> : null}
+      {erro ? <p className="text-[13px] text-[#B3261E]">{erro}</p> : null}
+      {!loading && !erro && filtradas.length === 0 ? (
+        <TseVazio>
+          Nenhuma liderança cadastrada para este município.
+          <button type="button" onClick={abrirNova} className={cn(tseBotaoAmareloClass, 'mt-3 h-9 gap-1.5 px-3 text-[12px]')}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Cadastrar liderança
+          </button>
+        </TseVazio>
+      ) : null}
 
-        <div className="overflow-hidden rounded-[16px] border border-[#ECECE6] bg-white">
-          <div className="border-b border-[#F2F2EE] px-3 py-2.5">
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-[#8A7010]" aria-hidden />
-              <h3 className="text-[13px] font-bold text-[#1a1a1a]">Selecionadas ({selecionadas.length})</h3>
-            </div>
-            {selecionadas.length === 0 ? (
-              <p className="mt-1 text-[12px] text-[var(--tse-muted)]">Nenhuma liderança ainda.</p>
-            ) : (
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {selecionadas.map((l) => (
-                  <li key={l.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#FFF8D6] py-1 pl-2 pr-1">
-                    <button
-                      type="button"
-                      onClick={() => toggle(l)}
-                      className="inline-flex min-w-0 items-center gap-1.5 text-left"
-                      aria-label={`Remover ${l.nome}`}
-                    >
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF4C4] text-[10px] font-extrabold text-[#8A7010]">
-                        {l.nome.slice(0, 1).toUpperCase()}
-                      </span>
-                      <span className="truncate text-[12px] font-semibold text-[#1a1a1a]">{l.nome}</span>
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-[#8a8a8a]">
-                        {l.institucional ? 'Prefeito' : l.cargo}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFichaDe(l)}
-                      className="inline-flex h-6 items-center gap-1 rounded-full bg-white px-2 text-[10px] font-bold uppercase tracking-wide text-[#8A7010] hover:bg-[#FFF4C4]"
-                      aria-label={`Gerar ficha de atendimento de ${l.nome}`}
-                    >
-                      <FileText className="h-3 w-3" aria-hidden />
-                      Ficha
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+      <div className="overflow-hidden rounded-[16px] border border-[#ECECE6] bg-white">
+        <div className="border-b border-[#F2F2EE] px-3 py-2.5">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-[#8A7010]" aria-hidden />
+            <h3 className="text-[13px] font-bold text-[#1a1a1a]">Selecionadas ({selecionadas.length})</h3>
           </div>
+          {selecionadas.length === 0 ? (
+            <p className="mt-1 text-[12px] text-[var(--tse-muted)]">Nenhuma liderança ainda.</p>
+          ) : (
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {selecionadas.map((l) => (
+                <li key={l.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#FFF8D6] py-1 pl-2 pr-1">
+                  <button
+                    type="button"
+                    onClick={() => toggle(l)}
+                    className="inline-flex min-w-0 items-center gap-1.5 text-left"
+                    aria-label={`Remover ${l.nome}`}
+                  >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF4C4] text-[10px] font-extrabold text-[#8A7010]">
+                      {l.nome.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="truncate text-[12px] font-semibold text-[#1a1a1a]">{l.nome}</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-[#8a8a8a]">
+                      {l.institucional ? 'Prefeito' : l.cargo}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFichaDe(l)}
+                    className="inline-flex h-6 items-center gap-1 rounded-full bg-white px-2 text-[10px] font-bold uppercase tracking-wide text-[#8A7010] hover:bg-[#FFF4C4]"
+                    aria-label={`Gerar ficha de atendimento de ${l.nome}`}
+                  >
+                    <FileText className="h-3 w-3" aria-hidden />
+                    Ficha
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <ul className="divide-y divide-[#F2F2EE]">
           {filtradas.map((l) => {
             const ativo = idsSet.has(l.id)
@@ -250,50 +339,58 @@ export function EtapaLiderancas({
                 <div
                   className={cn(
                     'flex w-full items-center gap-3 border-l-[3px] px-3 py-2.5 text-left transition hover:bg-[#F7F7F5]',
-                    ativo
-                      ? 'border-l-[#EBB402] bg-[#FFF8D6]'
-                      : 'border-l-transparent',
+                    ativo ? 'border-l-[#EBB402] bg-[#FFF8D6]' : 'border-l-transparent',
                   )}
                 >
-                <button
-                  type="button"
-                  onClick={() => toggle(l)}
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                >
-                  <span
-                    className={cn(
-                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold',
-                      ativo ? 'bg-[#FFF4C4] text-[#8A7010]' : 'bg-[var(--tse-bar)] text-[var(--tse-muted)]',
-                    )}
+                  <button
+                    type="button"
+                    onClick={() => toggle(l)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    {l.nome.slice(0, 1).toUpperCase()}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-[13.5px] font-bold">{l.nome}</span>
-                      {l.institucional ? (
-                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8A7010]">
-                          Prefeito
-                        </span>
-                      ) : null}
+                    <span
+                      className={cn(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold',
+                        ativo ? 'bg-[#FFF4C4] text-[#8A7010]' : 'bg-[var(--tse-bar)] text-[var(--tse-muted)]',
+                      )}
+                    >
+                      {l.nome.slice(0, 1).toUpperCase()}
                     </span>
-                    <span className="block truncate text-[11.5px] text-[var(--tse-muted)]">
-                      {[l.cargo, l.depEstadual, l.institucional ? 'município (sempre listado)' : null]
-                        .filter(Boolean)
-                        .join(' · ')}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-[13.5px] font-bold">{l.nome}</span>
+                        {l.institucional ? (
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8A7010]">
+                            Prefeito
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="block truncate text-[11.5px] text-[var(--tse-muted)]">
+                        {[l.cargo, l.depEstadual, l.institucional ? 'município (sempre listado)' : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
                     </span>
-                  </span>
-                  <span
-                    className={cn(
-                      'flex h-6 w-6 items-center justify-center rounded-md border',
-                      ativo
-                        ? 'border-[var(--tse-yellow)] bg-[var(--tse-yellow)] text-[var(--tse-text)]'
-                        : 'border-[#D5D5CD] bg-white',
-                    )}
+                    <span
+                      className={cn(
+                        'flex h-6 w-6 items-center justify-center rounded-md border',
+                        ativo
+                          ? 'border-[var(--tse-yellow)] bg-[var(--tse-yellow)] text-[var(--tse-text)]'
+                          : 'border-[#D5D5CD] bg-white',
+                      )}
+                    >
+                      {ativo ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden /> : null}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => abrirEditar(l)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E6E6E1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1a1a1a] hover:border-[#EBB402]"
+                    aria-label={`Editar ${l.nome}`}
+                    title="Editar liderança"
                   >
-                    {ativo ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden /> : null}
-                  </span>
-                </button>
+                    <Pencil className="h-3.5 w-3.5" aria-hidden />
+                    Editar
+                  </button>
                   {ativo ? (
                     <button
                       type="button"
@@ -309,10 +406,24 @@ export function EtapaLiderancas({
             )
           })}
         </ul>
-        </div>
-        {fichaDe ? (
-          <FichaDaLideranca municipio={municipio} lideranca={fichaDe} onClose={() => setFichaDe(null)} />
-        ) : null}
+      </div>
+
+      {fichaDe ? (
+        <FichaDaLideranca municipio={municipio} lideranca={fichaDe} onClose={() => setFichaDe(null)} />
+      ) : null}
+
+      {crudModal.aberto ? (
+        <ResumoLiderancasCrudModal
+          cidade={municipio}
+          cenarioVotos="revisao_final"
+          startCreating={crudModal.startCreating}
+          initialEditingId={crudModal.editingId}
+          onClose={() => setCrudModal({ aberto: false })}
+          onChanged={() => {
+            void aposCrud()
+          }}
+        />
+      ) : null}
     </div>
   )
 }

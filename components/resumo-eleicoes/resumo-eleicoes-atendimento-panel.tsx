@@ -2580,7 +2580,7 @@ export function ResumoEleicoesAtendimentoPanel({
 
           <div
             key={chaveTabelasResultado}
-            className="mt-3 grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.8fr)]"
+            className="mt-3 grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(7.5rem,1fr)]"
           >
             <QuadroCandidatos
               titulo="Deputado Estadual 2026"

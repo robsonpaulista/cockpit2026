@@ -639,7 +639,7 @@ export function ResumoEstadual2026({
         <CardCasa
           titulo="Câmara Federal"
           meta={metaFederal}
-          itens={(maisVotadosPorPadrao ? federais : eleitosFederais).slice(0, 5)}
+          itens={(maisVotadosPorPadrao ? federais : eleitosFederais).slice(0, 10)}
           onAbrir={onAbrirCandidato}
           cta="Ver bancada federal"
           onVerTodos={() =>
@@ -657,7 +657,7 @@ export function ResumoEstadual2026({
         <CardCasa
           titulo="Assembleia Legislativa"
           meta={metaEstadual}
-          itens={(maisVotadosPorPadrao ? estaduais : eleitosEstaduais).slice(0, 5)}
+          itens={(maisVotadosPorPadrao ? estaduais : eleitosEstaduais).slice(0, 10)}
           onAbrir={onAbrirCandidato}
           cta="Ver bancada da ALEPI"
           onVerTodos={() =>

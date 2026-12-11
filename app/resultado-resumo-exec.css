@@ -798,9 +798,9 @@
 [data-resumo-exec] .rx-row {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
-  min-height: 42px;
+  min-height: 34px;
   width: 100%;
   padding: 0;
   border: 0;
@@ -821,8 +821,8 @@
 
 [data-resumo-exec] .rx-rank {
   display: inline-flex;
-  height: 26px;
-  width: 26px;
+  height: 22px;
+  width: 22px;
   align-items: center;
   justify-content: center;
   border-radius: 6px;
@@ -847,8 +847,8 @@
 }
 
 [data-resumo-exec] .rx-cand__foto {
-  height: 28px;
-  width: 28px;
+  height: 24px;
+  width: 24px;
   flex-shrink: 0;
   border-radius: 999px;
   object-fit: cover;

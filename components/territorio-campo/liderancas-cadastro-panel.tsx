@@ -106,6 +106,7 @@ type InlineForm = {
   promessa: string
   expectativaLegado: string
   previsto: string
+  previsao2030: string
 }
 
 const fmt = (n: number): string => Math.round(n).toLocaleString('pt-BR')
@@ -275,6 +276,7 @@ export function LiderancasCadastroPanel() {
       promessa: String(lideranca.promessa),
       expectativaLegado: String(lideranca.expectativaLegado),
       previsto: String(lideranca.previsto ?? 0),
+      previsao2030: String(lideranca.previsao2030 ?? 0),
     })
     setError(null)
   }
@@ -306,6 +308,7 @@ export function LiderancasCadastroPanel() {
           promessa_lideranca_2026: parseNumero(inlineForm.promessa),
           expectativa_votos_2026: parseNumero(inlineForm.expectativaLegado),
           previsto_2026: parseNumero(inlineForm.previsto),
+          previsao_2030: parseNumero(inlineForm.previsao2030),
         }),
       })
       const data = (await response.json()) as ApiResponse
@@ -622,6 +625,11 @@ export function LiderancasCadastroPanel() {
                                   numerico: true,
                                   className: 'font-bold',
                                 })}
+                                {celula(lideranca, 'previsao2030', fmt(lideranca.previsao2030 ?? 0), {
+                                  rotulo: 'Previsão 2030',
+                                  numerico: true,
+                                  className: 'font-bold',
+                                })}
                                 <td className="px-2 py-1.5 text-right">
                                   <div className="flex items-center justify-end gap-0.5">
                                     {editando ? (
@@ -805,7 +813,7 @@ function GrupoLinhas({
         <tr className="bg-[var(--tse-bar)]">
           <td colSpan={7} className="px-3 pb-3 pt-1">
             <div className="overflow-x-auto rounded-lg bg-white">
-              <table className="w-full min-w-[1000px] text-[12px]" data-tse-tabela>
+              <table className="w-full min-w-[1100px] text-[12px]" data-tse-tabela>
                 <thead className="text-left text-[10px] font-bold uppercase tracking-wide text-[var(--tse-muted)]">
                   <tr>
                     <th className="px-2 py-2 pl-4">Liderança</th>
@@ -817,6 +825,7 @@ function GrupoLinhas({
                     <th className="px-2 py-2 text-right">Promessa 2026</th>
                     <th className="px-2 py-2 text-right">Expectativa</th>
                     <th className="px-2 py-2 text-right">Revisão final</th>
+                    <th className="px-2 py-2 text-right">Previsão 2030</th>
                     <th className="w-16 px-2 py-2 text-right">Ações</th>
                   </tr>
                 </thead>

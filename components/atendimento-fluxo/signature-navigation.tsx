@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Bell, ChevronDown, Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { usePermissions } from '@/hooks/use-permissions'
@@ -14,7 +14,14 @@ import {
   type SidebarQuickAccessItem,
 } from '@/lib/sidebar-quick-access'
 import { SIDEBAR_MENU_ITEMS } from '@/lib/sidebar-nav-routes'
-import { AGENDA_HREF } from '@/lib/resumo-eleicoes-hub-route'
+import {
+  AGENDA_HREF,
+  ATENDIMENTO_HREF,
+  resumoEleicoesHref,
+} from '@/lib/resumo-eleicoes-hub-route'
+import { ATENDIMENTO_FLUXO_STORAGE_KEY } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
+import { persistResumoEleicoesCidade } from '@/lib/resumo-eleicoes-hub-persist'
+import { SPLASH_PREVIEW_EVENT } from '@/lib/splash-screen-config'
 import { TopbarSystemSearch } from '@/components/dashboard/topbar-system-search'
 import { UserMenu } from '@/components/user-menu'
 
@@ -40,12 +47,36 @@ const ROTULO_PRIMARIO: Record<(typeof PRIMARIOS)[number], string> = {
 
 type ModuloLink = { id: string; label: string; href: string }
 
-export function SignatureNavigation({ onTelaClassica }: { onTelaClassica: () => void }) {
+function municipioDoFluxoSalvo(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+  try {
+    const raw = sessionStorage.getItem(ATENDIMENTO_FLUXO_STORAGE_KEY)
+    if (!raw) return undefined
+    const parsed = JSON.parse(raw) as { municipio?: unknown }
+    return typeof parsed.municipio === 'string' && parsed.municipio.trim()
+      ? parsed.municipio.trim()
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function estaNoAtendimento(pathname: string): boolean {
+  return pathname === ATENDIMENTO_HREF || pathname === `${ATENDIMENTO_HREF}/`
+}
+
+export function SignatureNavigation({
+  onTelaClassica,
+}: {
+  onTelaClassica?: () => void
+} = {}) {
   const pathname = usePathname() ?? ''
+  const router = useRouter()
   const { canAccess, loading } = usePermissions()
   const [modulosAbertos, setModulosAbertos] = useState(false)
   const [menuMobile, setMenuMobile] = useState(false)
   const modulosRef = useRef<HTMLDivElement>(null)
+  const mostrarTelaClassica = Boolean(onTelaClassica) || estaNoAtendimento(pathname)
 
   useEffect(() => {
     function fechar(evento: MouseEvent) {
@@ -94,12 +125,35 @@ export function SignatureNavigation({ onTelaClassica }: { onTelaClassica: () => 
     return links
   }, [canAccess, permitidos])
 
+  const abrirTelaClassica = () => {
+    setModulosAbertos(false)
+    setMenuMobile(false)
+    if (onTelaClassica) {
+      onTelaClassica()
+      return
+    }
+    const municipio = municipioDoFluxoSalvo()
+    if (municipio) persistResumoEleicoesCidade(municipio, { buscaIniciada: true })
+    router.push(
+      resumoEleicoesHref('atendimento', {
+        cidade: municipio,
+        fluxo: 'legado',
+      }),
+    )
+  }
+
+  const abrirTelaDescanso = () => {
+    setModulosAbertos(false)
+    setMenuMobile(false)
+    window.dispatchEvent(new Event(SPLASH_PREVIEW_EVENT))
+  }
+
   const linksPrimarios = (
     <>
       {primarios.map(({ item, label }) => {
         const ativo =
           item.id === 'quick-atendimentos'
-            ? pathname === '/dashboard/resumo-eleicoes' || pathname === '/dashboard/resumo-eleicoes/'
+            ? estaNoAtendimento(pathname)
             : isSidebarQuickAccessActive(item, pathname)
         return (
           <Link
@@ -147,16 +201,23 @@ export function SignatureNavigation({ onTelaClassica }: { onTelaClassica: () => 
                 role="menu"
                 className="absolute left-0 top-[calc(100%+8px)] z-50 max-h-[70vh] w-64 overflow-y-auto rounded-[16px] border border-[var(--sig-border)] bg-white py-2 shadow-[var(--sig-shadow-floating)]"
               >
+                {mostrarTelaClassica ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full px-4 py-2 text-left text-[14px] text-[var(--sig-text)] hover:bg-[var(--sig-surface-hover)]"
+                    onClick={abrirTelaClassica}
+                  >
+                    Tela clássica
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   role="menuitem"
                   className="flex w-full px-4 py-2 text-left text-[14px] text-[var(--sig-text)] hover:bg-[var(--sig-surface-hover)]"
-                  onClick={() => {
-                    setModulosAbertos(false)
-                    onTelaClassica()
-                  }}
+                  onClick={abrirTelaDescanso}
                 >
-                  Tela clássica
+                  Tela de descanso
                 </button>
                 {modulos.map((modulo) => (
                   <Link
@@ -210,15 +271,21 @@ export function SignatureNavigation({ onTelaClassica }: { onTelaClassica: () => 
                 {label}
               </Link>
             ))}
+            {mostrarTelaClassica ? (
+              <button
+                type="button"
+                className="rounded-full px-3 py-2 text-left text-[14px] font-medium text-[var(--sig-text)] hover:bg-[var(--sig-surface-hover)]"
+                onClick={abrirTelaClassica}
+              >
+                Tela clássica
+              </button>
+            ) : null}
             <button
               type="button"
               className="rounded-full px-3 py-2 text-left text-[14px] font-medium text-[var(--sig-text)] hover:bg-[var(--sig-surface-hover)]"
-              onClick={() => {
-                setMenuMobile(false)
-                onTelaClassica()
-              }}
+              onClick={abrirTelaDescanso}
             >
-              Tela clássica
+              Tela de descanso
             </button>
             {modulos.map((modulo) => (
               <Link

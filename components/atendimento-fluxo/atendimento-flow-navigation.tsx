@@ -1,8 +1,13 @@
 'use client'
 
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Monitor } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ATENDIMENTO_FLUXO_ETAPAS } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
+import { SPLASH_PREVIEW_EVENT } from '@/lib/splash-screen-config'
+
+function abrirTelaDescanso() {
+  window.dispatchEvent(new Event(SPLASH_PREVIEW_EVENT))
+}
 
 export function AtendimentoFlowNavigation({
   etapa,
@@ -30,6 +35,17 @@ export function AtendimentoFlowNavigation({
           aria-label="Etapa anterior"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        </button>
+
+        <button
+          type="button"
+          onClick={abrirTelaDescanso}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[var(--sig-text-secondary)] transition-colors duration-150 hover:bg-white hover:text-[var(--sig-text)] sm:px-3"
+          aria-label="Tela de descanso"
+          title="Tela de descanso"
+        >
+          <Monitor className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          <span className="hidden text-[13px] font-medium sm:inline">Descanso</span>
         </button>
 
         <ol className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
@@ -73,11 +89,21 @@ export function AtendimentoFlowNavigation({
           type="button"
           onClick={onProxima}
           disabled={!podeAvancar}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-[var(--sig-text)] transition-colors duration-150 hover:bg-white disabled:opacity-30 sm:px-3"
+          className={cn(
+            'signature-flow-next inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[var(--sig-text)] transition-all duration-200 sm:px-3.5',
+            podeAvancar
+              ? 'signature-flow-next--ready bg-[var(--sig-brand)] shadow-[0_0_0_0_rgba(255,196,0,0.45)] hover:bg-[var(--sig-brand-hover)]'
+              : 'opacity-30',
+          )}
           aria-label={ultima ? 'Finalizar atendimento' : 'Próxima etapa'}
         >
-          {ultima ? <span className="hidden text-[13px] font-medium sm:inline">Finalizar atendimento</span> : null}
-          <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          {ultima ? <span className="hidden text-[13px] font-semibold sm:inline">Finalizar atendimento</span> : null}
+          {!ultima ? <span className="hidden text-[13px] font-semibold sm:inline">Próxima</span> : null}
+          <ChevronRight
+            className={cn('h-4 w-4', podeAvancar && 'signature-flow-next__icon')}
+            strokeWidth={2}
+            aria-hidden
+          />
         </button>
       </div>
     </nav>

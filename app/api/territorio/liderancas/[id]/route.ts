@@ -8,8 +8,10 @@ import {
 } from '@/lib/territorio-lideranca-atual'
 import {
   invalidateTerritorioLiderancasDbCache,
+  isMissingPrevisao2030ColumnError,
   isMissingPrevistoColumnError,
   normalizeTerritorioExpectativaCityKey,
+  PREVISAO_2030_COLUMN,
   PREVISTO_COLUMN,
 } from '@/lib/territorio-liderancas-db'
 
@@ -27,6 +29,7 @@ const patchSchema = z.object({
   expectativa_jadyel_2026: z.coerce.number().optional().nullable(),
   promessa_lideranca_2026: z.coerce.number().optional().nullable(),
   previsto_2026: z.coerce.number().optional().nullable(),
+  previsao_2030: z.coerce.number().optional().nullable(),
   votacao_final_2022: z.coerce.number().optional().nullable(),
   ativo: z.boolean().optional(),
 })
@@ -47,6 +50,7 @@ function mapRow(row: Record<string, unknown>) {
     expectativaAferida: Number(row.expectativa_jadyel_2026 || 0),
     promessa: Number(row.promessa_lideranca_2026 || 0),
     previsto: Number(row.previsto_2026 || 0),
+    previsao2030: Number(row.previsao_2030 || 0),
     votos2024: Number(row.votos_2024 || 0),
     votacaoFinal2022: Number(row.votacao_final_2022 || 0),
   }
@@ -104,6 +108,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (body.previsto_2026 !== undefined) {
       patch[PREVISTO_COLUMN] = body.previsto_2026 ?? 0
     }
+    if (body.previsao_2030 !== undefined) {
+      patch[PREVISAO_2030_COLUMN] = body.previsao_2030 ?? 0
+    }
     if (body.votacao_final_2022 !== undefined) {
       patch.votacao_final_2022 = body.votacao_final_2022 ?? 0
     }
@@ -112,13 +119,29 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const update = (values: Record<string, unknown>) =>
       admin.from('territorio_liderancas').update(values).eq('id', id).select('*').single()
 
-    let { data, error } = await update(patch)
-    let warning: string | undefined
-    if (error && PREVISTO_COLUMN in patch && isMissingPrevistoColumnError(error)) {
-      const { [PREVISTO_COLUMN]: _ignored, ...semPrevisto } = patch
-      ;({ data, error } = await update(semPrevisto))
-      warning =
-        'Coluna "Revisão Final" ainda não existe no banco. Rode database/add-territorio-liderancas-previsto.sql no Supabase.'
+    let working = { ...patch }
+    let { data, error } = await update(working)
+    const warnings: string[] = []
+    for (let attempt = 0; attempt < 2 && error; attempt += 1) {
+      if (PREVISTO_COLUMN in working && isMissingPrevistoColumnError(error)) {
+        const { [PREVISTO_COLUMN]: _ignored, ...rest } = working
+        working = rest
+        warnings.push(
+          'Coluna "Revisão Final" ainda não existe no banco. Rode database/add-territorio-liderancas-previsto.sql no Supabase.',
+        )
+        ;({ data, error } = await update(working))
+        continue
+      }
+      if (PREVISAO_2030_COLUMN in working && isMissingPrevisao2030ColumnError(error)) {
+        const { [PREVISAO_2030_COLUMN]: _ignored, ...rest } = working
+        working = rest
+        warnings.push(
+          'Coluna "Previsão 2030" ainda não existe no banco. Rode database/add-territorio-liderancas-previsao-2030.sql no Supabase.',
+        )
+        ;({ data, error } = await update(working))
+        continue
+      }
+      break
     }
 
     if (error) {
@@ -126,6 +149,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     invalidateTerritorioLiderancasDbCache()
+    const warning = warnings.length > 0 ? warnings.join(' ') : undefined
     return NextResponse.json({ ok: true, row: mapRow(data as Record<string, unknown>), warning })
   } catch (error) {
     if (error instanceof z.ZodError) {

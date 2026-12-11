@@ -635,9 +635,9 @@ export function QuadroPartidos({
             <th className={cn(thClass, 'w-7 text-center')}>
               <span className="sr-only">Selecionar</span>
             </th>
-            <th className={thClass}>Partido</th>
-            <th className={cn(thClass, 'w-16 text-right')}>Votos</th>
-            <th className={cn(thClass, 'w-11 text-right')} title="Eleitos">
+            <th className={cn(thClass, 'min-w-[4.5rem]')}>Partido</th>
+            <th className={cn(thClass, 'w-14 text-right')}>Votos</th>
+            <th className={cn(thClass, 'w-10 text-right')} title="Eleitos">
               Eleit.
             </th>
           </tr>
@@ -662,7 +662,11 @@ export function QuadroPartidos({
                     className={checkboxClass}
                   />
                 </td>
-                <td className={cn(tdClass, 'cursor-pointer truncate')} onDoubleClick={() => onFiltrar(item.partido)}>
+                <td
+                  className={cn(tdClass, 'min-w-[4.5rem] cursor-pointer truncate')}
+                  title={item.partido}
+                  onDoubleClick={() => onFiltrar(item.partido)}
+                >
                   {item.partido}
                 </td>
                 <td className={cn(tdClass, 'text-right tabular-nums')}>{fmt(item.votos)}</td>

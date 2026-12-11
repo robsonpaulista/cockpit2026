@@ -36,6 +36,7 @@ export type TerritorioLiderancaRow = {
   votacao_final_2022: number | null
   expectativa_votos_2026: number | null
   previsto_2026?: number | null
+  previsao_2030?: number | null
   em_dialogo: boolean | null
   ativo: boolean | null
 }
@@ -64,32 +65,70 @@ const LIDERANCAS_BASE_COLUMNS = [
 
 /** Coluna opcional até `database/add-territorio-liderancas-previsto.sql` ser aplicado. */
 export const PREVISTO_COLUMN = 'previsto_2026'
+/** Coluna opcional até `database/add-territorio-liderancas-previsao-2030.sql` ser aplicado. */
+export const PREVISAO_2030_COLUMN = 'previsao_2030'
 
-const PREVISTO_RECHECK_MS = 60 * 1000
-let previstoMissingAt: number | null = null
+const OPTIONAL_COLUMN_RECHECK_MS = 60 * 1000
+const optionalColumnMissingAt = new Map<string, number>()
 
-function previstoColumnLikelyAvailable(): boolean {
-  return previstoMissingAt == null || Date.now() - previstoMissingAt > PREVISTO_RECHECK_MS
+function optionalColumnLikelyAvailable(column: string): boolean {
+  const missingAt = optionalColumnMissingAt.get(column)
+  return missingAt == null || Date.now() - missingAt > OPTIONAL_COLUMN_RECHECK_MS
 }
 
-function markPrevistoColumnMissing(): void {
-  previstoMissingAt = Date.now()
+function markOptionalColumnMissing(column: string): void {
+  optionalColumnMissingAt.set(column, Date.now())
 }
 
+function isMissingColumnCode(error: { message?: string; code?: string } | null): boolean {
+  if (!error) return false
+  return error.code === '42703' || error.code === 'PGRST204'
+}
+
+function messageMentionsColumn(
+  error: { message?: string; code?: string } | null,
+  column: string,
+): boolean {
+  return String(error?.message || '').includes(column)
+}
+
+/** Preferência pela coluna citada na mensagem; fallback genérico só se a outra opcional não for citada. */
 export function isMissingPrevistoColumnError(error: { message?: string; code?: string } | null): boolean {
   if (!error) return false
-  return (
-    error.code === '42703' ||
-    error.code === 'PGRST204' ||
-    String(error.message || '').includes(PREVISTO_COLUMN)
-  )
+  if (messageMentionsColumn(error, PREVISTO_COLUMN)) return true
+  if (messageMentionsColumn(error, PREVISAO_2030_COLUMN)) return false
+  return isMissingColumnCode(error)
+}
+
+export function isMissingPrevisao2030ColumnError(
+  error: { message?: string; code?: string } | null,
+): boolean {
+  if (!error) return false
+  if (messageMentionsColumn(error, PREVISAO_2030_COLUMN)) return true
+  if (messageMentionsColumn(error, PREVISTO_COLUMN)) return false
+  return isMissingColumnCode(error)
 }
 
 function liderancasSelect(): string {
-  return (previstoColumnLikelyAvailable()
-    ? [...LIDERANCAS_BASE_COLUMNS, PREVISTO_COLUMN]
-    : LIDERANCAS_BASE_COLUMNS
-  ).join(', ')
+  const columns = [...LIDERANCAS_BASE_COLUMNS]
+  if (optionalColumnLikelyAvailable(PREVISTO_COLUMN)) columns.push(PREVISTO_COLUMN)
+  if (optionalColumnLikelyAvailable(PREVISAO_2030_COLUMN)) columns.push(PREVISAO_2030_COLUMN)
+  return columns.join(', ')
+}
+
+function recoverMissingOptionalColumn(error: { message?: string; code?: string } | null): boolean {
+  if (optionalColumnLikelyAvailable(PREVISTO_COLUMN) && isMissingPrevistoColumnError(error)) {
+    markOptionalColumnMissing(PREVISTO_COLUMN)
+    return true
+  }
+  if (
+    optionalColumnLikelyAvailable(PREVISAO_2030_COLUMN) &&
+    isMissingPrevisao2030ColumnError(error)
+  ) {
+    markOptionalColumnMissing(PREVISAO_2030_COLUMN)
+    return true
+  }
+  return false
 }
 
 type CitySummaryCache = {
@@ -127,10 +166,7 @@ async function fetchAllLiderancasRows(): Promise<TerritorioLiderancaRow[]> {
       .range(from, from + page - 1)
 
     if (error) {
-      if (previstoColumnLikelyAvailable() && isMissingPrevistoColumnError(error)) {
-        markPrevistoColumnMissing()
-        continue
-      }
+      if (recoverMissingOptionalColumn(error)) continue
       throw new Error(`Erro ao ler territorio_liderancas: ${error.message}`)
     }
     if (!data || data.length === 0) break
@@ -180,8 +216,10 @@ export async function listTerritorioLiderancasByCidade(cidade: string): Promise<
       .order('lideranca', { ascending: true })
 
   let { data, error } = await query()
-  if (error && previstoColumnLikelyAvailable() && isMissingPrevistoColumnError(error)) {
-    markPrevistoColumnMissing()
+  if (error && recoverMissingOptionalColumn(error)) {
+    ;({ data, error } = await query())
+  }
+  if (error && recoverMissingOptionalColumn(error)) {
     ;({ data, error } = await query())
   }
 
