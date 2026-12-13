@@ -1,86 +1,30 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { MapPin, Users, Vote } from 'lucide-react'
+import { useEffect, useId, useMemo, useState } from 'react'
+import { MapPin, Users, UsersRound, Vote } from 'lucide-react'
 import type { LiderancaFluxo } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
 import { MunicipioMapaFallback } from '@/components/atendimento-fluxo/municipio-mapa-fallback'
-import { AvisoCarregando } from '@/components/atendimento-fluxo/aviso-carregando'
+import {
+  WELCOME_ASSET_HEIGHT,
+  WELCOME_ASSET_WIDTH,
+  WELCOME_PHOTO_MASK_PATH,
+  WELCOME_PHOTO_MASK_VIEWBOX,
+} from '@/components/atendimento-fluxo/welcome-photo-mask-path'
 import { cn } from '@/lib/utils'
 import { getEleitoradoByCity } from '@/lib/eleitores'
 import { getDemografiaMunicipio } from '@/lib/demografia-municipio'
+import { normalizarNomeMunicipioImagem } from '@/lib/municipio-imagem-cidade'
 import { getPopulacaoMunicipio, type MunicipioPopulacao } from '@/lib/populacao-ibge-local'
 import { fetchPopulacaoIbge } from '@/lib/services/ficha-atendimento-client'
 import { classificaPorteSuasFromFaixas } from '@/lib/suas-porte'
 
-const NUMERAIS_ROMANOS = new Set(['II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX'])
+const WELCOME_ASSET_SRC = '/images/atendimento/cockpit-signature-welcome.webp?v=1'
 
-function nomeDoMunicipio(nome: string): string {
-  return nome
-    .split(/\s+/)
-    .map((parte) => (NUMERAIS_ROMANOS.has(parte.toUpperCase()) ? parte.toUpperCase() : parte))
-    .join(' ')
-}
-
-function desenharFoto(canvas: HTMLCanvasElement, imagem: HTMLImageElement) {
-  if (!imagem.naturalWidth || !imagem.naturalHeight) return
-  const area = canvas.getBoundingClientRect()
-  const densidade = window.devicePixelRatio || 1
-  canvas.width = Math.max(1, Math.round(area.width * densidade))
-  canvas.height = Math.max(1, Math.round(area.height * densidade))
-  const contexto = canvas.getContext('2d')
-  if (!contexto) return
-  const escala = Math.max(canvas.width / imagem.naturalWidth, canvas.height / imagem.naturalHeight)
-  const largura = imagem.naturalWidth * escala
-  const altura = imagem.naturalHeight * escala
-  contexto.drawImage(imagem, (canvas.width - largura) / 2, (canvas.height - altura) / 2, largura, altura)
-}
-
-function FotoDoMunicipio({
-  url,
-  municipio,
-  onErro,
-}: {
+type MunicipioImagemMeta = {
   url: string
-  municipio: string
-  onErro: () => void
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const imagemRef = useRef<HTMLImageElement>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const imagem = imagemRef.current
-    if (!canvas || !imagem) return
-    const redesenhar = () => desenharFoto(canvas, imagem)
-    if (imagem.complete && imagem.naturalWidth > 0) redesenhar()
-    const observador = new ResizeObserver(redesenhar)
-    observador.observe(canvas)
-    return () => observador.disconnect()
-  }, [url])
-
-  return (
-    <>
-      <canvas
-        ref={canvasRef}
-        className="h-full w-full"
-        role="img"
-        aria-label={`Fotografia de ${nomeDoMunicipio(municipio)}`}
-      />
-      <img
-        ref={imagemRef}
-        src={url}
-        alt=""
-        className="hidden"
-        decoding="async"
-        onLoad={() => {
-          const canvas = canvasRef.current
-          const imagem = imagemRef.current
-          if (canvas && imagem) desenharFoto(canvas, imagem)
-        }}
-        onError={onErro}
-      />
-    </>
-  )
+  fonte?: string | null
+  titulo?: string | null
+  contexto?: string | null
 }
 
 function juntarNomes(nomes: string[]): string {
@@ -90,6 +34,14 @@ function juntarNomes(nomes: string[]): string {
   return `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`
 }
 
+function rotuloFonte(fonte?: string | null): string | null {
+  if (!fonte || fonte === 'fallback') return null
+  if (fonte === 'wikipedia') return 'Wikipedia'
+  if (fonte === 'google_prefeitura') return 'Prefeitura / Google Imagens'
+  if (fonte === 'google_cidade') return 'Google Imagens'
+  return fonte
+}
+
 export function EtapaBoasVindas({
   municipio,
   liderancas,
@@ -97,31 +49,51 @@ export function EtapaBoasVindas({
   municipio: string
   liderancas: LiderancaFluxo[]
 }) {
-  const [url, setUrl] = useState<string | null>(null)
-  const [carregando, setCarregando] = useState(true)
+  const clipId = `welcome-photo-clip-${useId().replace(/:/g, '')}`
+  const [imagem, setImagem] = useState<MunicipioImagemMeta | null>(null)
+  const [carregandoFoto, setCarregandoFoto] = useState(true)
   const [falhaImg, setFalhaImg] = useState(false)
   const [populacaoIbge, setPopulacaoIbge] = useState<number | null>(null)
   const [populacaoPronta, setPopulacaoPronta] = useState(false)
 
   useEffect(() => {
     let cancelado = false
-    setCarregando(true)
+    setCarregandoFoto(true)
     setFalhaImg(false)
-    setUrl(null)
+    setImagem(null)
 
     void fetch(`/api/atendimento-fluxo/municipio-imagem?municipio=${encodeURIComponent(municipio)}`, {
       cache: 'no-store',
     })
       .then(async (res) => (res.ok ? res.json() : null))
-      .then((json: { encontrada?: boolean; url?: string | null } | null) => {
-        if (cancelado) return
-        setUrl(json?.encontrada && json.url ? json.url : null)
-      })
+      .then(
+        (
+          json: {
+            encontrada?: boolean
+            url?: string | null
+            fonte?: string | null
+            titulo?: string | null
+            contexto?: string | null
+          } | null,
+        ) => {
+          if (cancelado) return
+          if (json?.encontrada && json.url) {
+            setImagem({
+              url: json.url,
+              fonte: json.fonte,
+              titulo: json.titulo,
+              contexto: json.contexto,
+            })
+          } else {
+            setImagem(null)
+          }
+        },
+      )
       .catch(() => {
-        if (!cancelado) setUrl(null)
+        if (!cancelado) setImagem(null)
       })
       .finally(() => {
-        if (!cancelado) setCarregando(false)
+        if (!cancelado) setCarregandoFoto(false)
       })
 
     return () => {
@@ -155,73 +127,157 @@ export function EtapaBoasVindas({
   const eleitores = useMemo(() => getEleitoradoByCity(municipio), [municipio])
   const porte = populacao != null ? classificaPorteSuasFromFaixas(populacao).porte : null
   const nomes = liderancas.map((lideranca) => lideranca.nome.trim()).filter(Boolean)
-  const mostrarFoto = Boolean(url && !falhaImg && !carregando)
+  const municipioNome = normalizarNomeMunicipioImagem(municipio)
+  const mostrarFoto = Boolean(imagem?.url && !falhaImg && !carregandoFoto)
+  const credito = rotuloFonte(imagem?.fonte)
   const contexto = `${municipio}:${nomes.join('|')}`
 
   return (
-    <section key={contexto} className="pt-2 sm:pt-4" aria-labelledby="boas-vindas-titulo">
-      {carregando || !populacaoPronta ? (
-        <AvisoCarregando texto={`Carregando informações de ${nomeDoMunicipio(municipio)}…`} />
-      ) : null}
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:gap-12">
-        <div className="min-w-0">
-          <p className="signature-welcome-msg text-[12px] font-medium tracking-[0.08em] text-[var(--sig-text)]">
-            ATENDIMENTO DO MANDATO
-          </p>
-          <h1
-            id="boas-vindas-titulo"
-            className="signature-welcome-title mt-4 text-[36px] font-medium leading-[1.08] tracking-[-0.03em] text-[#171A1C] sm:text-[44px] xl:text-[48px]"
+    <section key={contexto} className="signature-welcome" aria-label={`Boas-vindas a ${municipioNome}`}>
+      <div className="signature-welcome__viewport">
+        <div className="signature-welcome__stage">
+          {/* Camada 01 — asset Signature */}
+          <img
+            src={WELCOME_ASSET_SRC}
+            alt=""
+            width={WELCOME_ASSET_WIDTH}
+            height={WELCOME_ASSET_HEIGHT}
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill"
+          />
+
+          {/* Camada 02 — fotografia na abertura (mesmo viewBox do asset) */}
+          <svg
+            className="signature-welcome-photo pointer-events-none absolute inset-0 h-full w-full"
+            viewBox={WELCOME_PHOTO_MASK_VIEWBOX}
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={mostrarFoto ? `Fotografia de ${municipioNome}` : undefined}
           >
-            Sejam bem-vindos!
-          </h1>
-          <p className="signature-welcome-msg mt-4 max-w-xl text-[17px] font-normal leading-relaxed text-[var(--sig-text-secondary)] sm:text-[18px]">
-            É uma satisfação receber as lideranças de {nomeDoMunicipio(municipio)} no gabinete do deputado federal Jadyel Alencar.
-          </p>
+            <defs>
+              <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+                <path d={WELCOME_PHOTO_MASK_PATH} />
+              </clipPath>
+            </defs>
+            {mostrarFoto && imagem ? (
+              <image
+                href={imagem.url}
+                x="0"
+                y="0"
+                width={WELCOME_ASSET_WIDTH}
+                height={WELCOME_ASSET_HEIGHT}
+                preserveAspectRatio="xMidYMid slice"
+                clipPath={`url(#${clipId})`}
+                onError={() => setFalhaImg(true)}
+              />
+            ) : (
+              <g clipPath={`url(#${clipId})`}>
+                <rect
+                  x="0"
+                  y="0"
+                  width={WELCOME_ASSET_WIDTH}
+                  height={WELCOME_ASSET_HEIGHT}
+                  fill="#F3F1EC"
+                />
+                {!carregandoFoto ? (
+                  <foreignObject
+                    x={WELCOME_ASSET_WIDTH * 0.48}
+                    y={WELCOME_ASSET_HEIGHT * 0.12}
+                    width={WELCOME_ASSET_WIDTH * 0.5}
+                    height={WELCOME_ASSET_HEIGHT * 0.72}
+                  >
+                    <div className="h-full w-full">
+                      <MunicipioMapaFallback municipio={municipio} />
+                    </div>
+                  </foreignObject>
+                ) : null}
+              </g>
+            )}
+          </svg>
 
-          <dl className="signature-welcome-indicators mt-8 flex flex-wrap items-stretch gap-y-5">
-            <Indicador
-              rotulo="População"
-              valor={populacao != null ? populacao.toLocaleString('pt-BR') : '—'}
-              icone="populacao"
-            />
-            <Indicador
-              rotulo="Eleitores"
-              valor={eleitores != null ? eleitores.toLocaleString('pt-BR') : '—'}
-              icone="eleitores"
-            />
-            <Indicador
-              rotulo="Porte"
-              valor={porte && porte !== '-' ? porte : '—'}
-              icone="porte"
-              porte
-            />
-          </dl>
+          {/* Camada 03 — conteúdo textual à esquerda (~43%) */}
+          <div className="absolute inset-0 z-[1]">
+            <div className="signature-welcome__content flex h-full w-[min(48%,56rem)] flex-col justify-start pb-[clamp(1rem,3vh,2.5rem)] pl-[clamp(7rem,13vw,11rem)] pr-[clamp(1rem,2.5vw,2.25rem)] pt-[clamp(2.25rem,7vh,4.5rem)]">
+              <p className="signature-welcome-msg min-w-0 text-[clamp(0.95rem,1.35vw,1.2rem)] font-normal leading-relaxed text-[#5C6570]">
+                É uma satisfação receber as lideranças de{' '}
+                <span
+                  className="block leading-[1.08] tracking-[-0.02em] text-[#171A1C]"
+                  style={{
+                    fontSize: 'clamp(1.55rem, 3.1vw, 2.65rem)',
+                    fontWeight: 750,
+                  }}
+                >
+                  {municipioNome}
+                </span>
+              </p>
 
-          <div className="signature-welcome-people mt-8 flex items-start gap-3 rounded-[20px] bg-[#F7F6F4] px-5 py-5 sm:px-6 sm:py-6">
-            <Users className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sig-text-muted)]" strokeWidth={1.75} aria-hidden />
-            <p className="text-[15px] leading-relaxed text-[var(--sig-text)] sm:text-[16px]">
-              {nomes.length > 0 ? (
-                <>
-                  Participam:{' '}
-                  <span className="font-medium">{juntarNomes(nomes)}.</span>
-                </>
-              ) : (
-                'Nenhuma liderança selecionada para este atendimento.'
-              )}
-            </p>
-          </div>
-        </div>
+              <dl className="signature-welcome-indicators mt-[clamp(1.1rem,2.6vh,1.85rem)] flex flex-nowrap items-stretch">
+                <Indicador
+                  rotulo="População"
+                  valor={populacao != null ? populacao.toLocaleString('pt-BR') : '—'}
+                  Icone={Users}
+                />
+                <Indicador
+                  rotulo="Eleitores"
+                  valor={eleitores != null ? eleitores.toLocaleString('pt-BR') : '—'}
+                  Icone={Vote}
+                />
+                <Indicador
+                  rotulo="Porte"
+                  valor={porte && porte !== '-' ? porte : '—'}
+                  Icone={MapPin}
+                  ultimo
+                />
+              </dl>
 
-        <div className="signature-welcome-photo relative aspect-[16/10] w-full overflow-hidden rounded-[26px] bg-[var(--sig-surface)]">
-          {mostrarFoto && url ? (
-            <FotoDoMunicipio url={url} municipio={municipio} onErro={() => setFalhaImg(true)} />
-          ) : carregando ? (
-            <div className="flex h-full items-center justify-center px-6 text-[14px] text-[var(--sig-text-muted)]">
-              {nomeDoMunicipio(municipio)}
+              <div className="signature-welcome-people mt-[clamp(1rem,2.4vh,1.75rem)] flex items-start gap-3 rounded-[20px] bg-[#F5F5F5] px-4 py-4 sm:px-5 sm:py-5">
+                <UsersRound
+                  className="mt-0.5 h-[1.35rem] w-[1.35rem] shrink-0 text-[var(--sig-brand)]"
+                  strokeWidth={1.7}
+                  aria-hidden
+                />
+                <div className="min-w-0 text-[clamp(0.9rem,1.15vw,1.05rem)] leading-relaxed text-[#171A1C]">
+                  {nomes.length > 0 ? (
+                    <>
+                      <p className="text-[12px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                        {nomes.length} liderança{nomes.length === 1 ? '' : 's'}
+                      </p>
+                      <p className="mt-1">
+                        Participam: <span className="font-semibold">{juntarNomes(nomes)}.</span>
+                      </p>
+                    </>
+                  ) : (
+                    <p>Nenhuma liderança selecionada para este atendimento.</p>
+                  )}
+                </div>
+              </div>
+
+              {mostrarFoto && (credito || imagem?.titulo) ? (
+                <p className="signature-welcome-msg mt-3 text-[11px] leading-snug text-[#8A929A]">
+                  Foto
+                  {credito ? `: ${credito}` : ''}
+                  {imagem?.titulo ? ` · ${imagem.titulo}` : ''}
+                  {imagem?.contexto ? (
+                    <>
+                      {' · '}
+                      <a
+                        href={imagem.contexto}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline decoration-[#C5C9CE] underline-offset-2 hover:text-[#171A1C]"
+                      >
+                        fonte
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
+
+              {!populacaoPronta ? (
+                <p className="sr-only">Carregando indicadores de {municipioNome}</p>
+              ) : null}
             </div>
-          ) : (
-            <MunicipioMapaFallback municipio={municipio} />
-          )}
+          </div>
         </div>
       </div>
     </section>
@@ -231,26 +287,29 @@ export function EtapaBoasVindas({
 function Indicador({
   rotulo,
   valor,
-  icone,
-  porte = false,
+  Icone,
+  ultimo = false,
 }: {
   rotulo: string
   valor: string
-  icone: 'populacao' | 'eleitores' | 'porte'
-  porte?: boolean
+  Icone: typeof Users
+  ultimo?: boolean
 }) {
-  const Icone = icone === 'populacao' ? Users : icone === 'eleitores' ? Vote : MapPin
   return (
-    <div className="flex min-w-0 items-start gap-3 border-l border-[var(--sig-border)] px-5 first:border-l-0 first:pl-0 sm:px-6">
-      <Icone className="mt-1 h-4 w-4 shrink-0 text-[var(--sig-text-muted)]" strokeWidth={1.75} aria-hidden />
+    <div
+      className={cn(
+        'flex min-w-0 shrink items-start gap-2.5 px-[clamp(0.5rem,1.1vw,0.95rem)] first:pl-0',
+        !ultimo && 'border-r border-[#E6E8EB]',
+      )}
+    >
+      <Icone
+        className="mt-0.5 h-[clamp(1.4rem,1.9vw,1.75rem)] w-[clamp(1.4rem,1.9vw,1.75rem)] shrink-0 text-[var(--sig-brand)]"
+        strokeWidth={1.65}
+        aria-hidden
+      />
       <div className="min-w-0">
-        <dt className="text-[13px] text-[var(--sig-text-muted)]">{rotulo}</dt>
-        <dd
-          className={cn(
-            'mt-1 font-medium leading-tight text-[var(--sig-text)]',
-            porte ? 'text-[20px] sm:text-[22px]' : 'text-[28px] tabular-nums sm:text-[30px]',
-          )}
-        >
+        <dt className="whitespace-nowrap text-[clamp(11px,0.9vw,13px)] text-[#6B7280]">{rotulo}</dt>
+        <dd className="mt-0.5 whitespace-nowrap text-[clamp(0.95rem,1.45vw,1.35rem)] font-semibold leading-tight tabular-nums text-[#171A1C]">
           {valor}
         </dd>
       </div>

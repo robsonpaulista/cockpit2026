@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { getDemografiaMunicipio } from '@/lib/demografia-municipio'
 import municipiosIbge from '@/lib/geo/municipios-ibge-pi.json'
+import { normalizarNomeMunicipioImagem } from '@/lib/municipio-imagem-cidade'
 import { normalizeMunicipioNome } from '@/lib/piaui-regiao'
 
 type Posicao = [number, number]
@@ -70,14 +71,6 @@ function caminhoDoMunicipio(aneis: Posicao[][]): string | null {
     .join(' ')
 }
 
-const NUMERAIS_ROMANOS = new Set(['II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX'])
-
-function nomeDoMunicipio(nome: string): string {
-  return nome
-    .split(/\s+/)
-    .map((parte) => (NUMERAIS_ROMANOS.has(parte.toUpperCase()) ? parte.toUpperCase() : parte))
-    .join(' ')
-}
 
 export function MunicipioMapaFallback({ municipio }: { municipio: string }) {
   const [caminho, setCaminho] = useState<string | null>(null)
@@ -109,11 +102,11 @@ export function MunicipioMapaFallback({ municipio }: { municipio: string }) {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center bg-[var(--sig-surface)] px-6">
       {caminho ? (
-        <svg viewBox="0 0 320 220" className="h-[72%] w-[78%]" role="img" aria-label={`Mapa de ${nomeDoMunicipio(municipio)}`}>
+        <svg viewBox="0 0 320 220" className="h-[72%] w-[78%]" role="img" aria-label={`Mapa de ${normalizarNomeMunicipioImagem(municipio)}`}>
           <path d={caminho} fill="#E7E4DE" stroke="#C8C4BC" strokeWidth="1.4" strokeLinejoin="round" />
         </svg>
       ) : null}
-      <p className="mt-2 text-[14px] font-medium text-[var(--sig-text-secondary)]">{nomeDoMunicipio(municipio)}</p>
+      <p className="mt-2 text-[14px] font-medium text-[var(--sig-text-secondary)]">{normalizarNomeMunicipioImagem(municipio)}</p>
       <p className="mt-1 text-[12px] text-[var(--sig-text-muted)]">Piauí</p>
     </div>
   )

@@ -56,7 +56,12 @@ export function SplashScreenRestHost() {
   if (!visivel) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-[1000]" role="dialog" aria-modal aria-label="Tela de descanso">
+    <div
+      className="fixed inset-x-0 bottom-0 top-[72px] z-[1000] overflow-hidden"
+      role="dialog"
+      aria-modal
+      aria-label="Tela de descanso"
+    >
       <PainelInstitucionalTela cobrirTela onContinuar={fechar} rotulo="Fechar tela de descanso" />
     </div>,
     document.body,

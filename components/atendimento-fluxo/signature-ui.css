@@ -132,24 +132,58 @@ body[data-signature-atendimento] .dashboard-shell__main {
   }
 }
 
-.signature-welcome-msg,
-.signature-welcome-title,
-.signature-welcome-indicators {
-  animation: signature-welcome-rise 250ms ease both;
+/* Boas-vindas Signature — preenche a largura útil abaixo da barra de etapas */
+.signature-welcome {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
 }
 
-.signature-welcome-photo {
-  animation: signature-welcome-fade 350ms ease both;
+.signature-welcome__viewport {
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  width: 100%;
+  /* Chrome: Signature nav 72 + header compacto + flow nav ≈ 168 */
+  height: calc(100dvh - 72px - 168px);
+  max-height: calc(100dvh - 72px - 168px);
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.signature-welcome__stage {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.signature-welcome-msg,
+.signature-welcome-indicators,
+.signature-welcome-people {
+  animation: signature-welcome-rise 420ms ease both;
+}
+
+.signature-welcome-indicators {
+  animation-delay: 60ms;
 }
 
 .signature-welcome-people {
-  animation: signature-welcome-fade 250ms ease both;
+  animation-delay: 100ms;
+}
+
+.signature-welcome-photo {
+  animation: signature-welcome-fade 450ms ease both;
 }
 
 @keyframes signature-welcome-rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -170,7 +204,11 @@ body[data-signature-atendimento] .dashboard-shell__main {
   .signature-ui *,
   .signature-step-enter,
   .signature-flow-next--ready,
-  .signature-flow-next__icon {
+  .signature-flow-next__icon,
+  .signature-welcome-msg,
+  .signature-welcome-indicators,
+  .signature-welcome-people,
+  .signature-welcome-photo {
     animation: none !important;
     transition: none !important;
   }

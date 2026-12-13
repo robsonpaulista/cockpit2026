@@ -192,18 +192,19 @@ export function AtendimentoFluxoShell() {
   }
 
   const painelCidade = estado.etapa === 5
+  const boasVindas = estado.etapa === 2
 
   return (
     <div className="signature-ui" data-tse-escopo="">
       <div
         className={cn(
-          'mx-auto w-full pb-16',
-          painelCidade ? 'max-w-none px-3 sm:px-4 lg:px-5' : 'max-w-[1440px] px-4 sm:px-8 lg:px-12',
+          'mx-auto w-full',
+          boasVindas ? 'max-w-none px-3 pb-4 sm:px-4 lg:px-5' : 'pb-16',
+          !boasVindas && !painelCidade && 'max-w-[1440px] px-4 sm:px-8 lg:px-12',
+          painelCidade && 'max-w-none px-3 sm:px-4 lg:px-5',
         )}
       >
-        {estado.etapa === 2 ? null : (
-          <AtendimentoFlowHeader etapa={estado.etapa} municipio={estado.municipio} />
-        )}
+        <AtendimentoFlowHeader etapa={estado.etapa} municipio={estado.municipio} />
         <AtendimentoFlowNavigation
           etapa={estado.etapa}
           podeAvancar={podeAvancar}
@@ -213,7 +214,10 @@ export function AtendimentoFluxoShell() {
           onIrPara={(indice) => setEstado((s) => ({ ...s, etapa: indice }))}
         />
 
-        <div key={estado.etapa} className={cn('signature-step-enter min-h-[46vh] pt-6')}>
+        <div
+          key={estado.etapa}
+          className={cn('signature-step-enter', boasVindas ? 'min-h-0 pt-2' : 'min-h-[46vh] pt-6')}
+        >
           {estado.etapa === 0 ? (
             <EtapaMunicipio municipio={estado.municipio} onSelecionar={setMunicipio} />
           ) : null}
