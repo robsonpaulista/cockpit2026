@@ -190,10 +190,10 @@ export function EtapaBoasVindas({
             <g clipPath={`url(#${clipId})`}>
               {mostrarFoto && imagem?.url ? (
                 <foreignObject x="0" y="0" width={WELCOME_ASSET_WIDTH} height={WELCOME_ASSET_HEIGHT}>
+                  {/* xmlns via props: Tipagem do React não aceita xmlns em <div> HTML. */}
                   <div
-                    // foreignObject precisa do namespace HTML para o <img> renderizar no Safari
-                    xmlns="http://www.w3.org/1999/xhtml"
                     className="h-full w-full"
+                    {...({ xmlns: 'http://www.w3.org/1999/xhtml' } as Record<string, string>)}
                   >
                     <img
                       src={imagem.url}
