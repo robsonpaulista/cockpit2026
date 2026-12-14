@@ -122,8 +122,10 @@ body[data-war-room-clean] {
   --wr-icon-stroke: 1.5;
   --wr-icon-box: 36px;
 
-  --wr-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter',
-    var(--font-sans-fallback), system-ui, 'Segoe UI', sans-serif;
+  /* Tipografia institucional do app (= layout / produção): Source Sans 3 + Inter.
+     Não priorizar SF Pro/-apple-system — muda o “rosto” do dashboard no Mac. */
+  --wr-font: var(--font-sans, 'Source Sans 3'), var(--font-sans-fallback, Inter), 'Source Sans 3',
+    Inter, system-ui, 'Segoe UI', sans-serif;
 
   --wr-type-headline-lg-size: 28px;
   --wr-type-headline-lg-lh: 1.25;
@@ -217,6 +219,7 @@ body[data-war-room-clean] {
 
   font-family: var(--wr-font);
   font-weight: 400;
+  letter-spacing: 0; /* anula o 0.01em do globals — Source Sans fica alinhada à produção */
   color: var(--wr-text-primary);
   background-color: #f5f6f8 !important;
   background-image: none !important;
@@ -8336,7 +8339,7 @@ body[data-war-room-clean] .wr-ipt-universo .ipt-bloco-lista__row--active {
 /* Copiloto · Panorama (dados do Radar, visual War Room) ------------------- */
 .wr-copiloto-panorama {
   /* Stack sem ciclo: NÃO use var(--wr-font) aqui — ele referencia --font-sans */
-  --wr-panorama-font: 'Lufga', var(--font-wr-fallback), system-ui, sans-serif;
+  --wr-panorama-font: 'Lufga', var(--font-wr-fallback, Outfit), Outfit, system-ui, sans-serif;
 
   display: flex;
   flex: 1 1 auto;
@@ -8352,9 +8355,9 @@ body[data-war-room-clean] .wr-ipt-universo .ipt-bloco-lista__row--active {
   color: var(--wr-petrol, #022b3a);
   -webkit-font-smoothing: antialiased;
 
-  /* Remapeia Tailwind font-sans SEM ciclar com --wr-font */
-  --font-sans: 'Lufga', var(--font-wr-fallback), system-ui, sans-serif;
-  --font-sans-fallback: var(--font-wr-fallback), system-ui, sans-serif;
+  /* Remapeia Tailwind font-sans SEM ciclar com --wr-font (Lufga opcional; Outfit/system se faltar) */
+  --font-sans: 'Lufga', var(--font-wr-fallback, Outfit), Outfit, system-ui, sans-serif;
+  --font-sans-fallback: var(--font-wr-fallback, Outfit), Outfit, system-ui, sans-serif;
 
   /* Remapeia tokens Tailwind/chrome do monitoramento para paleta WR (cinzas) */
   --color-text-primary: 32 32 31;

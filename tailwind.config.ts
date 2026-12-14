@@ -58,10 +58,12 @@ const config: Config = {
       },
       fontFamily: {
         sans: [
-          'var(--font-sans)',
-          'var(--font-sans-fallback)',
+          "var(--font-sans, 'Source Sans 3')",
+          'var(--font-sans-fallback, Inter)',
           'Source Sans 3',
           'Inter',
+          'ui-sans-serif',
+          'system-ui',
           'sans-serif',
         ],
       },

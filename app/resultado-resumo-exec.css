@@ -15,8 +15,9 @@
   --rx-border: #e2e5e9;
   --rx-divider: #ebedf0;
   --rx-shadow: 0 2px 6px rgba(16, 24, 40, 0.025);
-  --rx-font-display: var(--font-manrope), Manrope, ui-sans-serif, system-ui, sans-serif;
-  --rx-font-ui: var(--font-sans-fallback), Inter, ui-sans-serif, system-ui, sans-serif;
+  --rx-font-display: var(--font-manrope, Manrope), Manrope, ui-sans-serif, system-ui, sans-serif;
+  --rx-font-ui: var(--font-sans, 'Source Sans 3'), var(--font-sans-fallback, Inter), Inter,
+    ui-sans-serif, system-ui, sans-serif;
   color: var(--rx-text);
   font-family: var(--rx-font-ui);
 }
@@ -57,7 +58,8 @@
   height: 100%;
   padding: 0 14px;
   border-radius: 6px;
-  font-family: var(--font-sans-fallback), Inter, ui-sans-serif, system-ui, sans-serif !important;
+  font-family: var(--font-sans, 'Source Sans 3'), var(--font-sans-fallback, Inter), Inter,
+    ui-sans-serif, system-ui, sans-serif !important;
   font-size: 13.5px !important;
   font-weight: 500 !important;
   letter-spacing: 0;

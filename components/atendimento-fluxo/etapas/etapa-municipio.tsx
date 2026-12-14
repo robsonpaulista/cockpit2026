@@ -171,95 +171,95 @@ export function EtapaMunicipio({
   const textoCarregando = 'Carregando municípios…'
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-2">
       {carregandoInformacoes ? <AvisoCarregando texto={textoCarregando} /> : null}
       <div className="min-w-0">
         <div ref={filtroRef} className="relative">
-        <label className="relative block">
-          <span className="sr-only">Buscar município</span>
-          <Search
-            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sig-text-muted)]"
-            aria-hidden
-          />
-          <input
-            ref={buscaRef}
-            value={busca}
-            onChange={(e) => {
-              setBusca(e.target.value)
-              setListaAberta(true)
-            }}
-            onFocus={() => setListaAberta(true)}
-            onClick={() => setListaAberta(true)}
-            onKeyDown={onTeclado}
-            placeholder={municipio && !listaAberta ? municipio : 'Buscar município...'}
-            className="h-[52px] w-full rounded-[20px] border border-[var(--sig-border)] bg-[var(--sig-surface)] pl-11 pr-11 text-[15px] text-[var(--sig-text)] outline-none transition-colors duration-150 placeholder:text-[var(--sig-text-muted)] focus:border-[var(--sig-brand)]"
-            role="combobox"
-            aria-expanded={listaAberta}
-            aria-controls="lista-municipios"
-            aria-autocomplete="list"
-          />
-          {busca ? (
-            <button
-              type="button"
-              onClick={() => setBusca('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--sig-text-muted)] hover:text-[var(--sig-text)]"
-              aria-label="Limpar busca"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-          ) : null}
-        </label>
+          <label className="relative block">
+            <span className="sr-only">Buscar município</span>
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sig-text-muted)]"
+              aria-hidden
+            />
+            <input
+              ref={buscaRef}
+              value={busca}
+              onChange={(e) => {
+                setBusca(e.target.value)
+                setListaAberta(true)
+              }}
+              onFocus={() => setListaAberta(true)}
+              onClick={() => setListaAberta(true)}
+              onKeyDown={onTeclado}
+              placeholder={municipio && !listaAberta ? municipio : 'Buscar município...'}
+              className="sig-body h-[52px] w-full rounded-[20px] border border-[var(--sig-border)] bg-[var(--sig-surface)] pl-11 pr-11 text-[var(--sig-text)] outline-none transition-colors duration-150 placeholder:text-[var(--sig-text-muted)] focus:border-[var(--sig-brand)]"
+              role="combobox"
+              aria-expanded={listaAberta}
+              aria-controls="lista-municipios"
+              aria-autocomplete="list"
+            />
+            {busca ? (
+              <button
+                type="button"
+                onClick={() => setBusca('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--sig-text-muted)] hover:text-[var(--sig-text)]"
+                aria-label="Limpar busca"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            ) : null}
+          </label>
 
-        {listaAberta ? (
-        <ul
-          id="lista-municipios"
-          role="listbox"
-          className="absolute left-0 right-0 z-20 mt-2 max-h-[320px] overflow-y-auto rounded-[16px] border border-[var(--sig-border)] bg-white py-1 shadow-[var(--sig-shadow-floating)]"
-          aria-label={busca.trim() ? 'Resultados da busca' : 'Municípios'}
-        >
-          {lista.length === 0 ? (
-            <li className="px-3 py-6 text-[14px] text-[var(--sig-text-secondary)]">Nenhum município encontrado.</li>
-          ) : (
-            lista.map((nome, indice) => {
-              const ativo = municipio === nome
-              const destacado = indice === indiceAtivo
-              return (
-                <li key={nome} role="option" aria-selected={ativo}>
-                  <button
-                    type="button"
-                    onClick={() => toggle(nome)}
-                    className={cn(
-                      'flex h-[56px] w-full items-center gap-3 px-3 text-left transition-colors duration-[180ms]',
-                      ativo
-                        ? 'bg-[var(--sig-brand-soft)] text-[var(--sig-text)]'
-                        : destacado
-                          ? 'bg-[var(--sig-surface-hover)]'
-                          : 'hover:bg-[var(--sig-surface-hover)]',
-                    )}
-                  >
-                    <MapPin className="h-4 w-4 shrink-0 text-[var(--sig-text-muted)]" strokeWidth={1.75} aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-medium text-[var(--sig-text)]">{nome}</span>
-                      <span className="block truncate text-[12px] text-[var(--sig-text-muted)]">
-                        {textoLiderancas(liderancasDe(nome))}
-                      </span>
-                    </span>
-                    {ativo ? (
-                      <span className="text-[12px] font-medium text-[var(--sig-text-secondary)]">Selecionado</span>
-                    ) : (
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[var(--sig-text-muted)]" aria-hidden />
-                    )}
-                  </button>
-                </li>
-              )
-            })
-          )}
-        </ul>
-        ) : null}
+          {listaAberta ? (
+            <ul
+              id="lista-municipios"
+              role="listbox"
+              className="absolute left-0 right-0 z-20 mt-2 max-h-[320px] overflow-y-auto rounded-[16px] border border-[var(--sig-border)] bg-white py-1 shadow-[var(--sig-shadow-floating)]"
+              aria-label={busca.trim() ? 'Resultados da busca' : 'Municípios'}
+            >
+              {lista.length === 0 ? (
+                <li className="sig-body px-3 py-6 text-[var(--sig-text-secondary)]">Nenhum município encontrado.</li>
+              ) : (
+                lista.map((nome, indice) => {
+                  const ativo = municipio === nome
+                  const destacado = indice === indiceAtivo
+                  return (
+                    <li key={nome} role="option" aria-selected={ativo}>
+                      <button
+                        type="button"
+                        onClick={() => toggle(nome)}
+                        className={cn(
+                          'flex min-h-[56px] w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-[180ms]',
+                          ativo
+                            ? 'bg-[var(--sig-brand-soft)] text-[var(--sig-text)]'
+                            : destacado
+                              ? 'bg-[var(--sig-surface-hover)]'
+                              : 'hover:bg-[var(--sig-surface-hover)]',
+                        )}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0 text-[var(--sig-text-muted)]" strokeWidth={1.75} aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="sig-body block truncate text-[var(--sig-text)]">{nome}</span>
+                          <span className="sig-body block truncate text-[var(--sig-text-muted)]">
+                            {textoLiderancas(liderancasDe(nome))}
+                          </span>
+                        </span>
+                        {ativo ? (
+                          <span className="sig-body text-[var(--sig-text-secondary)]">Selecionado</span>
+                        ) : (
+                          <ChevronRight className="h-4 w-4 shrink-0 text-[var(--sig-text-muted)]" aria-hidden />
+                        )}
+                      </button>
+                    </li>
+                  )
+                })
+              )}
+            </ul>
+          ) : null}
         </div>
 
         {!busca.trim() && chips.length > 0 ? (
-          <div className="mt-4 flex flex-wrap gap-2" aria-label="Municípios recentes">
+          <div className="mt-2 flex flex-wrap items-center gap-2" aria-label="Municípios recentes">
             {chips.map((nome) => {
               const ativo = municipio === nome
               return (
@@ -268,7 +268,7 @@ export function EtapaMunicipio({
                   type="button"
                   onClick={() => toggle(nome)}
                   className={cn(
-                    'inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-medium transition-colors duration-[180ms]',
+                    'sig-body inline-flex h-8 items-center rounded-full px-3 transition-colors duration-[180ms]',
                     ativo
                       ? 'bg-[var(--sig-brand-soft)] text-[var(--sig-text)]'
                       : 'bg-[var(--sig-surface)] text-[var(--sig-text-secondary)] hover:bg-[var(--sig-surface-hover)]',
@@ -278,14 +278,21 @@ export function EtapaMunicipio({
                 </button>
               )
             })}
+            {municipio ? (
+              <button
+                type="button"
+                onClick={() => onSelecionar(null)}
+                className="sig-body text-[var(--sig-text-secondary)] hover:text-[var(--sig-text)]"
+              >
+                Desmarcar município
+              </button>
+            ) : null}
           </div>
-        ) : null}
-
-        {municipio ? (
+        ) : municipio ? (
           <button
             type="button"
             onClick={() => onSelecionar(null)}
-            className="mt-3 text-[13px] font-medium text-[var(--sig-text-secondary)] hover:text-[var(--sig-text)]"
+            className="sig-body mt-2 text-[var(--sig-text-secondary)] hover:text-[var(--sig-text)]"
           >
             Desmarcar município
           </button>

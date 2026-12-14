@@ -61,7 +61,7 @@ function CelulaIndicador({
     <div className="flex min-w-0 items-start gap-3 px-4 py-2.5">
       <Icone className="mt-0.5 h-6 w-6 shrink-0 stroke-[1.5] text-[var(--tse-muted)]" aria-hidden />
       <div className={cn('flex min-w-0 flex-col justify-between', !lateral && 'flex-1')}>
-        <p className="truncate text-[10px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">{rotulo}</p>
+        <p className="truncate text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">{rotulo}</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           {/* div, não span: o CSS global do war-room força 13px em todo p/span dentro de main */}
           <div className="text-[22px] font-extrabold leading-none tracking-tight tabular-nums text-[var(--tse-text)]">
@@ -71,7 +71,7 @@ function CelulaIndicador({
           {selo ? <div className="self-center">{selo}</div> : null}
         </div>
         {children ? (
-          <div className="mt-1 text-[11px] leading-tight text-[var(--tse-muted)]">{children}</div>
+          <div className="mt-1 text-[12px] leading-tight text-[var(--tse-muted)]">{children}</div>
         ) : null}
       </div>
       {lateral ? <div className="ml-4 flex shrink-0 flex-col items-start gap-1 self-end pb-0.5">{lateral}</div> : null}
@@ -126,7 +126,7 @@ function CardCandidatura({
   return (
     <div data-tse-escopo="" className="flex min-w-0 items-center px-4 py-2.5">
       <div className="flex min-w-0 flex-1 flex-col justify-center">
-        <p className="truncate text-[10px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">
+        <p className="truncate text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--tse-muted)]">
           {candidato} · {eleicao.replace('Eleições ', '')}
         </p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
@@ -135,7 +135,7 @@ function CardCandidatura({
           </div>
           <div className="text-[13px] font-medium text-[var(--tse-text)]">votos</div>
         </div>
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[11px] leading-tight text-[var(--tse-muted)]">
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[12px] leading-tight text-[var(--tse-muted)]">
           <span className="tabular-nums">
             {fmt(votosBase)} em {anoBase}
           </span>
@@ -307,10 +307,13 @@ export function AtendimentoPerfilIbgeCard({
 
 /* Quadros dos cargos */
 
-const thClass = 'px-1.5 py-2 text-[10px] font-bold uppercase tracking-wide text-[var(--tse-muted)]'
-const tdClass = 'px-1.5 py-1.5'
-/** Em telas menores os cinco quadros ficam estreitos; a coluna de partido sai para dar espaço ao nome. */
-const colunaPartidoClass = 'hidden min-[1700px]:table-cell'
+const thClass = 'px-2 py-2 text-[11px] font-bold uppercase tracking-wide text-[var(--tse-muted)]'
+const tdClass = 'px-2 py-1.5'
+/**
+ * Coluna de partido nos quadros de candidato: só em telas bem largas.
+ * Em xl o espaço vai para o nome — o card “Partido” à direita já cobre o recorte.
+ */
+const colunaPartidoClass = 'hidden min-[1680px]:table-cell'
 const checkboxClass = 'h-3.5 w-3.5 cursor-pointer accent-[var(--tse-olive)]'
 
 function Paginacao({
@@ -329,7 +332,7 @@ function Paginacao({
   const botao =
     'rounded-md p-1 text-[var(--tse-muted)] hover:bg-[var(--tse-bar)] hover:text-[var(--tse-olive)] disabled:opacity-30 disabled:hover:bg-transparent'
   return (
-    <div className="flex items-center gap-1 text-[11px] font-semibold text-[var(--tse-muted)]">
+    <div className="flex items-center gap-1 text-[12px] font-semibold text-[var(--tse-muted)]">
       <button
         type="button"
         onClick={() => onPagina(Math.max(1, pagina - 1))}
@@ -373,18 +376,18 @@ function Quadro({
   children: ReactNode
 }) {
   return (
-    <section className="flex h-full min-w-0 flex-col rounded-[10px] border border-[#EAEAE5] bg-white p-3 shadow-sm">
+    <section className="flex h-full min-w-0 flex-col rounded-[10px] border border-[#EAEAE5] bg-white p-3.5 shadow-sm">
       <div className="flex items-center justify-between gap-2 px-1.5">
-        <h3 className="text-[14px] font-bold">{titulo}</h3>
+        <h3 className="text-[15px] font-bold">{titulo}</h3>
         {extra}
       </div>
       <div className="mt-2 min-w-0 flex-1">{children}</div>
-      <div className="mt-auto flex items-center justify-between gap-1.5 whitespace-nowrap border-t border-[#F2F2EE] px-1.5 pt-2 text-[11px] text-[var(--tse-muted)]">
+      <div className="mt-auto flex items-center justify-between gap-1.5 whitespace-nowrap border-t border-[#F2F2EE] px-1.5 pt-2 text-[12px] text-[var(--tse-muted)]">
         <span className="truncate">
           Seleção <strong className="text-[var(--tse-text)]">{qtdSelecionados}</strong> · Votos{' '}
           <strong className="tabular-nums text-[var(--tse-text)]">{fmt(votosSelecionados)}</strong>
           {qtdSelecionados > 0 ? (
-            <button type="button" onClick={onLimpar} className={cn(tseLinkAcaoClass, 'ml-1.5 text-[10px]')}>
+            <button type="button" onClick={onLimpar} className={cn(tseLinkAcaoClass, 'ml-1.5 text-[11px]')}>
               Limpar
             </button>
           ) : null}
@@ -458,8 +461,8 @@ export function QuadroCandidatos({
             <th className={cn(thClass, 'w-7 text-center')}>
               <span className="sr-only">Selecionar</span>
             </th>
-            <th className={thClass}>Candidato</th>
-            <th className={cn(thClass, colunaPartidoClass, 'w-[4.25rem]')}>Partido</th>
+            <th className={cn(thClass, 'w-[55%]')}>Candidato</th>
+            <th className={cn(thClass, colunaPartidoClass, 'w-[3.5rem]')}>Partido</th>
             <th className={cn(thClass, 'w-14 text-right')}>Votos</th>
             {mostrarSituacao ? (
               <th className={cn(thClass, 'w-10 text-center')} title="Situação: E eleito · S suplente · N não eleito">
@@ -494,19 +497,26 @@ export function QuadroCandidatos({
                     className={checkboxClass}
                   />
                 </td>
-                <td className={cn(tdClass, 'min-w-0')}>
+                <td className={cn(tdClass, 'min-w-0 overflow-hidden')}>
                   <span className="flex min-w-0 items-center gap-1.5">
                     {item.anoEleicao === '2024' || item.anoEleicao === '2026' ? (
-                      <FotoCandidato
-                        ano={item.anoEleicao}
-                        sq={item.sequencialCandidato}
-                        municipio={item.municipio}
-                        cargo={item.cargo}
-                        situacao={item.situacao}
-                      />
+                      <span className="shrink-0">
+                        <FotoCandidato
+                          ano={item.anoEleicao}
+                          sq={item.sequencialCandidato}
+                          municipio={item.municipio}
+                          cargo={item.cargo}
+                          situacao={item.situacao}
+                        />
+                      </span>
                     ) : null}
-                    <span className="min-w-0 truncate">{renderNome(item)}</span>
-                    {destaque ? iconeDestaque : null}
+                    <span
+                      className="min-w-0 flex-1 truncate font-medium"
+                      title={String(item.nomeUrnaCandidato || item.nomeCandidato || '')}
+                    >
+                      {renderNome(item)}
+                    </span>
+                    {destaque ? <span className="shrink-0">{iconeDestaque}</span> : null}
                   </span>
                 </td>
                 <td

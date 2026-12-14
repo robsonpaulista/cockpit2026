@@ -17,7 +17,39 @@ export interface UsePermissionsResult {
   canAccess: (pageKey: string) => boolean
 }
 
+type PermissionsPayload = {
+  permissions?: string[]
+  is_admin?: boolean
+}
+
 const PermissionsContext = createContext<UsePermissionsResult | undefined>(undefined)
+
+async function carregarPermissoes(tentativas = 3): Promise<PermissionsPayload> {
+  let ultimoErro: unknown = null
+  for (let i = 0; i < tentativas; i += 1) {
+    try {
+      const res = await fetch('/api/auth/permissions', { cache: 'no-store' })
+      // 404/502 transitórios acontecem com next dev + .next limpo / dois processos.
+      if (res.status === 404 || res.status >= 500) {
+        await new Promise((r) => setTimeout(r, 350 * (i + 1)))
+        continue
+      }
+      if (res.status === 401 || res.status === 403) {
+        return { permissions: [], is_admin: false }
+      }
+      if (!res.ok) {
+        await new Promise((r) => setTimeout(r, 350 * (i + 1)))
+        continue
+      }
+      return (await res.json()) as PermissionsPayload
+    } catch (erro) {
+      ultimoErro = erro
+      await new Promise((r) => setTimeout(r, 350 * (i + 1)))
+    }
+  }
+  if (ultimoErro) throw ultimoErro
+  return { permissions: [], is_admin: false }
+}
 
 export function PermissionsProvider({ children }: { children: ReactNode }) {
   const [permissions, setPermissions] = useState<string[] | null>(null)
@@ -26,8 +58,7 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true
-    fetch('/api/auth/permissions')
-      .then((res) => (res.ok ? res.json() : { permissions: [], is_admin: false }))
+    void carregarPermissoes()
       .then((data) => {
         if (!mounted) return
         setPermissions(data.permissions ?? [])

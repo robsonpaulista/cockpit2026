@@ -10,7 +10,8 @@
 /* Tipografia base — Source Sans 3 + Inter (fallback) via next/font */
 html {
   font-size: 16px;
-  font-family: var(--font-sans), var(--font-sans-fallback), 'Source Sans 3', 'Inter', sans-serif;
+  font-family: var(--font-sans, 'Source Sans 3'), var(--font-sans-fallback, Inter), 'Source Sans 3',
+    Inter, ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;

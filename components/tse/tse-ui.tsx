@@ -62,7 +62,7 @@ export function TsePage({ children, className }: { children: ReactNode; classNam
 
 export function TseFilterBar({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[10px] border border-[#EAEAE5] bg-white px-4 py-2.5 shadow-sm">
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-x-5 gap-y-2 rounded-[10px] border border-[#EAEAE5] bg-white px-4 py-2.5 shadow-sm">
       {children}
     </div>
   )

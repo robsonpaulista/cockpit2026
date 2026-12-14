@@ -14,9 +14,13 @@ export const AUTH_TOKENS = {
   '--auth-success': '#16845B',
   '--auth-error': '#EF4444',
   '--auth-ease': 'cubic-bezier(0.22, 1, 0.36, 1)',
-  '--auth-font-mark': 'var(--font-unbounded), Unbounded, system-ui, sans-serif',
-  '--auth-font-brand': 'var(--font-manrope), Manrope, system-ui, sans-serif',
-  '--auth-font-ui': 'var(--font-sans-fallback), Inter, system-ui, sans-serif',
+  '--auth-font-mark':
+    "var(--font-unbounded, Unbounded), Unbounded, system-ui, sans-serif",
+  '--auth-font-brand':
+    "var(--font-manrope, Manrope), Manrope, system-ui, sans-serif",
+  /* UI = Source Sans 3 + Inter (mesmo stack do app; var() com fallback literal) */
+  '--auth-font-ui':
+    "var(--font-sans, 'Source Sans 3'), var(--font-sans-fallback, Inter), 'Source Sans 3', Inter, system-ui, sans-serif",
 } as const
 
 export type AuthTokens = typeof AUTH_TOKENS

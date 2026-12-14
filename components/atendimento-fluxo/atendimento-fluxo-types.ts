@@ -1,6 +1,5 @@
 export const ATENDIMENTO_FLUXO_ETAPAS = [
-  { id: 'municipio', rotulo: 'Município', icone: 'map-pin' },
-  { id: 'liderancas', rotulo: 'Lideranças', icone: 'users' },
+  { id: 'municipio_liderancas', rotulo: 'Município', icone: 'map-pin' },
   { id: 'boas_vindas', rotulo: 'Boas-vindas', icone: 'heart-handshake' },
   { id: 'eleitoral', rotulo: 'Eleitoral', icone: 'bar-chart' },
   { id: 'investimentos', rotulo: 'Investimentos', icone: 'layers' },
@@ -26,7 +25,8 @@ export type AtendimentoFluxoEstado = {
   liderancas: LiderancaFluxo[]
 }
 
-export const ATENDIMENTO_FLUXO_STORAGE_KEY = 'cockpit.atendimento-fluxo.v1'
+/** v2: município + lideranças unificados na etapa 0 (5 etapas no total). */
+export const ATENDIMENTO_FLUXO_STORAGE_KEY = 'cockpit.atendimento-fluxo.v2'
 
 export function estadoInicialFluxo(): AtendimentoFluxoEstado {
   return {

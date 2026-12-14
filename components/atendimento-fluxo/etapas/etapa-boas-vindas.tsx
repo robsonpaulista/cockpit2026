@@ -21,10 +21,11 @@ import { classificaPorteSuasFromFaixas } from '@/lib/suas-porte'
 const WELCOME_ASSET_SRC = '/images/atendimento/cockpit-signature-welcome.webp?v=1'
 
 type MunicipioImagemMeta = {
-  url: string
+  url: string | null
   fonte?: string | null
   titulo?: string | null
   contexto?: string | null
+  semFoto?: boolean
 }
 
 function juntarNomes(nomes: string[]): string {
@@ -37,8 +38,10 @@ function juntarNomes(nomes: string[]): string {
 function rotuloFonte(fonte?: string | null): string | null {
   if (!fonte || fonte === 'fallback') return null
   if (fonte === 'wikipedia') return 'Wikipedia'
+  if (fonte === 'commons') return 'Wikimedia Commons'
   if (fonte === 'google_prefeitura') return 'Prefeitura / Google Imagens'
   if (fonte === 'google_cidade') return 'Google Imagens'
+  if (fonte === 'web_imagens') return 'Busca de imagens'
   return fonte
 }
 
@@ -67,26 +70,48 @@ export function EtapaBoasVindas({
     })
       .then(async (res) => (res.ok ? res.json() : null))
       .then(
-        (
+        async (
           json: {
             encontrada?: boolean
             url?: string | null
             fonte?: string | null
             titulo?: string | null
             contexto?: string | null
+            semFoto?: boolean
           } | null,
         ) => {
           if (cancelado) return
-          if (json?.encontrada && json.url) {
-            setImagem({
-              url: json.url,
-              fonte: json.fonte,
-              titulo: json.titulo,
-              contexto: json.contexto,
-            })
-          } else {
+          if (!json || !(json.url || json.contexto || json.titulo || json.fonte === 'wikipedia')) {
             setImagem(null)
+            return
           }
+
+          const meta: MunicipioImagemMeta = {
+            url: json.url ?? null,
+            fonte: json.fonte,
+            titulo: json.titulo,
+            contexto: json.contexto,
+            semFoto: Boolean(json.semFoto) || !json.url,
+          }
+
+          // Pré-carrega (URL já vem via proxy same-origin quando possível).
+          if (meta.url) {
+            const ok = await new Promise<boolean>((resolve) => {
+              const probe = new window.Image()
+              probe.onload = () => resolve(true)
+              probe.onerror = () => resolve(false)
+              probe.referrerPolicy = 'no-referrer'
+              probe.src = meta.url as string
+            })
+            if (cancelado) return
+            if (!ok) {
+              meta.url = null
+              meta.semFoto = true
+              setFalhaImg(true)
+            }
+          }
+
+          if (!cancelado) setImagem(meta)
         },
       )
       .catch(() => {
@@ -130,6 +155,9 @@ export function EtapaBoasVindas({
   const municipioNome = normalizarNomeMunicipioImagem(municipio)
   const mostrarFoto = Boolean(imagem?.url && !falhaImg && !carregandoFoto)
   const credito = rotuloFonte(imagem?.fonte)
+  const mostrarCredito = Boolean(
+    !carregandoFoto && imagem && (credito || imagem.titulo || imagem.contexto),
+  )
   const contexto = `${municipio}:${nomes.join('|')}`
 
   return (
@@ -159,40 +187,48 @@ export function EtapaBoasVindas({
                 <path d={WELCOME_PHOTO_MASK_PATH} />
               </clipPath>
             </defs>
-            {mostrarFoto && imagem ? (
-              <image
-                href={imagem.url}
-                x="0"
-                y="0"
-                width={WELCOME_ASSET_WIDTH}
-                height={WELCOME_ASSET_HEIGHT}
-                preserveAspectRatio="xMidYMid slice"
-                clipPath={`url(#${clipId})`}
-                onError={() => setFalhaImg(true)}
-              />
-            ) : (
-              <g clipPath={`url(#${clipId})`}>
-                <rect
-                  x="0"
-                  y="0"
-                  width={WELCOME_ASSET_WIDTH}
-                  height={WELCOME_ASSET_HEIGHT}
-                  fill="#F3F1EC"
-                />
-                {!carregandoFoto ? (
-                  <foreignObject
-                    x={WELCOME_ASSET_WIDTH * 0.48}
-                    y={WELCOME_ASSET_HEIGHT * 0.12}
-                    width={WELCOME_ASSET_WIDTH * 0.5}
-                    height={WELCOME_ASSET_HEIGHT * 0.72}
+            <g clipPath={`url(#${clipId})`}>
+              {mostrarFoto && imagem?.url ? (
+                <foreignObject x="0" y="0" width={WELCOME_ASSET_WIDTH} height={WELCOME_ASSET_HEIGHT}>
+                  <div
+                    // foreignObject precisa do namespace HTML para o <img> renderizar no Safari
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    className="h-full w-full"
                   >
-                    <div className="h-full w-full">
-                      <MunicipioMapaFallback municipio={municipio} />
-                    </div>
-                  </foreignObject>
-                ) : null}
-              </g>
-            )}
+                    <img
+                      src={imagem.url}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="h-full w-full select-none object-cover"
+                      onError={() => setFalhaImg(true)}
+                    />
+                  </div>
+                </foreignObject>
+              ) : (
+                <>
+                  <rect
+                    x="0"
+                    y="0"
+                    width={WELCOME_ASSET_WIDTH}
+                    height={WELCOME_ASSET_HEIGHT}
+                    fill="#F3F1EC"
+                  />
+                  {!carregandoFoto ? (
+                    <foreignObject
+                      x={WELCOME_ASSET_WIDTH * 0.48}
+                      y={WELCOME_ASSET_HEIGHT * 0.12}
+                      width={WELCOME_ASSET_WIDTH * 0.5}
+                      height={WELCOME_ASSET_HEIGHT * 0.72}
+                    >
+                      <div className="h-full w-full">
+                        <MunicipioMapaFallback municipio={municipio} />
+                      </div>
+                    </foreignObject>
+                  ) : null}
+                </>
+              )}
+            </g>
           </svg>
 
           {/* Camada 03 — conteúdo textual à esquerda (~43%) */}
@@ -252,12 +288,12 @@ export function EtapaBoasVindas({
                 </div>
               </div>
 
-              {mostrarFoto && (credito || imagem?.titulo) ? (
+              {mostrarCredito && imagem ? (
                 <p className="signature-welcome-msg mt-3 text-[11px] leading-snug text-[#8A929A]">
-                  Foto
+                  {mostrarFoto ? 'Foto' : 'Referência'}
                   {credito ? `: ${credito}` : ''}
-                  {imagem?.titulo ? ` · ${imagem.titulo}` : ''}
-                  {imagem?.contexto ? (
+                  {imagem.titulo ? ` · ${imagem.titulo}` : ''}
+                  {imagem.contexto ? (
                     <>
                       {' · '}
                       <a

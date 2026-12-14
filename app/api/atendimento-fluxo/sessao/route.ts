@@ -7,8 +7,8 @@ export const dynamic = 'force-dynamic'
 
 const TABLE = 'atendimento_fluxo_sessao'
 const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000
-/** Índice da etapa boas-vindas em ATENDIMENTO_FLUXO_ETAPAS. */
-const ETAPA_BOAS_VINDAS = 2
+/** Índice da etapa boas-vindas em ATENDIMENTO_FLUXO_ETAPAS (município+lideranças unificados). */
+const ETAPA_BOAS_VINDAS = 1
 
 const liderancaSchema = z.object({
   id: z.string().min(1),
@@ -20,7 +20,7 @@ const liderancaSchema = z.object({
 
 const postSchema = z.object({
   municipio: z.string().trim().min(1),
-  liderancas: z.array(liderancaSchema).min(1),
+  liderancas: z.array(liderancaSchema).default([]),
   etapa: z.coerce.number().int().min(0).max(20).optional(),
   origem: z.string().trim().max(40).optional(),
 })

@@ -310,8 +310,11 @@ function labelPartidoCurto(partido?: string | null): string {
 
 export function ResumoEleicoesAtendimentoPanel({
   onCarregandoChange,
+  embutido = false,
 }: {
   onCarregandoChange?: (carregando: boolean) => void
+  /** Dentro do fluxo Signature: sem TsePage (evita max-width/padding duplo). */
+  embutido?: boolean
 } = {}) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -2362,8 +2365,8 @@ export function ResumoEleicoesAtendimentoPanel({
   const botaoIconeTopoClass =
     'inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--tse-muted)] transition-colors hover:bg-[#F5F5F2] hover:text-[var(--tse-text)] disabled:cursor-not-allowed disabled:opacity-35'
 
-  return (
-    <TsePage>
+  const conteudo = (
+    <>
       <section className="overflow-hidden rounded-[10px] border border-[#EAEAE5] bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 py-2.5">
           <div className="min-w-0">
@@ -2580,7 +2583,7 @@ export function ResumoEleicoesAtendimentoPanel({
 
           <div
             key={chaveTabelasResultado}
-            className="mt-3 grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(7.5rem,1fr)]"
+            className="mt-3 grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1.05fr)_minmax(0,1.15fr)_minmax(11rem,0.78fr)]"
           >
             <QuadroCandidatos
               titulo="Deputado Estadual 2026"
@@ -2995,6 +2998,16 @@ export function ResumoEleicoesAtendimentoPanel({
       {showNoticiasModal && municipioAtivo ? (
         <AtendimentoNoticiasModal municipio={municipioAtivo} onClose={() => setShowNoticiasModal(false)} />
       ) : null}
-    </TsePage>
+    </>
   )
+
+  if (embutido) {
+    return (
+      <div style={TSE_TOKENS} className="w-full min-w-0 text-[var(--tse-text)]">
+        {conteudo}
+      </div>
+    )
+  }
+
+  return <TsePage>{conteudo}</TsePage>
 }

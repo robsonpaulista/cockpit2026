@@ -12,7 +12,8 @@
   inset: 0;
   z-index: 10000;
   overflow: hidden;
-  font-family: var(--font-sans), var(--font-sans-fallback), 'Inter', sans-serif;
+  font-family: var(--font-sans, 'Source Sans 3'), var(--font-sans-fallback, Inter), 'Source Sans 3',
+    Inter, sans-serif;
   background: var(--splash-bg);
   color: #fff;
 }

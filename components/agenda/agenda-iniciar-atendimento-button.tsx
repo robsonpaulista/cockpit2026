@@ -129,10 +129,6 @@ export function AgendaIniciarAtendimentoButton({ event }: { event: CalendarEvent
       return
     }
     const selecionadas = lista.filter((item) => idsSet.has(item.id))
-    if (selecionadas.length === 0) {
-      setErro('Selecione ao menos uma liderança.')
-      return
-    }
     setConfirmando(true)
     setErro(null)
     try {
@@ -180,7 +176,7 @@ export function AgendaIniciarAtendimentoButton({ event }: { event: CalendarEvent
                 <button
                   type="button"
                   onClick={() => void confirmar()}
-                  disabled={confirmando || loading || selecionadasIds.length === 0}
+                  disabled={confirmando || loading || !municipio.trim()}
                   className={tseBotaoAmareloClass}
                 >
                   {confirmando ? (

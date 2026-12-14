@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS public.atendimento_fluxo_sessao (
   id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   municipio TEXT NOT NULL,
   liderancas JSONB NOT NULL DEFAULT '[]'::jsonb,
-  etapa INTEGER NOT NULL DEFAULT 2,
+  etapa INTEGER NOT NULL DEFAULT 1,
   iniciado_por UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   iniciado_por_nome TEXT,
   origem TEXT NOT NULL DEFAULT 'agenda',

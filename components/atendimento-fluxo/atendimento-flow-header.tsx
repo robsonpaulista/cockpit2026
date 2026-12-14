@@ -5,11 +5,7 @@ import { normalizarNomeMunicipioImagem } from '@/lib/municipio-imagem-cidade'
 const CABECALHOS = [
   {
     titulo: 'Onde vamos atuar hoje?',
-    descricao: 'Selecione o município para iniciar o atendimento.',
-  },
-  {
-    titulo: 'Quem participa do atendimento?',
-    descricao: 'Escolha as lideranças que estarão neste atendimento.',
+    descricao: 'Escolha o município. Marque lideranças só se quiser filtrar boas-vindas e investimentos.',
   },
   {
     titulo: 'Sejam bem-vindos!',
@@ -33,7 +29,7 @@ export function AtendimentoFlowHeader({ etapa, municipio }: { etapa: number; mun
   const cabecalho = CABECALHOS[etapa] ?? CABECALHOS[0]
   const titulo =
     etapa === 0 || !municipio ? cabecalho.titulo : `${cabecalho.titulo.replace(/\.$/, '')}`
-  const compacto = etapa === 2
+  const compacto = etapa === 1
   const municipioLabel = municipio ? normalizarNomeMunicipioImagem(municipio) : null
 
   return (
@@ -44,8 +40,8 @@ export function AtendimentoFlowHeader({ etapa, municipio }: { etapa: number; mun
       <h1
         className={
           compacto
-            ? 'mt-1.5 max-w-3xl text-[28px] font-medium leading-[1.1] tracking-tight text-[var(--sig-text)] sm:text-[32px]'
-            : 'mt-2 max-w-3xl text-[32px] font-medium leading-[1.1] tracking-tight text-[var(--sig-text)] sm:text-[38px]'
+            ? 'mt-1.5 max-w-3xl text-[28px] font-semibold leading-[1.1] tracking-tight text-[var(--sig-text)] sm:text-[32px]'
+            : 'mt-2 max-w-3xl text-[32px] font-semibold leading-[1.1] tracking-tight text-[var(--sig-text)] sm:text-[38px]'
         }
       >
         {titulo}
@@ -53,8 +49,8 @@ export function AtendimentoFlowHeader({ etapa, municipio }: { etapa: number; mun
       <p
         className={
           compacto
-            ? 'mt-1.5 max-w-2xl text-[14px] leading-relaxed text-[var(--sig-text-secondary)] sm:text-[15px]'
-            : 'mt-3 max-w-2xl text-[16px] leading-relaxed text-[var(--sig-text-secondary)] sm:text-[17px]'
+            ? 'sig-body mt-1.5 max-w-2xl !text-[14px] text-[var(--sig-text-secondary)] sm:!text-[15px]'
+            : 'sig-body mt-3 max-w-2xl text-[var(--sig-text-secondary)]'
         }
       >
         {etapa > 0 && municipioLabel ? `${cabecalho.descricao} ${municipioLabel}.` : cabecalho.descricao}

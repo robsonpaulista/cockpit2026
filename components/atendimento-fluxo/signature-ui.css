@@ -23,20 +23,39 @@ body[data-signature-chrome],
 }
 
 .signature-ui {
+  --sig-font: var(--font-sans, 'Source Sans 3'), var(--font-sans-fallback, Inter), 'Source Sans 3', Inter,
+    ui-sans-serif, system-ui, sans-serif;
   min-height: 100%;
   background: var(--sig-background);
   color: var(--sig-text);
-  font-family: var(--font-sans-fallback), Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sig-font);
   font-weight: 400;
   letter-spacing: 0;
 }
 
-.signature-ui h1 {
-  font-weight: 500 !important;
+/* Uma família só no fluxo — evita h1 “display” parecer outra fonte que a tabela. */
+.signature-ui :where(h1, h2, h3, h4, p, span, a, button, input, label, li, td, th, dt, dd) {
+  font-family: var(--sig-font) !important;
 }
 
+.signature-ui h1,
 .signature-ui h2 {
-  font-weight: 500 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+
+/* Corpo do fluxo = mesmo tamanho/peso da descrição do header */
+.signature-ui .sig-body {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.625;
+  letter-spacing: 0;
+}
+
+@media (min-width: 640px) {
+  .signature-ui .sig-body {
+    font-size: 17px;
+  }
 }
 
 .signature-ui :focus-visible {
@@ -69,7 +88,37 @@ body[data-signature-atendimento] .dashboard-shell__main {
   background: #ffffff !important;
 }
 
+/*
+ * Trilho horizontal único — Signature nav + todas as abas do atendimento.
+ * Sem max-width: usa a largura útil da página (só gutters laterais).
+ */
+.signature-chrome-rail {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .signature-chrome-rail {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .signature-chrome-rail {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
 .signature-nav {
+  --sig-font: var(--font-sans, 'Source Sans 3'), var(--font-sans-fallback, Inter), 'Source Sans 3', Inter,
+    ui-sans-serif, system-ui, sans-serif;
   position: sticky;
   top: 0;
   z-index: 40;
@@ -77,7 +126,11 @@ body[data-signature-atendimento] .dashboard-shell__main {
   background: #ffffff;
   border-bottom: 1px solid var(--sig-border);
   color: var(--sig-text);
-  font-family: var(--font-sans-fallback), Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sig-font);
+}
+
+.signature-nav :where(a, button, span, input, p) {
+  font-family: var(--sig-font) !important;
 }
 
 .signature-flow-nav {

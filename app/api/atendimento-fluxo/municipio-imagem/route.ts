@@ -23,14 +23,31 @@ export async function GET(request: NextRequest) {
         encontrada: false,
         municipio,
         url: null,
+        urlOriginal: null,
         fonte: 'fallback',
+        titulo: null,
+        contexto: null,
+        semFoto: true,
       })
     }
+
+    const urlOriginal = imagem.url
+    // Serve via proxy same-origin para o <img> não falhar por hotlink/referrer.
+    const url =
+      urlOriginal != null
+        ? `/api/atendimento-fluxo/municipio-imagem/arquivo?u=${encodeURIComponent(urlOriginal)}`
+        : null
+
     return NextResponse.json({
       ok: true,
-      encontrada: true,
+      encontrada: Boolean(url),
       municipio,
-      ...imagem,
+      url,
+      urlOriginal,
+      fonte: imagem.fonte,
+      titulo: imagem.titulo ?? null,
+      contexto: imagem.contexto ?? null,
+      semFoto: Boolean(imagem.semFoto) || !url,
     })
   } catch (error) {
     console.error('[atendimento-fluxo/municipio-imagem]', error)

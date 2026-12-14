@@ -93,11 +93,14 @@ export function EtapaLiderancas({
   selecionadasIds,
   selecionadas,
   onChange,
+  embutida = false,
 }: {
   municipio: string
   selecionadasIds: string[]
   selecionadas: LiderancaFluxo[]
   onChange: (liderancas: LiderancaFluxo[], ids: string[]) => void
+  /** Quando true, omite o cabeçalho de etapa (já coberto pelo header do fluxo unificado). */
+  embutida?: boolean
 }) {
   const [busca, setBusca] = useState('')
   const [lista, setLista] = useState<LiderancaFluxo[]>([])
@@ -107,7 +110,8 @@ export function EtapaLiderancas({
   const [crudModal, setCrudModal] = useState<CrudModalEstado>({ aberto: false })
   const [idsPorNomeCargo, setIdsPorNomeCargo] = useState<Record<string, number>>({})
 
-  const carregarLista = useCallback(async () => {
+  const carregarLista = useCallback(async (opts?: { sinal?: { cancelado: boolean } }) => {
+    const cidade = municipio.trim()
     setLoading(true)
     setErro(null)
     try {
@@ -115,11 +119,12 @@ export function EtapaLiderancas({
         fetch('/api/territorio/expectativa-por-cidade', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cidade: municipio }),
+          body: JSON.stringify({ cidade }),
         }),
-        fetchResultadosEleicaoCidade(municipio).catch(() => ({ cidade: municipio, resultados: [] })),
-        fetch(`/api/territorio/liderancas?cidade=${encodeURIComponent(municipio)}`).catch(() => null),
+        fetchResultadosEleicaoCidade(cidade).catch(() => ({ cidade, resultados: [] })),
+        fetch(`/api/territorio/liderancas?cidade=${encodeURIComponent(cidade)}`).catch(() => null),
       ])
+      if (opts?.sinal?.cancelado) return [] as LiderancaFluxo[]
       if (!resBase.ok) throw new Error(`HTTP ${resBase.status}`)
       const json = (await resBase.json()) as {
         liderancasDetalhe?: Array<{ nome?: string; cargo?: string; depEstadual?: string }>
@@ -142,6 +147,7 @@ export function EtapaLiderancas({
 
       const prefeito = obterPrefeitoEleito(resultados.resultados)
       const proximaLista = mesclarPrefeito(mapped, prefeito)
+      if (opts?.sinal?.cancelado) return [] as LiderancaFluxo[]
       setLista(proximaLista)
 
       const mapaIds: Record<string, number> = {}
@@ -156,28 +162,39 @@ export function EtapaLiderancas({
           mapaIds[idDe(nome, cargo)] = row.id
         }
       }
+      if (opts?.sinal?.cancelado) return [] as LiderancaFluxo[]
       setIdsPorNomeCargo(mapaIds)
 
       return proximaLista
     } catch (e) {
+      if (opts?.sinal?.cancelado) return [] as LiderancaFluxo[]
       setErro(e instanceof Error ? e.message : 'Falha ao carregar lideranças')
       setLista([])
       setIdsPorNomeCargo({})
       return [] as LiderancaFluxo[]
     } finally {
-      setLoading(false)
+      if (!opts?.sinal?.cancelado) setLoading(false)
     }
   }, [municipio])
 
+  // Troca de município: zera lista/seleção imediatamente e ignora respostas atrasadas da cidade anterior.
   useEffect(() => {
-    let cancelado = false
-    void carregarLista().then(() => {
-      if (cancelado) return
-    })
-    return () => {
-      cancelado = true
+    const sinal = { cancelado: false }
+    setLista([])
+    setIdsPorNomeCargo({})
+    setFichaDe(null)
+    setBusca('')
+    setErro(null)
+    setLoading(true)
+    if (selecionadasIds.length > 0 || selecionadas.length > 0) {
+      onChange([], [])
     }
-  }, [carregarLista])
+    void carregarLista({ sinal })
+    return () => {
+      sinal.cancelado = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só reage à troca de município; onChange/seleção não devem re-disparar o fetch
+  }, [municipio, carregarLista])
 
   const filtradas = useMemo(() => {
     const t = busca.trim().toLowerCase()
@@ -222,7 +239,7 @@ export function EtapaLiderancas({
   )
 
   const aposCrud = useCallback(async () => {
-    const proximaLista = await carregarLista()
+    const proximaLista = await carregarLista({})
     sincronizarSelecionadas(proximaLista)
   }, [carregarLista, sincronizarSelecionadas])
 
@@ -249,17 +266,28 @@ export function EtapaLiderancas({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <EtapaCabecalho
-          etapa={2}
-          total={ATENDIMENTO_FLUXO_ETAPAS.length}
-          titulo={`Lideranças de ${municipio}`}
-          subtitulo="Selecione quem participa. Inclua, edite ou exclua sem sair do fluxo. O prefeito aparece sempre."
-        />
+        {embutida ? (
+          <div className="min-w-0 flex-1">
+            <h2 className="sig-body !font-normal tracking-normal text-[var(--sig-text)]">
+              Lideranças de {municipio}
+            </h2>
+            <p className="sig-body mt-1 text-[var(--sig-text-secondary)]">
+              Opcional: marque para filtrar boas-vindas e investimentos. Pode avançar sem selecionar.
+            </p>
+          </div>
+        ) : (
+          <EtapaCabecalho
+            etapa={1}
+            total={ATENDIMENTO_FLUXO_ETAPAS.length}
+            titulo={`Lideranças de ${municipio}`}
+            subtitulo="Opcional: marque para filtrar boas-vindas e investimentos. Pode avançar sem selecionar."
+          />
+        )}
         <div className="flex shrink-0 items-center gap-2 pt-1">
-          <button type="button" onClick={abrirGerenciar} className={cn(tseBotaoCinzaClass, 'h-9 px-3 text-[12px]')}>
+          <button type="button" onClick={abrirGerenciar} className={cn(tseBotaoCinzaClass, 'sig-body h-9 px-3')}>
             Gerenciar
           </button>
-          <button type="button" onClick={abrirNova} className={cn(tseBotaoAmareloClass, 'h-9 gap-1.5 px-3 text-[12px]')}>
+          <button type="button" onClick={abrirNova} className={cn(tseBotaoAmareloClass, 'sig-body h-9 gap-1.5 px-3')}>
             <Plus className="h-3.5 w-3.5" aria-hidden />
             Nova liderança
           </button>
@@ -275,12 +303,12 @@ export function EtapaLiderancas({
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Buscar liderança…"
-          className="h-12 w-full rounded-xl border border-[#E8E8E2] bg-white pl-10 pr-3 text-[14px] outline-none focus:border-[#E8B923]"
+          className="sig-body h-12 w-full rounded-xl border border-[#E8E8E2] bg-white pl-10 pr-3 outline-none focus:border-[#E8B923]"
         />
       </label>
 
       {loading ? <AvisoCarregando texto={`Carregando lideranças de ${municipio}…`} /> : null}
-      {erro ? <p className="text-[13px] text-[#B3261E]">{erro}</p> : null}
+      {erro ? <p className="sig-body text-[#B3261E]">{erro}</p> : null}
       {!loading && !erro && filtradas.length === 0 ? (
         <TseVazio>
           Nenhuma liderança cadastrada para este município.
@@ -295,10 +323,14 @@ export function EtapaLiderancas({
         <div className="border-b border-[#F2F2EE] px-3 py-2.5">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#8A7010]" aria-hidden />
-            <h3 className="text-[13px] font-bold text-[#1a1a1a]">Selecionadas ({selecionadas.length})</h3>
+            <h3 className="sig-body !font-normal text-[var(--sig-text)]">
+              Selecionadas ({selecionadas.length})
+            </h3>
           </div>
           {selecionadas.length === 0 ? (
-            <p className="mt-1 text-[12px] text-[var(--tse-muted)]">Nenhuma liderança ainda.</p>
+            <p className="sig-body mt-1 text-[var(--sig-text-secondary)]">
+              Nenhuma marcada — o atendimento segue sem filtro de liderança.
+            </p>
           ) : (
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {selecionadas.map((l) => (
@@ -309,11 +341,11 @@ export function EtapaLiderancas({
                     className="inline-flex min-w-0 items-center gap-1.5 text-left"
                     aria-label={`Remover ${l.nome}`}
                   >
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF4C4] text-[10px] font-extrabold text-[#8A7010]">
+                    <span className="sig-body flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFF4C4] !text-[14px] text-[#8A7010]">
                       {l.nome.slice(0, 1).toUpperCase()}
                     </span>
-                    <span className="truncate text-[12px] font-semibold text-[#1a1a1a]">{l.nome}</span>
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-[#8a8a8a]">
+                    <span className="sig-body truncate text-[var(--sig-text)]">{l.nome}</span>
+                    <span className="sig-body text-[var(--sig-text-secondary)]">
                       {l.institucional ? 'Prefeito' : l.cargo}
                     </span>
                   </button>
@@ -349,7 +381,7 @@ export function EtapaLiderancas({
                   >
                     <span
                       className={cn(
-                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold',
+                        'sig-body flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
                         ativo ? 'bg-[#FFF4C4] text-[#8A7010]' : 'bg-[var(--tse-bar)] text-[var(--tse-muted)]',
                       )}
                     >
@@ -357,14 +389,14 @@ export function EtapaLiderancas({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate text-[13.5px] font-bold">{l.nome}</span>
+                        <span className="sig-body truncate text-[var(--sig-text)]">{l.nome}</span>
                         {l.institucional ? (
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8A7010]">
+                          <span className="sig-body rounded-full bg-white px-2 py-0.5 text-[var(--sig-text-secondary)]">
                             Prefeito
                           </span>
                         ) : null}
                       </span>
-                      <span className="block truncate text-[11.5px] text-[var(--tse-muted)]">
+                      <span className="sig-body block truncate text-[var(--sig-text-secondary)]">
                         {[l.cargo, l.depEstadual, l.institucional ? 'município (sempre listado)' : null]
                           .filter(Boolean)
                           .join(' · ')}
@@ -384,7 +416,7 @@ export function EtapaLiderancas({
                   <button
                     type="button"
                     onClick={() => abrirEditar(l)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E6E6E1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1a1a1a] hover:border-[#EBB402]"
+                    className="sig-body inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E6E6E1] bg-white px-2.5 py-1.5 text-[var(--sig-text)] hover:border-[#EBB402]"
                     aria-label={`Editar ${l.nome}`}
                     title="Editar liderança"
                   >
@@ -395,7 +427,7 @@ export function EtapaLiderancas({
                     <button
                       type="button"
                       onClick={() => setFichaDe(l)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E6E6E1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1a1a1a] hover:border-[#EBB402]"
+                      className="sig-body inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E6E6E1] bg-white px-2.5 py-1.5 text-[var(--sig-text)] hover:border-[#EBB402]"
                     >
                       <FileText className="h-3.5 w-3.5" aria-hidden />
                       Gerar ficha

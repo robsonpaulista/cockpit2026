@@ -22,8 +22,7 @@ import {
   type LiderancaFluxo,
 } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
 import { persistResumoEleicoesCidade } from '@/lib/resumo-eleicoes-hub-persist'
-import { EtapaMunicipio } from '@/components/atendimento-fluxo/etapas/etapa-municipio'
-import { EtapaLiderancas } from '@/components/atendimento-fluxo/etapas/etapa-liderancas'
+import { EtapaMunicipioLiderancas } from '@/components/atendimento-fluxo/etapas/etapa-municipio-liderancas'
 import { EtapaBoasVindas } from '@/components/atendimento-fluxo/etapas/etapa-boas-vindas'
 import { EtapaEleitoral } from '@/components/atendimento-fluxo/etapas/etapa-eleitoral'
 import { EtapaAtendimento } from '@/components/atendimento-fluxo/etapas/etapa-atendimento'
@@ -91,7 +90,7 @@ export function AtendimentoFluxoShell() {
 
     const aplicarSessao = (sessao: AtendimentoFluxoSessaoRemota) => {
       if (!sessao.updatedAt || sessao.updatedAt === aplicado) return
-      if (!sessao.municipio?.trim() || !Array.isArray(sessao.liderancas) || sessao.liderancas.length === 0) {
+      if (!sessao.municipio?.trim() || !Array.isArray(sessao.liderancas)) {
         return
       }
       aplicado = sessao.updatedAt
@@ -140,18 +139,26 @@ export function AtendimentoFluxoShell() {
   }, [])
 
   const podeAvancar = useMemo(() => {
-    if (estado.etapa === 0) return Boolean(estado.municipio)
+    if (estado.etapa === 0) {
+      return Boolean(estado.municipio?.trim())
+    }
     return true
   }, [estado.etapa, estado.municipio])
 
   const setMunicipio = useCallback((municipio: string | null) => {
-    setEstado((s) => ({
-      ...s,
-      municipio,
-      liderancasIds: municipio && s.municipio === municipio ? s.liderancasIds : [],
-      liderancas: municipio && s.municipio === municipio ? s.liderancas : [],
-      etapa: municipio ? s.etapa : 0,
-    }))
+    setEstado((s) => {
+      const mesmoMunicipio =
+        Boolean(municipio && s.municipio) &&
+        municipio!.trim().toLocaleLowerCase('pt-BR') === s.municipio!.trim().toLocaleLowerCase('pt-BR')
+      return {
+        ...s,
+        municipio,
+        // Troca de cidade: zera seleção na hora (evita lideranças da cidade anterior).
+        liderancasIds: mesmoMunicipio ? s.liderancasIds : [],
+        liderancas: mesmoMunicipio ? s.liderancas : [],
+        etapa: municipio ? s.etapa : 0,
+      }
+    })
   }, [])
 
   const setLiderancas = useCallback((liderancas: LiderancaFluxo[], ids: string[]) => {
@@ -191,19 +198,11 @@ export function AtendimentoFluxoShell() {
     )
   }
 
-  const painelCidade = estado.etapa === 5
-  const boasVindas = estado.etapa === 2
+  const boasVindas = estado.etapa === 1
 
   return (
     <div className="signature-ui" data-tse-escopo="">
-      <div
-        className={cn(
-          'mx-auto w-full',
-          boasVindas ? 'max-w-none px-3 pb-4 sm:px-4 lg:px-5' : 'pb-16',
-          !boasVindas && !painelCidade && 'max-w-[1440px] px-4 sm:px-8 lg:px-12',
-          painelCidade && 'max-w-none px-3 sm:px-4 lg:px-5',
-        )}
-      >
+      <div className={cn('signature-chrome-rail', boasVindas ? 'pb-4' : 'pb-16')}>
         <AtendimentoFlowHeader etapa={estado.etapa} municipio={estado.municipio} />
         <AtendimentoFlowNavigation
           etapa={estado.etapa}
@@ -219,24 +218,22 @@ export function AtendimentoFluxoShell() {
           className={cn('signature-step-enter', boasVindas ? 'min-h-0 pt-2' : 'min-h-[46vh] pt-6')}
         >
           {estado.etapa === 0 ? (
-            <EtapaMunicipio municipio={estado.municipio} onSelecionar={setMunicipio} />
-          ) : null}
-          {estado.etapa === 1 && estado.municipio ? (
-            <EtapaLiderancas
+            <EtapaMunicipioLiderancas
               municipio={estado.municipio}
               selecionadasIds={estado.liderancasIds}
               selecionadas={estado.liderancas}
-              onChange={setLiderancas}
+              onSelecionarMunicipio={setMunicipio}
+              onChangeLiderancas={setLiderancas}
             />
           ) : null}
-          {estado.etapa === 2 && estado.municipio ? (
+          {estado.etapa === 1 && estado.municipio ? (
             <EtapaBoasVindas municipio={estado.municipio} liderancas={estado.liderancas} />
           ) : null}
-          {estado.etapa === 3 && estado.municipio ? <EtapaEleitoral municipio={estado.municipio} /> : null}
-          {estado.etapa === 4 && estado.municipio ? (
+          {estado.etapa === 2 && estado.municipio ? <EtapaEleitoral municipio={estado.municipio} /> : null}
+          {estado.etapa === 3 && estado.municipio ? (
             <EtapaInvestimentos municipio={estado.municipio} liderancas={estado.liderancas} />
           ) : null}
-          {estado.etapa === 5 && estado.municipio ? (
+          {estado.etapa === 4 && estado.municipio ? (
             <EtapaAtendimento municipio={estado.municipio} />
           ) : null}
         </div>

@@ -26,64 +26,75 @@ export function AtendimentoFlowNavigation({
 }) {
   return (
     <nav className="signature-flow-nav" aria-label="Etapas do atendimento">
-      <div className="flex h-[68px] items-center gap-2 rounded-full bg-[var(--sig-surface)] px-2 sm:gap-3 sm:px-3">
-        <button
-          type="button"
-          onClick={onAnterior}
-          disabled={etapa === 0}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--sig-text)] transition-colors duration-150 hover:bg-white disabled:opacity-30"
-          aria-label="Etapa anterior"
-        >
-          <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-        </button>
+      <div className="flex h-[68px] items-center gap-2 overflow-x-auto rounded-full bg-[var(--sig-surface)] px-2 sm:gap-3 sm:px-3">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5 sm:gap-1">
+          <button
+            type="button"
+            onClick={onAnterior}
+            disabled={etapa === 0}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--sig-text)] transition-colors duration-150 hover:bg-white disabled:opacity-30"
+            aria-label="Etapa anterior"
+          >
+            <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          </button>
 
-        <button
-          type="button"
-          onClick={abrirTelaDescanso}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[var(--sig-text-secondary)] transition-colors duration-150 hover:bg-white hover:text-[var(--sig-text)] sm:px-3"
-          aria-label="Tela de descanso"
-          title="Tela de descanso"
-        >
-          <Monitor className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-          <span className="hidden text-[13px] font-medium sm:inline">Descanso</span>
-        </button>
+          <button
+            type="button"
+            onClick={abrirTelaDescanso}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[var(--sig-text-secondary)] transition-colors duration-150 hover:bg-white hover:text-[var(--sig-text)] sm:px-3"
+            aria-label="Tela de descanso"
+            title="Tela de descanso"
+          >
+            <Monitor className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            <span className="hidden whitespace-nowrap text-[13px] font-medium sm:inline">Descanso</span>
+          </button>
 
-        <ol className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-          {ATENDIMENTO_FLUXO_ETAPAS.map((item, indice) => {
-            const ativa = indice === etapa
-            const feita = indice < etapa
-            const disponivel = indice <= etapa
-            return (
-              <li key={item.id} className="flex min-w-0 flex-1 items-center">
-                {indice > 0 ? (
-                  <span className="mx-1 hidden h-px min-w-3 flex-1 bg-[var(--sig-border)] sm:block" aria-hidden />
-                ) : null}
-                <button
-                  type="button"
-                  disabled={!disponivel}
-                  aria-current={ativa ? 'step' : undefined}
-                  onClick={() => disponivel && onIrPara(indice)}
-                  className={cn(
-                    'inline-flex h-10 min-w-0 items-center gap-2 rounded-full px-2 text-left transition-colors duration-150 sm:px-3',
-                    ativa && 'bg-[var(--sig-brand)] text-[var(--sig-text)]',
-                    !ativa && disponivel && 'text-[var(--sig-text)] hover:bg-white',
-                    !disponivel && 'cursor-default text-[var(--sig-text-muted)]',
-                  )}
-                >
-                  <span
+          <span className="mx-0.5 hidden h-px w-3 shrink-0 bg-[var(--sig-border)] sm:mx-1 sm:block sm:w-4" aria-hidden />
+
+          <ol className="flex min-w-0 items-center gap-0.5 overflow-x-auto sm:gap-1">
+            {ATENDIMENTO_FLUXO_ETAPAS.map((item, indice) => {
+              const ativa = indice === etapa
+              const feita = indice < etapa
+              const disponivel = indice <= etapa
+              return (
+                <li key={item.id} className="flex shrink-0 items-center">
+                  {indice > 0 ? (
+                    <span
+                      className="mx-1 hidden h-px w-3 shrink-0 bg-[var(--sig-border)] sm:mx-1.5 sm:block sm:w-4"
+                      aria-hidden
+                    />
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={!disponivel}
+                    aria-current={ativa ? 'step' : undefined}
+                    onClick={() => disponivel && onIrPara(indice)}
                     className={cn(
-                      'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums',
-                      ativa ? 'bg-white/70' : feita ? 'bg-[var(--sig-brand-soft)]' : 'bg-white',
+                      'inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-2.5 text-left transition-colors duration-150 sm:px-3',
+                      ativa && 'bg-[var(--sig-brand)] text-[var(--sig-text)]',
+                      !ativa && disponivel && 'text-[var(--sig-text)] hover:bg-white',
+                      !disponivel && 'cursor-default text-[var(--sig-text-muted)]',
                     )}
                   >
-                    {feita && !ativa ? <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden /> : String(indice + 1).padStart(2, '0')}
-                  </span>
-                  <span className="hidden truncate text-[13px] font-medium md:inline">{item.rotulo}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
+                    <span
+                      className={cn(
+                        'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums',
+                        ativa ? 'bg-white/70' : feita ? 'bg-[var(--sig-brand-soft)]' : 'bg-white',
+                      )}
+                    >
+                      {feita && !ativa ? (
+                        <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+                      ) : (
+                        String(indice + 1).padStart(2, '0')
+                      )}
+                    </span>
+                    <span className="hidden whitespace-nowrap text-[13px] font-medium md:inline">{item.rotulo}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
 
         <button
           type="button"
@@ -97,8 +108,10 @@ export function AtendimentoFlowNavigation({
           )}
           aria-label={ultima ? 'Finalizar atendimento' : 'Próxima etapa'}
         >
-          {ultima ? <span className="hidden text-[13px] font-semibold sm:inline">Finalizar atendimento</span> : null}
-          {!ultima ? <span className="hidden text-[13px] font-semibold sm:inline">Próxima</span> : null}
+          {ultima ? (
+            <span className="hidden whitespace-nowrap text-[13px] font-semibold sm:inline">Finalizar atendimento</span>
+          ) : null}
+          {!ultima ? <span className="hidden whitespace-nowrap text-[13px] font-semibold sm:inline">Próxima</span> : null}
           <ChevronRight
             className={cn('h-4 w-4', podeAvancar && 'signature-flow-next__icon')}
             strokeWidth={2}

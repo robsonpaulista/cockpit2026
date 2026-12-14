@@ -161,7 +161,7 @@ export function SignatureNavigation({
             href={hrefSidebarQuickAccess(item, canAccess)}
             aria-current={ativo ? 'page' : undefined}
             className={cn(
-              'inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-[14px] font-medium transition-colors duration-150',
+              'inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-[15px] font-medium transition-colors duration-150',
               ativo
                 ? 'bg-[var(--sig-brand-soft)] text-[var(--sig-text)]'
                 : 'text-[var(--sig-text-secondary)] hover:bg-[var(--sig-surface-hover)] hover:text-[var(--sig-text)]',
@@ -176,19 +176,19 @@ export function SignatureNavigation({
 
   return (
     <header className="signature-nav">
-      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center gap-4 px-4 sm:px-8 lg:px-12">
-        <Link href="/dashboard" className="flex shrink-0 items-baseline gap-1 text-[15px] font-semibold tracking-tight">
+      <div className="signature-chrome-rail flex h-full items-center gap-3">
+        <Link href="/dashboard" className="flex shrink-0 items-baseline gap-1 text-[17px] font-semibold tracking-tight">
           <span>COCKPIT</span>
           <span className="text-[var(--sig-brand)]">X</span>
         </Link>
-        <span className="hidden h-6 w-px bg-[var(--sig-border)] lg:block" aria-hidden />
+        <span className="hidden h-6 w-px shrink-0 bg-[var(--sig-border)] lg:block" aria-hidden />
 
-        <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex" aria-label="Navegação principal">
+        <nav className="hidden min-w-0 flex-1 items-center justify-start gap-0.5 lg:flex" aria-label="Navegação principal">
           {linksPrimarios}
           <div className="relative" ref={modulosRef}>
             <button
               type="button"
-              className="inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-[14px] font-medium text-[var(--sig-text-secondary)] transition-colors duration-150 hover:bg-[var(--sig-surface-hover)] hover:text-[var(--sig-text)]"
+              className="inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-[15px] font-medium text-[var(--sig-text-secondary)] transition-colors duration-150 hover:bg-[var(--sig-surface-hover)] hover:text-[var(--sig-text)]"
               aria-expanded={modulosAbertos}
               aria-haspopup="menu"
               onClick={() => setModulosAbertos((aberto) => !aberto)}
@@ -265,7 +265,7 @@ export function SignatureNavigation({
               <Link
                 key={item.id}
                 href={hrefSidebarQuickAccess(item, canAccess)}
-                className="rounded-full px-3 py-2 text-[14px] font-medium text-[var(--sig-text)] hover:bg-[var(--sig-surface-hover)]"
+                className="rounded-full px-3 py-2 text-[15px] font-medium text-[var(--sig-text)] hover:bg-[var(--sig-surface-hover)]"
                 onClick={() => setMenuMobile(false)}
               >
                 {label}

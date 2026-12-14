@@ -43,6 +43,7 @@ import {
   TseMenu,
   TsePage,
   TsePillSelect,
+  TsePillValor,
   TseSegmentado,
   TseThOrdenavel,
   TseVazio,
@@ -139,7 +140,7 @@ function BlocoTotal({
   children?: ReactNode
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-2.5 xl:px-5 xl:first:pl-0 xl:last:pr-0">
+    <div className="flex min-w-0 items-start gap-2.5 xl:px-4 xl:first:pl-0 xl:last:pr-0">
       <span
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF5CF] text-[#9A7A00]"
         aria-hidden
@@ -319,7 +320,12 @@ export function EmendasPanel({
     return { indicado, empenhado, pago, pagas }
   }, [filtradas])
 
-  const filtrosAtivos = Boolean(filtroExercicio || filtroMunicipio || filtroStatus !== 'todas' || busca.trim())
+  const filtrosAtivos = Boolean(
+    filtroExercicio ||
+      (!municipioInicial && filtroMunicipio) ||
+      filtroStatus !== 'todas' ||
+      busca.trim(),
+  )
   const colunasAtivas = useMemo(
     () =>
       EMENDAS_LIST_COLUMN_KEYS.filter(
@@ -361,7 +367,7 @@ export function EmendasPanel({
 
   const limparFiltros = () => {
     setFiltroExercicio('')
-    setFiltroMunicipio('')
+    if (!municipioInicial) setFiltroMunicipio('')
     setFiltroStatus('todas')
     setBusca('')
   }
@@ -446,30 +452,34 @@ export function EmendasPanel({
             </option>
           ))}
         </TsePillSelect>
-        <TsePillSelect
-          rotulo="Município"
-          value={filtroMunicipio}
-          onChange={(e) => setFiltroMunicipio(e.target.value)}
-          selectClassName="max-w-[180px] truncate"
-        >
-          <option value="">Todos</option>
-          {municipios.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </TsePillSelect>
+        {municipioInicial ? (
+          <TsePillValor rotulo="Município">{municipioInicial}</TsePillValor>
+        ) : (
+          <TsePillSelect
+            rotulo="Município"
+            value={filtroMunicipio}
+            onChange={(e) => setFiltroMunicipio(e.target.value)}
+            selectClassName="max-w-[180px] truncate"
+          >
+            <option value="">Todos</option>
+            {municipios.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </TsePillSelect>
+        )}
         <div className="inline-flex items-center gap-2 whitespace-nowrap text-[12px] font-semibold text-[var(--tse-muted)]">
           Status
           <TseSegmentado opcoes={OPCOES_STATUS} valor={filtroStatus} onChange={setFiltroStatus} />
         </div>
         <TseBusca value={busca} onChange={setBusca} placeholder="Buscar emenda ou objeto…" className="w-52" />
         {filtrosAtivos ? (
-          <button type="button" onClick={limparFiltros} className={tseLinkAcaoClass}>
+          <button type="button" onClick={limparFiltros} className={cn(tseLinkAcaoClass, 'inline-flex h-8 items-center')}>
             Limpar
           </button>
         ) : null}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {variant === 'page' ? (
             <Link href="/dashboard/emendas/acompanhamento" className={cn(tseBotaoCinzaClass, 'mr-1')}>
               <ListChecks className={tseBotaoIconeClass} aria-hidden />

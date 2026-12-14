@@ -5,8 +5,6 @@ import dynamic from 'next/dynamic'
 import { TseTabs } from '@/components/tse/tse-ui'
 import { AvisoCarregando } from '@/components/atendimento-fluxo/aviso-carregando'
 import type { LiderancaFluxo } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
-import { ATENDIMENTO_FLUXO_ETAPAS } from '@/components/atendimento-fluxo/atendimento-fluxo-types'
-import { EtapaCabecalho } from '@/components/atendimento-fluxo/etapa-cabecalho'
 import { CityDemandsPanel } from '@/components/city-demands-panel'
 import { TetosDoMunicipio } from '@/components/atendimento-fluxo/tetos-do-municipio'
 const EmendasPanel = dynamic(
@@ -51,14 +49,7 @@ export function EtapaInvestimentos({
     liderancas.every((l) => l.institucional || cargoEhPrefeito(l.cargo))
 
   return (
-    <div className="space-y-4">
-      <EtapaCabecalho
-        etapa={5}
-        total={ATENDIMENTO_FLUXO_ETAPAS.length}
-        titulo={`Investimentos · ${municipio}`}
-        subtitulo="Emendas, demandas e tetos — mesmas fontes da tela clássica e da ficha de atendimento."
-      />
-
+    <div className="w-full min-w-0 space-y-4">
       {carregando ? (
         <AvisoCarregando
           texto={
@@ -85,20 +76,18 @@ export function EtapaInvestimentos({
       />
 
       {aba === 'emendas' ? (
-        <div className="-mx-4 sm:-mx-6 2xl:-mx-8">
-          <EmendasPanel
-            variant="copiloto"
-            municipioInicial={municipio}
-            ocultarMunicipioBeneficiario
-            onCarregandoChange={informarCarregamento}
-          />
-        </div>
+        <EmendasPanel
+          variant="copiloto"
+          municipioInicial={municipio}
+          ocultarMunicipioBeneficiario
+          onCarregandoChange={informarCarregamento}
+        />
       ) : aba === 'tetos' ? (
         <TetosDoMunicipio municipio={municipio} onCarregandoChange={informarCarregamento} />
       ) : (
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           {soPrefeito ? (
-            <p className="text-[12px] text-[var(--tse-muted)]">
+            <p className="sig-body !text-[12px] text-[var(--tse-muted)]">
               Prefeito no atendimento: exibindo todas as demandas de {municipio}.
             </p>
           ) : null}
