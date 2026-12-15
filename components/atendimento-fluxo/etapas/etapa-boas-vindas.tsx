@@ -45,6 +45,39 @@ function rotuloFonte(fonte?: string | null): string | null {
   return fonte
 }
 
+function probeImagem(src: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const probe = new window.Image()
+    const timer = window.setTimeout(() => {
+      probe.onload = null
+      probe.onerror = null
+      resolve(false)
+    }, 12_000)
+    probe.onload = () => {
+      window.clearTimeout(timer)
+      resolve(true)
+    }
+    probe.onerror = () => {
+      window.clearTimeout(timer)
+      resolve(false)
+    }
+    probe.referrerPolicy = 'no-referrer'
+    probe.decoding = 'async'
+    probe.src = src
+  })
+}
+
+async function escolherUrlQueCarrega(candidatos: string[]): Promise<string | null> {
+  const vistos = new Set<string>()
+  for (const candidato of candidatos) {
+    const src = candidato.trim()
+    if (!src || vistos.has(src)) continue
+    vistos.add(src)
+    if (await probeImagem(src)) return src
+  }
+  return null
+}
+
 export function EtapaBoasVindas({
   municipio,
   liderancas,
@@ -74,6 +107,8 @@ export function EtapaBoasVindas({
           json: {
             encontrada?: boolean
             url?: string | null
+            urlOriginal?: string | null
+            candidatos?: string[] | null
             fonte?: string | null
             titulo?: string | null
             contexto?: string | null
@@ -81,37 +116,28 @@ export function EtapaBoasVindas({
           } | null,
         ) => {
           if (cancelado) return
-          if (!json || !(json.url || json.contexto || json.titulo || json.fonte === 'wikipedia')) {
+          if (!json || !(json.url || json.contexto || json.titulo || json.fonte === 'wikipedia' || json.fonte === 'web_imagens')) {
             setImagem(null)
             return
           }
 
-          const meta: MunicipioImagemMeta = {
-            url: json.url ?? null,
+          const fila = [
+            ...(Array.isArray(json.candidatos) ? json.candidatos : []),
+            json.url,
+            json.urlOriginal,
+          ].filter((u): u is string => Boolean(u && u.trim()))
+
+          const urlOk = fila.length > 0 ? await escolherUrlQueCarrega(fila) : null
+          if (cancelado) return
+
+          setImagem({
+            url: urlOk,
             fonte: json.fonte,
             titulo: json.titulo,
             contexto: json.contexto,
-            semFoto: Boolean(json.semFoto) || !json.url,
-          }
-
-          // Pré-carrega (URL já vem via proxy same-origin quando possível).
-          if (meta.url) {
-            const ok = await new Promise<boolean>((resolve) => {
-              const probe = new window.Image()
-              probe.onload = () => resolve(true)
-              probe.onerror = () => resolve(false)
-              probe.referrerPolicy = 'no-referrer'
-              probe.src = meta.url as string
-            })
-            if (cancelado) return
-            if (!ok) {
-              meta.url = null
-              meta.semFoto = true
-              setFalhaImg(true)
-            }
-          }
-
-          if (!cancelado) setImagem(meta)
+            semFoto: !urlOk,
+          })
+          setFalhaImg(!urlOk && fila.length > 0)
         },
       )
       .catch(() => {
@@ -155,8 +181,11 @@ export function EtapaBoasVindas({
   const municipioNome = normalizarNomeMunicipioImagem(municipio)
   const mostrarFoto = Boolean(imagem?.url && !falhaImg && !carregandoFoto)
   const credito = rotuloFonte(imagem?.fonte)
+  // Só cita fonte quando a foto aparece, ou quando há referência Wikipedia sem foto.
   const mostrarCredito = Boolean(
-    !carregandoFoto && imagem && (credito || imagem.titulo || imagem.contexto),
+    !carregandoFoto &&
+      imagem &&
+      (mostrarFoto || (imagem.fonte === 'wikipedia' && (imagem.contexto || imagem.titulo))),
   )
   const contexto = `${municipio}:${nomes.join('|')}`
 
@@ -189,22 +218,15 @@ export function EtapaBoasVindas({
             </defs>
             <g clipPath={`url(#${clipId})`}>
               {mostrarFoto && imagem?.url ? (
-                <foreignObject x="0" y="0" width={WELCOME_ASSET_WIDTH} height={WELCOME_ASSET_HEIGHT}>
-                  {/* xmlns via props: Tipagem do React não aceita xmlns em <div> HTML. */}
-                  <div
-                    className="h-full w-full"
-                    {...({ xmlns: 'http://www.w3.org/1999/xhtml' } as Record<string, string>)}
-                  >
-                    <img
-                      src={imagem.url}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      draggable={false}
-                      className="h-full w-full select-none object-cover"
-                      onError={() => setFalhaImg(true)}
-                    />
-                  </div>
-                </foreignObject>
+                <image
+                  href={imagem.url}
+                  x="0"
+                  y="0"
+                  width={WELCOME_ASSET_WIDTH}
+                  height={WELCOME_ASSET_HEIGHT}
+                  preserveAspectRatio="xMidYMid slice"
+                  onError={() => setFalhaImg(true)}
+                />
               ) : (
                 <>
                   <rect

@@ -16,7 +16,7 @@ const WIKI_UA = 'CockpitX/1.0 (atendimento-fluxo; contato interno)'
 const WEB_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
 /** Versão do cache — sobe ao mudar a estratégia de busca. */
-const CACHE_VERSION = 'v3-web'
+const CACHE_VERSION = 'v4-validate'
 
 /** Numerais romanos comuns em municípios do PI (ex.: Pedro II, Pio IX). */
 const NUMERAIS_ROMANOS = new Set([
@@ -49,6 +49,8 @@ export type MunicipioImagemResultado = {
   contexto?: string | null
   /** Página encontrada, mas sem foto útil (só mapa/brasão). */
   semFoto?: boolean
+  /** URLs alternativas já normalizadas — o cliente tenta se a principal falhar. */
+  candidatos?: string[]
 }
 
 type CseImageItem = {
@@ -283,15 +285,16 @@ async function obterVqdDuckDuckGo(query: string): Promise<string | null> {
   }
 }
 
-function escolherMelhorFotoWeb(
+function ranquearFotosWeb(
   candidatos: Array<{ link: string; title?: string; contexto?: string; width?: number; height?: number }>,
-  nome: string,
-): MunicipioImagemResultado | null {
-  const ranqueados = candidatos
+): Array<{ link: string; title?: string; contexto?: string; score: number }> {
+  return candidatos
     .map((item) => {
       const blob = `${item.title ?? ''} ${item.contexto ?? ''} ${item.link}`
       return {
-        ...item,
+        link: item.link,
+        title: item.title,
+        contexto: item.contexto,
         score: pontuarBlobFotoCidade(blob, item.width ?? 0, item.height ?? 0),
       }
     })
@@ -303,15 +306,66 @@ function escolherMelhorFotoWeb(
         !pareceMapaOuBrasao(`${item.title ?? ''} ${item.link}`),
     )
     .sort((a, b) => b.score - a.score)
+}
 
-  const melhor = ranqueados[0]
-  if (!melhor?.link) return null
+/** Confirma que a URL responde como imagem utilizável (evita cachear link morto/hotlink). */
+async function urlImagemAcessivel(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+        'User-Agent': WEB_UA,
+      },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(10_000),
+      cache: 'no-store',
+    })
+    if (!res.ok) return false
+    const ct = (res.headers.get('content-type') || '').toLowerCase()
+    const buf = await res.arrayBuffer()
+    if (buf.byteLength < 1500) return false
+    if (ct.startsWith('image/')) return true
+    // Alguns CDNs respondem octet-stream; aceita se o payload parece bitmap.
+    if (ct.includes('octet-stream') || ct === '') return buf.byteLength > 4000
+    return false
+  } catch {
+    return false
+  }
+}
+
+async function escolherPrimeiraFotoValida(
+  candidatos: Array<{ link: string; title?: string; contexto?: string; width?: number; height?: number }>,
+  nome: string,
+): Promise<MunicipioImagemResultado | null> {
+  const ranqueados = ranquearFotosWeb(candidatos).slice(0, 10)
+  if (ranqueados.length === 0) return null
+
+  const urlsOk: string[] = []
+  let melhorTitulo: string | null = nome
+  let melhorContexto: string | null = null
+
+  for (const item of ranqueados) {
+    const url = normalizarUrlImagemMunicipio(item.link)
+    if (urlsOk.includes(url)) continue
+    const ok = await urlImagemAcessivel(url)
+    if (!ok) continue
+    if (urlsOk.length === 0) {
+      melhorTitulo = item.title ?? nome
+      melhorContexto = item.contexto ?? null
+    }
+    urlsOk.push(url)
+    if (urlsOk.length >= 5) break
+  }
+
+  if (urlsOk.length === 0) return null
 
   return {
-    url: normalizarUrlImagemMunicipio(melhor.link),
+    url: urlsOk[0] ?? null,
     fonte: 'web_imagens',
-    titulo: melhor.title ?? nome,
-    contexto: melhor.contexto ?? null,
+    titulo: melhorTitulo,
+    contexto: melhorContexto,
+    candidatos: urlsOk,
   }
 }
 
@@ -340,7 +394,7 @@ async function buscarDuckDuckGoImagens(query: string, nome: string): Promise<Mun
   const items = data.results ?? []
   if (items.length === 0) return null
 
-  return escolherMelhorFotoWeb(
+  return escolherPrimeiraFotoValida(
     items.map((item) => ({
       link: item.image?.trim() || '',
       title: item.title,
@@ -389,21 +443,25 @@ async function buscarBingImagens(query: string, nome: string): Promise<Municipio
     }
   }
 
-  // Títulos aproximados a partir do trecho ao redor (best-effort).
   const candidatos = urls.slice(0, 25).map((link) => ({
     link,
     title: nome,
     contexto: `https://www.bing.com/images/search?q=${encodeURIComponent(query)}`,
   }))
 
-  return escolherMelhorFotoWeb(candidatos, nome)
+  return escolherPrimeiraFotoValida(candidatos, nome)
 }
 
 /** Busca web de imagens (DuckDuckGo + Bing) — fotos reais da cidade. */
 async function buscarWebImagens(municipio: string): Promise<MunicipioImagemResultado | null> {
   const nome = normalizarNomeMunicipioImagem(municipio)
   const nomeAscii = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  const consultas = [`${nomeAscii} Piaui`, `${nome} Piauí`, `${nome} Piauí praça`]
+  const consultas = [
+    `"${nomeAscii}" Piaui cidade`,
+    `${nomeAscii} Piaui`,
+    `"${nome}" Piauí`,
+    `${nome} Piauí praça OR centro`,
+  ]
 
   for (const query of consultas) {
     try {
@@ -719,7 +777,9 @@ export async function buscarImagemMunicipio(municipio: string): Promise<Municipi
       if (resultado?.url) break
       try {
         const hitGoogle = await buscarGoogleImagens(q, fonte)
-        if (hitGoogle?.url) resultado = hitGoogle
+        if (hitGoogle?.url && (await urlImagemAcessivel(hitGoogle.url))) {
+          resultado = { ...hitGoogle, candidatos: [hitGoogle.url] }
+        }
       } catch {
         /* tenta próxima */
       }
@@ -730,7 +790,9 @@ export async function buscarImagemMunicipio(municipio: string): Promise<Municipi
   if (!resultado?.url) {
     try {
       const commons = await buscarCommonsImagem(nome)
-      if (commons?.url) resultado = commons
+      if (commons?.url && (await urlImagemAcessivel(commons.url))) {
+        resultado = { ...commons, candidatos: [commons.url] }
+      }
     } catch {
       /* keep previous */
     }
@@ -739,11 +801,11 @@ export async function buscarImagemMunicipio(municipio: string): Promise<Municipi
   // 4) Wikipedia: foto real se houver; senão só crédito/referência (sem mapa-locator).
   if (!resultado?.url) {
     const wiki = await buscarWikipediaImagem(nome)
-    if (wiki?.url) {
-      resultado = wiki
-    } else if (!resultado) {
-      resultado = wiki
-    } else if (wiki && (wiki.semFoto || wiki.contexto) && !resultado.contexto) {
+    if (wiki?.url && (await urlImagemAcessivel(wiki.url))) {
+      resultado = { ...wiki, candidatos: [wiki.url] }
+    } else if (wiki && !resultado) {
+      resultado = { ...wiki, url: null, semFoto: true }
+    } else if (wiki && (wiki.semFoto || wiki.contexto) && resultado && !resultado.contexto) {
       resultado = {
         ...resultado,
         titulo: wiki.titulo ?? resultado.titulo,
@@ -752,6 +814,10 @@ export async function buscarImagemMunicipio(municipio: string): Promise<Municipi
         fonte: resultado.fonte,
       }
     }
+  }
+
+  if (resultado?.url && !resultado.candidatos?.length) {
+    resultado = { ...resultado, candidatos: [resultado.url] }
   }
 
   cache.set(key, { at: Date.now(), value: resultado })

@@ -3,9 +3,13 @@ import { requireRouteUser } from '@/lib/supabase/route-auth'
 import { buscarImagemMunicipio } from '@/lib/municipio-imagem-cidade'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 30
+export const maxDuration = 45
 
-/** Foto real do município (Google Imagens / Wikipedia) para a etapa Boas-vindas. */
+function proxyUrl(original: string): string {
+  return `/api/atendimento-fluxo/municipio-imagem/arquivo?u=${encodeURIComponent(original)}`
+}
+
+/** Foto real do município para a etapa Boas-vindas. */
 export async function GET(request: NextRequest) {
   const auth = await requireRouteUser()
   if (!auth.ok) return auth.response
@@ -24,6 +28,7 @@ export async function GET(request: NextRequest) {
         municipio,
         url: null,
         urlOriginal: null,
+        candidatos: [],
         fonte: 'fallback',
         titulo: null,
         contexto: null,
@@ -31,23 +36,24 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    const urlOriginal = imagem.url
-    // Serve via proxy same-origin para o <img> não falhar por hotlink/referrer.
-    const url =
-      urlOriginal != null
-        ? `/api/atendimento-fluxo/municipio-imagem/arquivo?u=${encodeURIComponent(urlOriginal)}`
-        : null
+    const originais = (imagem.candidatos?.length ? imagem.candidatos : imagem.url ? [imagem.url] : []).filter(
+      Boolean,
+    ) as string[]
+    const urlOriginal = originais[0] ?? imagem.url
+    // Cliente tenta URL direta primeiro; proxy fica como plano B (hotlink).
+    const candidatos = originais.flatMap((original) => [original, proxyUrl(original)])
 
     return NextResponse.json({
       ok: true,
-      encontrada: Boolean(url),
+      encontrada: Boolean(urlOriginal),
       municipio,
-      url,
+      url: urlOriginal,
       urlOriginal,
+      candidatos,
       fonte: imagem.fonte,
       titulo: imagem.titulo ?? null,
       contexto: imagem.contexto ?? null,
-      semFoto: Boolean(imagem.semFoto) || !url,
+      semFoto: Boolean(imagem.semFoto) || !urlOriginal,
     })
   } catch (error) {
     console.error('[atendimento-fluxo/municipio-imagem]', error)
