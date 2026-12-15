@@ -8339,7 +8339,7 @@ body[data-war-room-clean] .wr-ipt-universo .ipt-bloco-lista__row--active {
 /* Copiloto · Panorama (dados do Radar, visual War Room) ------------------- */
 .wr-copiloto-panorama {
   /* Stack sem ciclo: NÃO use var(--wr-font) aqui — ele referencia --font-sans */
-  --wr-panorama-font: 'Lufga', var(--font-wr-fallback, Outfit), Outfit, system-ui, sans-serif;
+  --wr-panorama-font: 'Lufga', var(--font-wr-fallback, Inter), Inter, system-ui, sans-serif;
 
   display: flex;
   flex: 1 1 auto;
@@ -8355,9 +8355,9 @@ body[data-war-room-clean] .wr-ipt-universo .ipt-bloco-lista__row--active {
   color: var(--wr-petrol, #022b3a);
   -webkit-font-smoothing: antialiased;
 
-  /* Remapeia Tailwind font-sans SEM ciclar com --wr-font (Lufga opcional; Outfit/system se faltar) */
-  --font-sans: 'Lufga', var(--font-wr-fallback, Outfit), Outfit, system-ui, sans-serif;
-  --font-sans-fallback: var(--font-wr-fallback, Outfit), Outfit, system-ui, sans-serif;
+  /* Remapeia Tailwind font-sans SEM ciclar com --wr-font (Lufga opcional; Inter já no layout) */
+  --font-sans: 'Lufga', var(--font-wr-fallback, Inter), Inter, system-ui, sans-serif;
+  --font-sans-fallback: var(--font-wr-fallback, Inter), Inter, system-ui, sans-serif;
 
   /* Remapeia tokens Tailwind/chrome do monitoramento para paleta WR (cinzas) */
   --color-text-primary: 32 32 31;

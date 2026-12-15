@@ -1,9 +1,14 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Manrope, Michroma, Source_Sans_3, Unbounded } from 'next/font/google'
+import { Inter, Source_Sans_3 } from 'next/font/google'
 import './globals.css'
 import { RegisterPwa } from '@/components/register-pwa'
 import { DevChunkRecovery } from '@/components/dev-chunk-recovery'
 
+/**
+ * Só Source Sans 3 + Inter via next/font no build.
+ * Manrope / Michroma / Unbounded entram por <link> em runtime —
+ * evita falha de deploy quando fonts.gstatic.com oscila (next/font quebra o webpack).
+ */
 const sourceSans3 = Source_Sans_3({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
@@ -18,28 +23,7 @@ const inter = Inter({
   display: 'swap',
 })
 
-const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
-  variable: '--font-manrope',
-  display: 'swap',
-})
-
-const unbounded = Unbounded({
-  subsets: ['latin'],
-  weight: ['700', '800', '900'],
-  variable: '--font-unbounded',
-  display: 'swap',
-})
-
-const michroma = Michroma({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-michroma',
-  display: 'swap',
-})
-
-const appFontVariables = `${sourceSans3.variable} ${inter.variable} ${manrope.variable} ${unbounded.variable} ${michroma.variable}`
+const appFontVariables = `${sourceSans3.variable} ${inter.variable}`
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -76,6 +60,9 @@ export const metadata: Metadata = {
   },
 }
 
+const DISPLAY_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Michroma&family=Unbounded:wght@700;800;900&display=swap'
+
 export default function RootLayout({
   children,
 }: {
@@ -84,6 +71,20 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" suppressHydrationWarning className={appFontVariables}>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={DISPLAY_FONTS_HREF} />
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              :root {
+                --font-manrope: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+                --font-michroma: 'Michroma', ui-sans-serif, system-ui, sans-serif;
+                --font-unbounded: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
+              }
+            `,
+          }}
+        />
         {/* Script inline para aplicar tema antes do React hidratar (evita flash) */}
         <script
           dangerouslySetInnerHTML={{
